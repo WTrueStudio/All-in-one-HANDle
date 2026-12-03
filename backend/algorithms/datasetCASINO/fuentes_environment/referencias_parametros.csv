@@ -1,0 +1,8 @@
+reference,metric,value,unit,period,source_url
+Nevada blackjack,gaming_win,1242370000,USD,12 months ending 2026-08,https://prod.gaming.nv.gov/siteassets/content/about/gaming-revenue/monthly-revenue-report---august-2026.pdf#page=4
+Nevada blackjack,average_units,1907,tables,12 months ending 2026-08,https://prod.gaming.nv.gov/siteassets/content/about/gaming-revenue/monthly-revenue-report---august-2026.pdf#page=4
+Nevada slot machines,gaming_win,10952175000,USD,12 months ending 2026-08,https://prod.gaming.nv.gov/siteassets/content/about/gaming-revenue/monthly-revenue-report---august-2026.pdf#page=4
+Nevada slot machines,average_units,125706,machines,12 months ending 2026-08,https://prod.gaming.nv.gov/siteassets/content/about/gaming-revenue/monthly-revenue-report---august-2026.pdf#page=4
+BLS gambling dealers,median_hourly_wage,16.50,USD/hour,2025-05,https://www.bls.gov/news.release/archives/ocwage_05152026.pdf#page=16
+BLS other gambling service workers,median_hourly_wage,17.46,USD/hour,2025-05,https://www.bls.gov/news.release/archives/ocwage_05152026.pdf#page=16
+BLS security guards,median_hourly_wage,18.28,USD/hour,2025-05,https://www.bls.gov/news.release/archives/ocwage_05152026.pdf#page=15
