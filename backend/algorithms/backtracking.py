@@ -7,12 +7,12 @@ def assign_shifts(workers, shifts):
     Los turnos y la disponibilidad son del mismo día, en formato HH:MM.
     """
     assignments = {}
-    if _dfs_backtrack(0, workers, shifts, assignments):
+    if dfs_backtrack(0, workers, shifts, assignments):
         return assignments
     return None
 
 
-def _dfs_backtrack(current, workers, shifts, assignments):
+def dfs_backtrack(current, workers, shifts, assignments):
     if current == len(shifts):
         return True
 
@@ -24,7 +24,7 @@ def _dfs_backtrack(current, workers, shifts, assignments):
             continue
 
         assignments[shift_id] = worker["id"]
-        if _dfs_backtrack(current + 1, workers, shifts, assignments):
+        if dfs_backtrack(current + 1, workers, shifts, assignments):
             return True
 
         # Deshacer la asignación antes de probar con otro trabajador.
