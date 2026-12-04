@@ -1,6 +1,6 @@
 # Fuentes del simulador del casino
 
-Aquí explicamos de dónde salen los valores de [environment.py](../../../simulation/environment.py). Si quieres rehacer las cuentas, las cifras originales están en [referencias_parametros.csv](referencias_parametros.csv).
+Aquí explicamos de dónde salen los valores de [environment.py](../../simulation/environment.py). Si quieres rehacer las cuentas, las cifras originales están en [referencias_parametros.csv](referencias_parametros.csv).
 
 ## Ingresos de mesas y máquinas
 
@@ -18,6 +18,12 @@ Para estimar lo que paga el casino, multiplicamos esos salarios por 1,38 y redon
 
 ## Afluencia y supuestos
 
-Para probar el simulador contamos cada ticket emitido como una llegada. El CSV de Kangwon Land contiene 744 franjas de una hora de agosto de 2026. Dentro de cada franja, el simulador reparte las llegadas por igual. [CSV horario de Kangwon Land](../afluencia_horaria_kangwonland_agosto_2026.csv)
+El CSV de Kangwon Land contiene 744 franjas de una hora de agosto de 2026. Tomamos los tickets emitidos como referencia para la demanda. Al simular, esa cifra sirve como previsión y el número real de clientes de la franja se sortea con una distribución de Poisson. También se sortean la hora de llegada y la preferencia por mesa o máquina. [CSV horario de Kangwon Land](../afluencia_horaria_kangwonland_agosto_2026.csv)
 
 Para empezar usamos un máximo de 30 minutos de espera. Suponemos sesiones de 45 minutos en mesas y 30 en máquinas, y que una de cada cuatro personas prefiere las mesas. También elegimos agrupar las máquinas de diez en diez. Mantener una mesa en servicio cuesta 4 USD/h y un grupo de máquinas, 6 USD/h. Puedes cambiar esos supuestos y la cobertura mínima de personal al configurar el simulador.
+
+## Escenarios y turnos de personal
+
+En el escenario bajo usamos el 75 % de la demanda prevista y del ingreso por hora ocupada. En el normal usamos el 100 % y en el alto, el 125 %. Sobre ese ingreso, cada franja aplica una variación aleatoria de hasta el 20 % en ambos sentidos. Estos porcentajes son supuestos del experimento.
+
+Cada turno de personal dura cuatro franjas por defecto. Al empezar el turno elegimos quién queda de servicio y cuántas personas quedan de reserva por rol. La reserva cobra el 25 % de la tarifa normal mientras espera. Activar a alguien cuesta 20 USD y desde ese momento cobra la tarifa completa hasta el final del turno. Para comparar dos políticas, usad el mismo escenario, la misma previsión y la misma semilla en dos instancias del simulador.
