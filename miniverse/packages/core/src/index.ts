@@ -19,6 +19,7 @@ export interface MiniverseConfig {
   signal: SignalConfig;
   citizens: CitizenConfig[];
   scale?: number;
+  pixelRatio?: number;
   width?: number;
   height?: number;
   worldBasePath?: string;
@@ -58,7 +59,7 @@ export class Miniverse {
     const width = config.width ?? 512;
     const height = config.height ?? 384;
 
-    this.renderer = new Renderer(config.container, width, height, scale);
+    this.renderer = new Renderer(config.container, width, height, scale, config.pixelRatio);
     this.scene = new Scene(config.sceneConfig ?? createDefaultSceneConfig());
     this.citizenLayer = new CitizenLayer();
     this.particles = new ParticleSystem();
@@ -111,7 +112,7 @@ export class Miniverse {
       if (event.action?.type === 'message' && event.action?.to) {
         const sender = this.citizens.find(r => r.agentId === event.agentId);
         const recipient = this.citizens.find(r => r.agentId === event.action.to);
-        if (sender && recipient && sender !== recipient) {
+        if (sender && recipient && sender !== recipient && !sender.externalMovement) {
           const sPos = sender.getTilePosition();
           const rPos = recipient.getTilePosition();
           // Try adjacent tiles (left, right, up, down) — pick the shortest reachable path
@@ -218,6 +219,7 @@ export class Miniverse {
     };
 
     for (const citizen of this.citizens) {
+      if (citizen.externalMovement) continue;
       const tile = citizen.getTilePosition();
 
       // Check if we can pathfind to at least one destination
@@ -267,6 +269,10 @@ export class Miniverse {
 
   getCanvas(): HTMLCanvasElement {
     return this.renderer.canvas;
+  }
+
+  getCamera() {
+    return this.renderer.camera;
   }
 
   addLayer(layer: { order: number; render(ctx: CanvasRenderingContext2D, delta: number): void }) {
@@ -545,6 +551,7 @@ export class Miniverse {
 
       const prevState = citizen.state;
       citizen.updateState(agent.state, agent.task, agent.energy);
+      if (citizen.externalMovement) continue;
 
       // Handle state transitions with debouncing — rapid hook events
       // (PreToolUse → PostToolUse → Stop) would otherwise cause citizens

@@ -73,10 +73,16 @@ export class Scene implements RenderLayer {
     if (!this.loaded) return;
 
     const { tileWidth, tileHeight, layers } = this.config;
+    const { a, b, c, d, e, f } = ctx.getTransform();
+    const axisAligned = a > 0 && d > 0 && b === 0 && c === 0;
+    const firstRow = axisAligned ? Math.max(0, Math.floor(-f / d / tileHeight)) : 0;
+    const lastRow = axisAligned ? Math.ceil((ctx.canvas.height - f) / d / tileHeight) : Infinity;
+    const firstCol = axisAligned ? Math.max(0, Math.floor(-e / a / tileWidth)) : 0;
+    const lastCol = axisAligned ? Math.ceil((ctx.canvas.width - e) / a / tileWidth) : Infinity;
 
     for (const layer of layers) {
-      for (let row = 0; row < layer.length; row++) {
-        for (let col = 0; col < layer[row].length; col++) {
+      for (let row = firstRow; row < Math.min(layer.length, lastRow); row++) {
+        for (let col = firstCol; col < Math.min(layer[row].length, lastCol); col++) {
           const key = layer[row][col];
           if (key === DEADSPACE) {
             ctx.fillStyle = '#2a2a2e';

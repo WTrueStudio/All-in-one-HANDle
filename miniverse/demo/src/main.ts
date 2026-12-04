@@ -1,5 +1,6 @@
 import { Miniverse, PropSystem, Editor, createStandardSpriteConfig } from '@miniverse/core';
 import type { AgentState, AgentStatus, SceneConfig, SpriteSheetConfig, CitizenConfig } from '@miniverse/core';
+import { startCasino } from './casino';
 
 const STATES: AgentState[] = ['working', 'idle', 'thinking', 'sleeping', 'speaking', 'error', 'waiting'];
 const TASKS = [
@@ -104,12 +105,19 @@ async function main() {
 
   const gridCols = worldData?.gridCols ?? 16;
   const gridRows = worldData?.gridRows ?? 12;
+  const isCasino = worldId === 'casino' || worldId === 'casino-2';
+  const assetPath = isCasino ? worldBasePath('casino') : basePath;
   const sceneConfig = buildSceneConfig(
     gridCols, gridRows,
     worldData?.floor,
     worldData?.tiles,
-    basePath,
+    assetPath,
   );
+
+  if (isCasino) {
+    await startCasino(container, statusBar, worldSelect, sceneConfig, worldData, basePath, assetPath);
+    return;
+  }
 
   const tileSize = 32;
 
@@ -257,4 +265,7 @@ async function main() {
   };
 }
 
-main().catch(console.error);
+main().catch(error => {
+  document.getElementById('status-bar')!.textContent = error.message;
+  console.error(error);
+});

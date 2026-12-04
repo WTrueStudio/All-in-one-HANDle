@@ -99,6 +99,28 @@
       align-items: center;
       gap: 4px;
     }
+    .casino .subtitle,
+    .casino .status-bar {
+      color: #c9c9de;
+    }
+    .casino .status-bar {
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: min(896px, 94vw);
+    }
+    .casino button:disabled {
+      opacity: 0.55;
+      cursor: default;
+      background: #16213e;
+      color: #e94560;
+    }
+    .casino canvas {
+      max-width: min(94vw, 127vh);
+      height: auto !important;
+      touch-action: none;
+      cursor: grab;
+    }
+    .casino canvas:active { cursor: grabbing; }
     .status-dot {
       width: 6px;
       height: 6px;

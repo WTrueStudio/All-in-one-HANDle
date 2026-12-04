@@ -1,4 +1,6 @@
 [
+  { "id": "casino", "name": "Casino" },
+  { "id": "casino-2", "name": "Casino 2" },
   { "id": "cozy-startup", "name": "Cozy Startup" },
   { "id": "posh-highrise", "name": "Posh Highrise" },
   { "id": "jungle-treehouse", "name": "Jungle Treehouse" },

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "mapa": "casino",
+  "empleados": [
+    { "id": "ana", "nombre": "Ana", "inicio": "entrada" },
+    { "id": "lluis", "nombre": "lluis", "inicio": "descanso" }
+  ],
+  "franjas": [
+    {
+      "id": "09:00-10:00",
+      "abiertas": [
+        "blackjack_1", "blackjack_2", "poquer_1", "poquer_2", "poquer_3",
+        "poquer_4", "poquer_5", "poquer_6", "maquinas_1", "maquinas_2", "maquinas_3"
+      ],
+      "asignaciones": { "ana": "blackjack_1", "lluis": "maquinas_1" }
+    },
+    {
+      "id": "10:00-11:00",
+      "abiertas": ["blackjack_2", "poquer_4", "maquinas_2", "maquinas_3"],
+      "asignaciones": { "ana": "poquer_4", "lluis": "maquinas_2" }
+    },
+    {
+      "id": "11:00-12:00",
+      "abiertas": ["poquer_2", "maquinas_3"],
+      "asignaciones": { "ana": "bar", "lluis": "maquinas_3" }
+    }
+  ]
+}

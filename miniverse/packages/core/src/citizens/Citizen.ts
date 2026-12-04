@@ -51,11 +51,13 @@ export class TileReservation {
 }
 
 export interface CitizenConfig {
+  moveSpeed?: number;
   agentId: string;
   name: string;
   sprite: string;
   position: string;
   npc?: boolean;
+  externalMovement?: boolean;
 }
 
 const STATE_ANIMATION_MAP: Record<AgentState, string> = {
@@ -90,7 +92,7 @@ export class Citizen {
 
   private path: { x: number; y: number }[] = [];
   private pathIndex = 0;
-  private moveSpeed = 2; // tiles per second
+  private readonly moveSpeed: number; // tiles per second
   private moveProgress = 0;
   private homePosition = '';
   private tileWidth = 16;
@@ -104,6 +106,7 @@ export class Citizen {
 
   // NPC auto-behavior
   readonly isNpc: boolean;
+  readonly externalMovement: boolean;
   private npcPhase: 'idle' | 'working' | 'resting' = 'idle';
   private npcPhaseTimer = 0;
   private npcPhaseDuration = 0;
@@ -121,9 +124,11 @@ export class Citizen {
     this.homePosition = config.position;
     this.tileWidth = tileWidth;
     this.tileHeight = tileHeight;
+    this.moveSpeed = config.moveSpeed ?? 2;
     this.frameWidth = spriteSheet.config.frameWidth;
     this.frameHeight = spriteSheet.config.frameHeight;
     this.isNpc = config.npc ?? false;
+    this.externalMovement = config.externalMovement ?? false;
     if (this.isNpc) {
       this.npcPhase = 'idle';
       this.npcPhaseDuration = 3 + Math.random() * 5; // start with a short wander phase
@@ -196,13 +201,13 @@ export class Citizen {
     excludeNames?: Set<string>,
   ) {
     // NPC auto-behavior: cycle through phases
-    if (this.isNpc && !this.isMoving()) {
+    if (!this.externalMovement && this.isNpc && !this.isMoving()) {
       this.updateNpcPhase(delta, pathfinder, typedLocations, reservation, excludeNames);
     }
 
     if (this.isMoving()) {
       this.updateMovement(delta);
-    } else if (this.state === 'idle') {
+    } else if (this.state === 'idle' && !this.externalMovement) {
       this.updateIdleBehavior(delta, pathfinder, locations, typedLocations, reservation, excludeNames);
     } else {
       const anim = STATE_ANIMATION_MAP[this.state] ?? 'idle_down';
@@ -473,7 +478,7 @@ export class Citizen {
 
   /** Y offset applied when the character is sitting (working/sleeping) */
   getSittingOffset(): number {
-    return (this.state === 'working' || this.state === 'sleeping')
+    return (!this.externalMovement && (this.state === 'working' || this.state === 'sleeping'))
       ? this.tileHeight * 1.2
       : 0;
   }

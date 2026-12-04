@@ -24,8 +24,9 @@ export class Camera {
     this.y += (this.targetY - this.y) * this.smoothing;
   }
 
-  apply(ctx: CanvasRenderingContext2D) {
-    ctx.setTransform(this.zoom, 0, 0, this.zoom, -this.x * this.zoom, -this.y * this.zoom);
+  apply(ctx: CanvasRenderingContext2D, pixelRatio = 1) {
+    const scale = this.zoom * pixelRatio;
+    ctx.setTransform(scale, 0, 0, scale, -this.x * scale, -this.y * scale);
   }
 
   screenToWorld(screenX: number, screenY: number): { x: number; y: number } {

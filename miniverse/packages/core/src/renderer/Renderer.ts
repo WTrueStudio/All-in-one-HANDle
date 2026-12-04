@@ -15,11 +15,12 @@ export class Renderer {
   private lastTime = 0;
   private scale: number;
 
-  constructor(container: HTMLElement, width: number, height: number, scale: number) {
+  constructor(container: HTMLElement, width: number, height: number, scale: number,
+    private readonly pixelRatio = 1) {
     this.scale = scale;
     this.canvas = document.createElement('canvas');
-    this.canvas.width = width;
-    this.canvas.height = height;
+    this.canvas.width = width * pixelRatio;
+    this.canvas.height = height * pixelRatio;
     this.canvas.style.imageRendering = 'pixelated';
     this.canvas.style.width = `${width * scale}px`;
     this.canvas.style.height = `${height * scale}px`;
@@ -66,7 +67,7 @@ export class Renderer {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     this.camera.update();
-    this.camera.apply(ctx);
+    this.camera.apply(ctx, this.pixelRatio);
 
     for (const layer of this.layers) {
       ctx.save();
@@ -76,8 +77,8 @@ export class Renderer {
   }
 
   resize(width: number, height: number) {
-    this.canvas.width = width;
-    this.canvas.height = height;
+    this.canvas.width = width * this.pixelRatio;
+    this.canvas.height = height * this.pixelRatio;
     this.canvas.style.width = `${width * this.scale}px`;
     this.canvas.style.height = `${height * this.scale}px`;
     this.ctx.imageSmoothingEnabled = false;
@@ -89,8 +90,8 @@ export class Renderer {
 
   screenToWorld(screenX: number, screenY: number): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
-    const canvasX = (screenX - rect.left) / this.scale;
-    const canvasY = (screenY - rect.top) / this.scale;
+    const canvasX = (screenX - rect.left) * this.canvas.width / rect.width / this.pixelRatio;
+    const canvasY = (screenY - rect.top) * this.canvas.height / rect.height / this.pixelRatio;
     return this.camera.screenToWorld(canvasX, canvasY);
   }
 }
