@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from math import isfinite
 from numbers import Integral, Real
 
@@ -22,55 +22,89 @@ class _ShiftGroup:
     ids: tuple
     start: datetime
     end: datetime
+    day: date
+    role: str
+    is_reserve: bool
     candidates: tuple[int, ...]
 
 
-def assign_shifts(workers, shifts):
+def assign_shifts(workers, shifts, *, return_reason=False):
     """Devuelve los trabajadores asignados por ID de turno o None.
 
-    Usa HH:MM para un solo día o YYYY-MM-DDTHH:MM para varios días, tanto
-    en los turnos como en la disponibilidad de los trabajadores.
-    Cada trabajador puede indicar max_hours para el horario completo
-    y min_rest_hours entre turnos. Por defecto, no hay límite y el descanso
-    mínimo es cero. Un turno con worker_id conserva esa asignación.
+    Usa HH:MM o YYYY-MM-DDTHH:MM en los turnos y en la disponibilidad.
+    Con HH:MM, si el final es anterior al inicio, acaba al día siguiente.
+    Usa fechas para situar varios bloques a ambos lados de medianoche.
+    La jornada operativa empieza a las 06:00 y dura hasta las 06:00 del
+    día siguiente. El casino cierra de 02:00 a 06:00 y un bloque de 22:00
+    a 02:00 pertenece a la jornada en la que empieza.
+
+    Dentro de una jornada se permiten bloques seguidos o partidos sin
+    solaparse. min_rest_hours se exige entre el último bloque de una
+    jornada y el primero de la siguiente. max_hours limita las horas del
+    horario completo. Por defecto, no hay límite y el descanso mínimo es
+    cero. Un turno con worker_id conserva esa asignación.
+
+    Con return_reason=True devuelve (asignación, None) o (None, motivo).
     """
+    assigned, reason = _assign_shifts(workers, shifts, reserve_ids=(), return_reason=return_reason)
+    return (assigned, reason) if return_reason else assigned
+
+
+def _assign_shifts(workers, shifts, reserve_ids, *, return_reason):
     shifts = tuple(shifts)
     if not shifts:
-        return {}
+        return {}, None
 
     workers = [_parse_worker(worker) for worker in workers]
     if len({worker.id for worker in workers}) != len(workers):
         raise ValueError("Los ID de trabajador deben ser únicos.")
-    groups = _group_shifts(shifts, workers)
-    if not _has_initial_coverage(groups, workers):
-        return None
+    groups = _group_shifts(shifts, workers, reserve_ids)
+    show_dates = any(len(shift["start"]) != 5 or len(shift["end"]) != 5 for shift in shifts)
+    covered, reason = _has_initial_coverage(groups, workers, show_dates)
+    if not covered:
+        return None, reason
 
-    search = _ShiftSearch(workers, groups)
+    search = _ShiftSearch(workers, groups, track_failure=return_reason)
     if search.dfs_backtrack(0):
         # Mantener el orden de entrada en la salida, aunque busquemos por fecha.
-        return {shift["id"]: search.assignments[shift["id"]] for shift in shifts}
-    return None
+        return {shift["id"]: search.assignments[shift["id"]] for shift in shifts}, None
+    if search.dead_end is None:
+        return None, None
+
+    index, available, blockers = search.dead_end
+    shortage = _describe_block_shortage(groups[index], available, show_dates)
+    details = ", ".join(f"{count} por {cause}" for cause, count in blockers.items())
+    return None, (
+        "No se encontró un horario completo. Una de las ramas que más avanzaron se bloqueó aquí. "
+        f"{shortage} Candidatos descartados en esa rama ({details})."
+    )
 
 
-def assign_staff_blocks(workers, blocks, *, committed=None):
+def assign_staff_blocks(workers, blocks, *, committed=None, return_reason=False):
     """Convierte una petición del agente en asignaciones por bloque y rol.
 
     Cada bloque tiene id, start, end, staff_by_role y reserve_by_role.
     Las dos plantillas reciben cantidades y devuelven listas de ID de
     trabajador. Si algún bloque no se puede cubrir, devuelve None.
+    La guardia ocupa a la persona durante el bloque, pero no cuenta para
+    max_hours ni para el descanso mínimo entre jornadas de servicio.
 
     Para añadir bloques a un horario en marcha, incluye también los
     bloques anteriores y pasa su plan en committed. Así se conservan
     sus asignaciones y se tienen en cuenta sus horas y descansos.
+
+    Con return_reason=True devuelve (plan, None) o (None, motivo).
     """
     committed = {} if committed is None else committed
     plan = {}
     shifts = []
+    reserve_ids = set()
     for block in blocks:
         block_id = block["id"]
         if block_id in plan:
             raise ValueError(f"El ID de bloque {block_id!r} está repetido.")
-        if _parse_time(block["start"]) >= _parse_time(block["end"]):
+        start, end = _parse_interval(block["start"], block["end"])
+        if start >= end:
             raise ValueError(f"El bloque {block_id!r} debe acabar después de su inicio.")
 
         block_plan = {"staff_by_role": {}, "reserve_by_role": {}}
@@ -88,32 +122,40 @@ def assign_staff_blocks(workers, blocks, *, committed=None):
                     raise ValueError(f"El bloque confirmado {block_id!r} no cubre {count} puestos de {role!r}.")
                 assignments[role] = []
                 for position in range(count):
+                    shift_id = (block_id, duty, role, position)
                     shift = {
-                        "id": (block_id, duty, role, position),
+                        "id": shift_id,
                         "role": role,
                         "start": block["start"],
                         "end": block["end"],
                     }
+                    if duty == "reserve_by_role":
+                        reserve_ids.add(shift_id)
                     if fixed_people is not None:
                         shift["worker_id"] = fixed_people[position]
                     shifts.append(shift)
 
     if committed.keys() - plan.keys():
         raise ValueError("Incluye en blocks todos los bloques confirmados.")
-    assigned = assign_shifts(workers, shifts)
+    assigned, reason = _assign_shifts(workers, shifts, reserve_ids, return_reason=return_reason)
     if assigned is None:
-        return None
-    for (block_id, duty, role, _), worker_id in assigned.items():
-        plan[block_id][duty][role].append(worker_id)
-    return plan
+        plan = None
+    else:
+        for (block_id, duty, role, _), worker_id in assigned.items():
+            plan[block_id][duty][role].append(worker_id)
+    return (plan, reason) if return_reason else plan
 
 
 class _ShiftSearch:
-    def __init__(self, workers, groups):
+    def __init__(self, workers, groups, *, track_failure):
         self.workers = workers
         self.groups = groups
         self.assignments = {}
-        self.ready_at = [None for _ in workers]
+        self.track_failure = track_failure
+        self.dead_end = None
+        # La guardia bloquea el tiempo, pero no cambia el último turno de servicio.
+        self.booked_until = [None for _ in workers]
+        self.last_work = [None for _ in workers]
         self.work_left = [worker.max_work for worker in workers]
         eligibility = [[] for _ in workers]
         for current, group in enumerate(groups):
@@ -122,47 +164,88 @@ class _ShiftSearch:
         self.eligible_groups = [tuple(indices) for indices in eligibility]
 
     def dfs_backtrack(self, current):
+        """Explora en profundidad las asignaciones a partir del grupo actual."""
+        # Cada nivel asigna un grupo de puestos. Llegar al final significa
+        # que los equipos elegidos en esta rama cubren todo el horario.
         if current == len(self.groups):
             return True
 
         group = self.groups[current]
-        duration = group.end - group.start
+        work = timedelta() if group.is_reserve else group.end - group.start
         equivalent_workers = defaultdict(list)
+        blockers = defaultdict(int)
         for worker in group.candidates:
-            resumes_at = self.ready_at[worker]
-            remaining = self.work_left[worker]
-            if resumes_at is not None and resumes_at > group.start:
+            booked_until = self.booked_until[worker]
+            if booked_until is not None and booked_until > group.start:
+                blockers["solapamiento"] += 1
                 continue
-            if remaining is not None and remaining < duration:
+            remaining = self.work_left[worker]
+            if remaining is not None and remaining < work:
+                blockers["horas restantes insuficientes"] += 1
                 continue
 
-            # Los dos ya están disponibles ahora. Para los bloques futuros
-            # importa si cubren los mismos turnos, horas y descanso.
-            profile = (self.eligible_groups[worker], remaining, self.workers[worker].min_rest)
+            last_work = self.last_work[worker]
+            min_rest = self.workers[worker].min_rest
+            pending_rest = None
+            if last_work is not None:
+                rest_until = last_work.end + min_rest
+                if rest_until > group.start:
+                    different_day = last_work.day != group.day
+                    if different_day and not group.is_reserve:
+                        blockers["descanso mínimo"] += 1
+                        continue
+                    if different_day or group.day != self.groups[-1].day:
+                        pending_rest = (last_work.day, rest_until)
+
+            # Entre los candidatos libres, dos personas son intercambiables
+            # si pueden cubrir los mismos grupos, tienen las mismas horas
+            # restantes y coinciden en el descanso mínimo y el pendiente.
+            # Una guardia puede dejar ese descanso pendiente para más adelante.
+            profile = (self.eligible_groups[worker], remaining, min_rest, pending_rest)
             equivalent_workers[profile].append(worker)
 
         for crew in _crew_options(list(equivalent_workers.values()), len(group.ids)):
+            # Guarda el estado que cambia al asignar este equipo para poder deshacerlo.
             previous = []
             for shift_id, worker in zip(group.ids, crew):
-                previous.append((worker, self.ready_at[worker], self.work_left[worker]))
+                previous.append((
+                    worker, self.booked_until[worker], self.last_work[worker], self.work_left[worker],
+                ))
                 self.assignments[shift_id] = self.workers[worker].id
-                self.ready_at[worker] = group.end + self.workers[worker].min_rest
+                self.booked_until[worker] = group.end
+                if not group.is_reserve:
+                    self.last_work[worker] = group
                 if self.work_left[worker] is not None:
-                    self.work_left[worker] -= duration
+                    self.work_left[worker] -= work
 
+            # Agota la rama de este equipo antes de probar otro. Así el DFS
+            # explora en profundidad, un grupo tras otro.
             if self.dfs_backtrack(current + 1):
                 return True
 
+            # Si la rama falla, borra sus asignaciones y restaura el estado
+            # anterior antes de probar el siguiente equipo del mismo nivel.
             for shift_id in group.ids:
                 del self.assignments[shift_id]
-            for worker, resumes_at, remaining in previous:
-                self.ready_at[worker] = resumes_at
+            for worker, booked_until, last_work, remaining in previous:
+                self.booked_until[worker] = booked_until
+                self.last_work[worker] = last_work
                 self.work_left[worker] = remaining
+
+        if self.track_failure and (self.dead_end is None or current > self.dead_end[0]):
+            available = len(group.candidates) - sum(blockers.values())
+            if available < len(group.ids):
+                self.dead_end = current, available, blockers
         return False
 
 
 def _crew_options(buckets, required):
-    """Elige cantidades por perfil y evita permutar puestos equivalentes."""
+    """Genera un equipo por cada reparto válido de puestos entre perfiles.
+
+    Cada lista reúne trabajadores intercambiables. Si se piden dos del
+    mismo perfil, elegir los dos primeros representa cualquier pareja.
+    """
+    # capacity[index] cuenta los candidatos de este perfil y todos los siguientes.
     capacity = [0] * (len(buckets) + 1)
     for index in range(len(buckets) - 1, -1, -1):
         capacity[index] = len(buckets[index]) + capacity[index + 1]
@@ -173,6 +256,8 @@ def _crew_options(buckets, required):
             return
 
         bucket = buckets[index]
+        # Cubre aquí las plazas que faltarían aun usando todos los perfiles
+        # siguientes. El máximo lo marcan las plazas y el tamaño de esta lista.
         minimum = max(0, needed - capacity[index + 1])
         maximum = min(needed, len(bucket))
         for count in range(maximum, minimum - 1, -1):
@@ -184,7 +269,7 @@ def _crew_options(buckets, required):
 
 
 def _parse_worker(worker):
-    available_from, available_until = map(_parse_time, worker["available"])
+    available_from, available_until = _parse_interval(*worker["available"])
     max_hours = worker.get("max_hours")
     return _Worker(
         id=worker["id"],
@@ -196,7 +281,7 @@ def _parse_worker(worker):
     )
 
 
-def _group_shifts(shifts, workers):
+def _group_shifts(shifts, workers, reserve_ids):
     positions = defaultdict(list)
     seen = set()
     for shift in shifts:
@@ -204,42 +289,110 @@ def _group_shifts(shifts, workers):
         if shift_id in seen:
             raise ValueError(f"El ID de turno {shift_id!r} está repetido.")
         seen.add(shift_id)
-        start, end = _parse_time(shift["start"]), _parse_time(shift["end"])
-        positions[start, end, shift["role"], shift.get("worker_id")].append(shift_id)
+        start, end = _parse_interval(shift["start"], shift["end"])
+        is_reserve = shift_id in reserve_ids
+        positions[start, end, shift["role"], shift.get("worker_id"), is_reserve].append(shift_id)
 
     groups = []
-    for (start, end, role, fixed_worker), ids in positions.items():
-        duration = end - start
+    for (start, end, role, fixed_worker, is_reserve), ids in positions.items():
+        work = timedelta() if is_reserve else end - start
         candidates = tuple(
             index for index, worker in enumerate(workers)
             if role in worker.roles
             and worker.available_from <= start < end <= worker.available_until
-            and (worker.max_work is None or duration <= worker.max_work)
+            and (worker.max_work is None or work <= worker.max_work)
             and (fixed_worker is None or worker.id == fixed_worker)
         )
-        groups.append(_ShiftGroup(tuple(ids), start, end, candidates))
-    # Al avanzar por fecha basta con recordar cuándo vuelve a estar libre cada persona.
+        day = (start - timedelta(hours=6)).date()
+        groups.append(_ShiftGroup(tuple(ids), start, end, day, role, is_reserve, candidates))
     return sorted(groups, key=lambda group: group.start)
 
 
-def _has_initial_coverage(groups, workers):
-    """Descarta faltas de personal antes de empezar a asignar puestos."""
+def _has_initial_coverage(groups, workers, show_dates):
+    """Comprueba condiciones necesarias antes de buscar una asignación.
+
+    Devuelve un motivo si falla alguna comprobación. Si todas se cumplen,
+    el DFS todavía tiene que comprobar que los puestos se pueden cubrir juntos.
+    """
     demand = defaultdict(int)
     candidates = defaultdict(set)
+    hours_by_role = defaultdict(timedelta)
+    candidates_by_role = defaultdict(set)
+    required_work = timedelta()
     for group in groups:
+        # Cada grupo necesita tantos candidatos como puestos.
         if len(group.candidates) < len(group.ids):
-            return False
+            return False, _describe_block_shortage(group, len(group.candidates), show_dates)
+        # Los grupos que empiezan a la vez compiten por las mismas personas.
+        # La unión de candidatos cuenta a cada una una sola vez.
         demand[group.start] += len(group.ids)
         candidates[group.start].update(group.candidates)
-    if any(count > len(candidates[start]) for start, count in demand.items()):
-        return False
+        if group.is_reserve:
+            continue
+        work = (group.end - group.start) * len(group.ids)
+        required_work += work
+        hours_by_role[group.role] += work
+        candidates_by_role[group.role].update(group.candidates)
+    for start, count in demand.items():
+        available = len(candidates[start])
+        if count > available:
+            time = _format_time(start, show_dates)
+            return False, (
+                f"A las {time} hay {count} puestos simultáneos. "
+                f"Con los candidatos disponibles se pueden cubrir como máximo {available}."
+            )
 
-    required_work = sum(((group.end - group.start) * len(group.ids) for group in groups), timedelta())
+    # La ventana de disponibilidad y max_hours limitan las horas de servicio.
+    work_by_worker = []
     available_work = timedelta()
     for worker in workers:
         window = max(timedelta(), worker.available_until - worker.available_from)
-        available_work += window if worker.max_work is None else min(window, worker.max_work)
-    return required_work <= available_work
+        worker_hours = window if worker.max_work is None else min(window, worker.max_work)
+        work_by_worker.append(worker_hours)
+        available_work += worker_hours
+    hour = timedelta(hours=1)
+    # Si alguien cubre varios roles, sus horas pueden figurar en varias
+    # comprobaciones por rol. La suma de toda la plantilla las cuenta una vez.
+    for role, required_hours in hours_by_role.items():
+        available_hours = timedelta()
+        for worker in candidates_by_role[role]:
+            available_hours += work_by_worker[worker]
+        if required_hours > available_hours:
+            return False, (
+                f"El rol {role!r} necesita {required_hours / hour:g} h de servicio "
+                f"y sus candidatos disponen de {available_hours / hour:g} h."
+            )
+    if required_work > available_work:
+        return False, (
+            f"El plan necesita {required_work / hour:g} h de servicio "
+            f"y la plantilla dispone de {available_work / hour:g} h."
+        )
+    return True, None
+
+
+def _describe_block_shortage(group, available, show_dates):
+    start = _format_time(group.start, show_dates)
+    end = _format_time(group.end, show_dates)
+    missing = len(group.ids) - available
+    duty = "guardia" if group.is_reserve else "servicio"
+    return (
+        f"El bloque {start}–{end} queda con {missing} de {len(group.ids)} "
+        f"puestos de {duty} sin cubrir para el rol {group.role!r}."
+    )
+
+
+def _format_time(value, show_dates):
+    if show_dates:
+        return value.isoformat(sep=" ", timespec="minutes")
+    return value.strftime("%H:%M")
+
+
+def _parse_interval(start, end):
+    """Interpreta las horas sin fecha que cruzan medianoche."""
+    first, last = _parse_time(start), _parse_time(end)
+    if len(start) == len(end) == 5 and last < first:
+        last += timedelta(days=1)
+    return first, last
 
 
 def _parse_time(value):
