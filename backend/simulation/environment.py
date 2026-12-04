@@ -6,7 +6,7 @@ events to measure queues and occupancy within the slot.
 """
 
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import inf, isfinite
 from numbers import Integral, Real
@@ -152,14 +152,21 @@ class _GamingArea:
         while arrivals and arrivals[0] <= minute:
             self.queue.append(arrivals.popleft())
 
-        free_seats = max(0, capacity - len(self.sessions))
-        served = min(len(self.queue), free_seats)
+        served = min(len(self.queue), self._free_seats(capacity))
         completed_wait_minutes = abandoned * max_wait_minutes
         for _ in range(served):
             completed_wait_minutes += minute - self.queue.popleft()
-            self.sessions.append(minute + self.session_minutes)
+        if served:
+            self._start_sessions(minute, served)
 
         return _QueueUpdate(served, abandoned, completed_wait_minutes)
+
+    def _free_seats(self, capacity: int) -> int:
+        return max(0, capacity - len(self.sessions))
+
+    def _start_sessions(self, minute: float, count: int) -> None:
+        for _ in range(count):
+            self.sessions.append(minute + self.session_minutes)
 
     def next_event(self, arrivals: deque[float], max_wait_minutes: int) -> float:
         return min(
@@ -167,6 +174,70 @@ class _GamingArea:
             self.sessions[0] if self.sessions else inf,
             self.queue[0] + max_wait_minutes if self.queue else inf,
         )
+
+
+class _MachineArea(_GamingArea):
+    """Keep a shared queue and assign each session to a machine group."""
+
+    def __init__(self, session_minutes: int, machines_per_group: int) -> None:
+        super().__init__(session_minutes)
+        self.machines_per_group = machines_per_group
+        self._open_groups: dict[int, None] = {}
+        self._group_occupancy: dict[int, int] = {}
+        self._session_groups: deque[int] = deque()
+        self._use_group_capacity = False
+
+    def set_open_groups(self, group_ids: Sequence[int], *, by_id: bool) -> None:
+        self._open_groups = dict.fromkeys(group_ids)
+        # A run that has only used counts retains its pooled capacity and costs.
+        self._use_group_capacity = self._use_group_capacity or by_id
+
+    @property
+    def open_group_ids(self) -> tuple[int, ...]:
+        return tuple(self._open_groups)
+
+    @property
+    def closing_group_ids(self) -> tuple[int, ...]:
+        return tuple(sorted(self._group_occupancy.keys() - self._open_groups.keys()))
+
+    @property
+    def running_group_count(self) -> int:
+        if self._use_group_capacity:
+            closing_groups = self._group_occupancy.keys() - self._open_groups.keys()
+            return len(self._open_groups) + len(closing_groups)
+        occupied_groups = _units_needed(len(self.sessions), self.machines_per_group)
+        return max(len(self._open_groups), occupied_groups)
+
+    def release_finished(self, minute: float) -> None:
+        previous_count = len(self.sessions)
+        super().release_finished(minute)
+        for _ in range(previous_count - len(self.sessions)):
+            group_id = self._session_groups.popleft()
+            remaining = self._group_occupancy[group_id] - 1
+            if remaining:
+                self._group_occupancy[group_id] = remaining
+            else:
+                del self._group_occupancy[group_id]
+
+    def _free_seats(self, capacity: int) -> int:
+        if self._use_group_capacity:
+            occupied_open_seats = sum(
+                self._group_occupancy.get(group_id, 0) for group_id in self._open_groups
+            )
+            return capacity - occupied_open_seats
+        return super()._free_seats(capacity)
+
+    def _start_sessions(self, minute: float, count: int) -> None:
+        super()._start_sessions(minute, count)
+        for group_id in self._open_groups:
+            occupied = self._group_occupancy.get(group_id, 0)
+            admitted = min(count, self.machines_per_group - occupied)
+            if admitted:
+                self._group_occupancy[group_id] = occupied + admitted
+                self._session_groups.extend([group_id] * admitted)
+                count -= admitted
+            if count == 0:
+                break
 
 
 class CasinoEnvironment:
@@ -209,9 +280,11 @@ class CasinoEnvironment:
         self._on_duty: dict[str, int] = {}
         self._on_call: dict[str, int] = {}
         self._tables = _GamingArea(self.parameters.table_session_minutes)
-        self._machines = _GamingArea(self.parameters.machine_session_minutes)
+        self._machines = _MachineArea(
+            self.parameters.machine_session_minutes, self.parameters.machines_per_group
+        )
 
-    def get_state(self, expected_arrivals: int) -> dict[str, int]:
+    def get_state(self, expected_arrivals: int) -> dict[str, int | tuple[int, ...]]:
         """Return the state the agent can observe before making a decision."""
         _validate_count("expected_arrivals", expected_arrivals)
         state = {
@@ -220,6 +293,8 @@ class CasinoEnvironment:
             "queued_customers": len(self._tables.queue) + len(self._machines.queue),
             "open_tables": self._open_tables,
             "open_machine_groups": self._open_machine_groups,
+            "open_machine_group_ids": self._machines.open_group_ids,
+            "closing_machine_group_ids": self._machines.closing_group_ids,
             "table_players": len(self._tables.sessions),
             "machine_players": len(self._machines.sessions),
             "slots_until_staff_change": self._slots_until_staff_change,
@@ -236,11 +311,11 @@ class CasinoEnvironment:
         arrivals: int,
         staff_by_role: Mapping[str, int],
         open_tables: int,
-        open_machine_groups: int,
+        open_machine_groups: int | Sequence[int],
         *,
         reserve_by_role: Mapping[str, int] | None = None,
         use_actual_arrivals: bool = False,
-    ) -> dict[str, int | float]:
+    ) -> dict[str, int | float | tuple[int, ...]]:
         """Apply one decision for the entire slot and return its results.
 
         Treat `arrivals` as a forecast. Use `use_actual_arrivals=True` to
@@ -250,10 +325,29 @@ class CasinoEnvironment:
         Set active staff and reserves at the start of a shift. During the
         shift, an increase activates available reserves in the requested
         roles. Activated staff stay on duty until the next shift.
+
+        Pass a count to request groups starting at ID 1, or a sequence of
+        unique positive group IDs to select specific groups. The first IDs
+        take priority if staffing is limited. An empty sequence closes all
+        groups to new players. After selecting by ID, each group's existing
+        sessions keep that group running until they finish.
         """
         _validate_count("arrivals", arrivals)
         _validate_count("open_tables", open_tables)
-        _validate_count("open_machine_groups", open_machine_groups)
+        group_ids = None
+        if isinstance(open_machine_groups, Sequence) and not isinstance(
+            open_machine_groups, (str, bytes, bytearray)
+        ):
+            group_ids = tuple(open_machine_groups)
+            for group_id in group_ids:
+                _validate_count("machine group ID", group_id, minimum=1)
+            group_ids = tuple(int(group_id) for group_id in group_ids)
+            if len(set(group_ids)) != len(group_ids):
+                raise ValueError("Machine group IDs must be unique")
+            requested_groups = len(group_ids)
+        else:
+            _validate_count("open_machine_groups", open_machine_groups)
+            requested_groups = int(open_machine_groups)
         reserves = reserve_by_role if reserve_by_role is not None else {}
         for argument, counts in (("staff_by_role", staff_by_role), ("reserve_by_role", reserves)):
             for role, count in counts.items():
@@ -263,10 +357,15 @@ class CasinoEnvironment:
         parameters = self.parameters
         reserve_activated = self._update_staff(staff_by_role, reserves)
         self._open_tables, self._open_machine_groups = self._calculate_capacity(
-            self._on_duty, int(open_tables), int(open_machine_groups)
+            self._on_duty, int(open_tables), requested_groups
         )
+        staffed_groups = self._open_machine_groups
+        if group_ids is None:
+            self._machines.set_open_groups(range(1, staffed_groups + 1), by_id=False)
+        else:
+            self._machines.set_open_groups(group_ids[:staffed_groups], by_id=True)
         table_seats = self._open_tables * parameters.seats_per_table
-        machine_seats = self._open_machine_groups * parameters.machines_per_group
+        machine_seats = staffed_groups * parameters.machines_per_group
 
         duration = self.slot_duration_minutes
         start_minute = self._time_slot * duration
@@ -347,6 +446,8 @@ class CasinoEnvironment:
             "machine_players": len(self._machines.sessions),
             "open_tables": self._open_tables,
             "open_machine_groups": self._open_machine_groups,
+            "open_machine_group_ids": self._machines.open_group_ids,
+            "closing_machine_group_ids": self._machines.closing_group_ids,
             "staff_on_duty": sum(self._on_duty.values()),
             "staff_on_call": sum(self._on_call.values()),
             "reserve_activated": reserve_activated,
@@ -441,9 +542,8 @@ class CasinoEnvironment:
         """Charge assigned staff and keep occupied units staffed until sessions end."""
         parameters = self.parameters
         occupied_tables = _units_needed(len(self._tables.sessions), parameters.seats_per_table)
-        occupied_groups = _units_needed(len(self._machines.sessions), parameters.machines_per_group)
         running_tables = max(self._open_tables, occupied_tables)
-        running_groups = max(self._open_machine_groups, occupied_groups)
+        running_groups = self._machines.running_group_count
         required_attendants = _units_needed(running_groups, parameters.groups_per_attendant)
         required_security = (
             parameters.minimum_security_staff if running_tables or running_groups else 0
