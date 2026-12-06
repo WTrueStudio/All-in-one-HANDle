@@ -97,8 +97,6 @@ export class Citizen {
   private homePosition = '';
   private tileWidth = 16;
   private tileHeight = 16;
-  private frameWidth: number;
-  private frameHeight: number;
 
   private idleBehaviorTimer = 0;
   private idleBehaviorInterval = 5 + Math.random() * 5;
@@ -125,8 +123,6 @@ export class Citizen {
     this.tileWidth = tileWidth;
     this.tileHeight = tileHeight;
     this.moveSpeed = config.moveSpeed ?? 2;
-    this.frameWidth = spriteSheet.config.frameWidth;
-    this.frameHeight = spriteSheet.config.frameHeight;
     this.isNpc = config.npc ?? false;
     this.externalMovement = config.externalMovement ?? false;
     if (this.isNpc) {
@@ -542,21 +538,23 @@ export class Citizen {
     // Apply separation offset only for non-anchored citizens
     const sepX = this.isAnchored() ? 0 : this.separationX;
     const sepY = this.isAnchored() ? 0 : this.separationY;
-    const drawX = this.x + (this.tileWidth - this.frameWidth) / 2 + sepX;
-    const drawY = this.y + (this.tileHeight - this.frameHeight) - this.getSittingOffset() + sepY;
+    const { renderWidth, renderHeight } = this.spriteSheet;
+    const drawX = this.x + (this.tileWidth - renderWidth) / 2 + sepX;
+    const drawY = this.y + (this.tileHeight - renderHeight) - this.getSittingOffset() + sepY;
     this.animator.draw(ctx, drawX, drawY);
   }
 
   containsPoint(px: number, py: number): boolean {
     const sepX = this.isAnchored() ? 0 : this.separationX;
     const sepY = this.isAnchored() ? 0 : this.separationY;
-    const drawX = this.x + (this.tileWidth - this.frameWidth) / 2 + sepX;
-    const drawY = this.y + (this.tileHeight - this.frameHeight) + sepY;
+    const { renderWidth, renderHeight } = this.spriteSheet;
+    const drawX = this.x + (this.tileWidth - renderWidth) / 2 + sepX;
+    const drawY = this.y + (this.tileHeight - renderHeight) + sepY;
     return (
       px >= drawX &&
-      px <= drawX + this.frameWidth &&
+      px <= drawX + renderWidth &&
       py >= drawY &&
-      py <= drawY + this.frameHeight
+      py <= drawY + renderHeight
     );
   }
 }

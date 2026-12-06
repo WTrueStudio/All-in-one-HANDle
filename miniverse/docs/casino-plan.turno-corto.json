@@ -2,19 +2,42 @@
   "version": 1,
   "mapa": "casino",
   "empleados": [
-    { "id": "luna", "nombre": "Luna", "inicio": "entrada" },
-    { "id": "dani", "nombre": "Dani", "inicio": "descanso" }
+    {
+      "id": "ana",
+      "nombre": "Ana",
+      "inicio": "descanso"
+    },
+    {
+      "id": "lluis",
+      "nombre": "Lluís",
+      "inicio": "descanso"
+    },
+    {
+      "id": "luna",
+      "nombre": "Luna",
+      "inicio": "control_personal"
+    }
   ],
   "franjas": [
     {
       "id": "18:00-19:00",
-      "abiertas": ["maquinas_1"],
-      "asignaciones": { "luna": "maquinas_1", "dani": "descanso" }
+      "taules": 4,
+      "grups": 6,
+      "asignaciones": {
+        "ana": "taula_2",
+        "lluis": "grup_3",
+        "luna": "descanso"
+      }
     },
     {
       "id": "19:00-20:00",
-      "abiertas": ["poquer_1", "maquinas_2", "maquinas_3"],
-      "asignaciones": { "luna": "maquinas_3", "dani": "poquer_1" }
+      "taules": 20,
+      "grups": 25,
+      "asignaciones": {
+        "ana": "taula_16",
+        "lluis": "grup_20",
+        "luna": "supervisor_2"
+      }
     }
   ]
 }

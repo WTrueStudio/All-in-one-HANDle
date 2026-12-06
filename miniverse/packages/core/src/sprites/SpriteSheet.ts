@@ -10,6 +10,7 @@ export interface SpriteSheetConfig {
   animations: Record<string, AnimationDef>;
   frameWidth: number;
   frameHeight: number;
+  renderScale?: number;
 }
 
 export class SpriteSheet {
@@ -19,6 +20,14 @@ export class SpriteSheet {
 
   constructor(config: SpriteSheetConfig) {
     this.config = config;
+  }
+
+  get renderWidth(): number {
+    return this.config.frameWidth * (this.config.renderScale ?? 1);
+  }
+
+  get renderHeight(): number {
+    return this.config.frameHeight * (this.config.renderScale ?? 1);
   }
 
   async load(basePath: string): Promise<void> {
@@ -67,6 +76,6 @@ export class SpriteSheet {
     const sx = (frame % anim.frames) * frameWidth;
     const sy = anim.row * frameHeight;
 
-    ctx.drawImage(img, sx, sy, frameWidth, frameHeight, x, y, frameWidth, frameHeight);
+    ctx.drawImage(img, sx, sy, frameWidth, frameHeight, x, y, this.renderWidth, this.renderHeight);
   }
 }

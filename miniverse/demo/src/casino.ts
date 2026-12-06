@@ -1,8 +1,16 @@
-import { Miniverse, createStandardSpriteConfig } from '@miniverse/core';
+import { Miniverse, SpriteSheet, createStandardSpriteConfig } from '@miniverse/core';
 import type { SceneConfig } from '@miniverse/core';
+import { SEATED_HIP_Y, seatView, seatedCharacter } from './seatedPreview';
+import type { SeatView } from './seatedPreview';
 
 type Point = { x: number; y: number };
-type Destination = Point & { nombre: string; instalacion: boolean };
+type CameraFocus = Point & { width?: number; height?: number };
+type Destination = Point & {
+  nombre: string;
+  instalacion: boolean;
+  placa?: Point;
+  juego?: string;
+};
 type Route = { empleado: string; destino: string; ruta: Point[]; distancia: number | null };
 type Frame = { id: string; abiertas: string[]; rutas: Route[]; distancia_total: number };
 type Playback = {
@@ -18,6 +26,8 @@ const VIEW_WIDTH = 768;
 const VIEW_HEIGHT = 448;
 const ENTRANCE_ZOOM = 4 / 3;
 const MAX_ZOOM = 3;
+const CASINO_CHARACTER_SCALE = 1.5;
+type SeatedVisitor = Point & { view: SeatView; frameOffset: number };
 type Prop = Point & {
   imagen: string;
   ancho: number;
@@ -34,10 +44,43 @@ type CasinoWorld = {
   walkable: boolean[][];
   destinos: Record<string, Destination>;
   props: Prop[];
+  rotulos?: (Point & { texto: string })[];
   paseo?: Point[];
   acceso?: Point[];
   luces: (Point & { radio: number })[];
 };
+
+function filterSprite(sprite: HTMLImageElement | HTMLCanvasElement, filter: string) {
+  const image = document.createElement('canvas');
+  image.width = sprite.width;
+  image.height = sprite.height;
+  const ctx = image.getContext('2d')!;
+  ctx.filter = filter;
+  ctx.drawImage(sprite, 0, 0);
+  return image;
+}
+
+function drawPlaque(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, open?: boolean) {
+  const isUnit = open !== undefined;
+  const height = isUnit ? 28 : 23;
+  ctx.font = isUnit ? 'bold 21px monospace' : 'bold 16px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = Math.ceil(ctx.measureText(text).width) + (isUnit ? 28 : 18);
+  const left = Math.round(x - width / 2);
+  const top = Math.round(y - height / 2);
+  ctx.fillStyle = 'rgba(32, 19, 20, 0.94)';
+  ctx.fillRect(left, top, width, height);
+  ctx.strokeStyle = isUnit && !open ? '#787473' : '#ba9059';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
+  if (isUnit) {
+    ctx.fillStyle = open ? '#a7e499' : '#a9a7a5';
+    ctx.fillRect(left + 7, Math.round(y) - 4, 8, 8);
+  }
+  ctx.fillStyle = isUnit && !open ? '#d2d0ce' : '#f5daa6';
+  ctx.fillText(text, x + (isUnit ? 7 : 0), y + 0.5);
+}
 
 function carpetPath(points: Point[], tileSize: number, closed: boolean) {
   const path = new Path2D();
@@ -121,9 +164,18 @@ export async function startCasino(
   assetPath: string,
 ) {
   document.body.classList.add('casino');
+  const fillViewport = world.mapa === 'casino';
+  document.body.classList.toggle('casino-viewport', fillViewport);
   document.querySelector('h1')!.textContent = worldSelect.selectedOptions[0]?.text ?? 'Casino';
   document.querySelector('.subtitle')!.textContent = 'Arrastra para moverte · Usa la rueda o los botones para acercarte';
   const controls = worldSelect.parentElement!;
+  if (fillViewport) {
+    // Keep the HUD outside the normal viewport and overlay it in browser fullscreen.
+    const hud = document.createElement('div');
+    hud.className = 'casino-hud';
+    controls.before(hud);
+    hud.append(controls, statusBar);
+  }
   controls.querySelectorAll('button').forEach(button => { button.hidden = true; });
   const next = document.createElement('button');
   next.textContent = 'Siguiente franja';
@@ -131,11 +183,14 @@ export async function startCasino(
   controls.append(next);
 
   const url = new URL(window.location.href);
-  const shortShift = url.searchParams.get('prueba') === 'turno-corto';
+  const test = url.searchParams.get('prueba');
+  const previewCharacter = SPRITES.find(sprite => sprite === url.searchParams.get('personaje')) ?? 'morty';
+  const shortShift = test === 'turno-corto';
+  const showSeatTest = fillViewport && (test === null || test === 'asiento');
   const changeTest = document.createElement('button');
   changeTest.textContent = shortShift ? 'Cargar prueba de mañana' : 'Cargar prueba de tarde';
   changeTest.addEventListener('click', () => {
-    if (shortShift) url.searchParams.delete('prueba');
+    if (shortShift) url.searchParams.set('prueba', 'manana');
     else url.searchParams.set('prueba', 'turno-corto');
     window.location.assign(url.href);
   });
@@ -165,6 +220,7 @@ export async function startCasino(
       externalMovement: true,
     };
   });
+  const viewport = { width: VIEW_WIDTH, height: VIEW_HEIGHT };
   const mv = new Miniverse({
     container,
     world: world.mapa,
@@ -173,64 +229,161 @@ export async function startCasino(
     signal: { type: 'mock', mockData: () => [] },
     autoSpawn: false,
     citizens,
-    spriteSheets: Object.fromEntries(SPRITES.map(sprite => [sprite, createStandardSpriteConfig(sprite)])),
+    spriteSheets: Object.fromEntries(SPRITES.map(sprite => [sprite, {
+      ...createStandardSpriteConfig(sprite),
+      renderScale: world.mapa === 'casino' ? CASINO_CHARACTER_SCALE : 1,
+    }])),
     width: VIEW_WIDTH,
     height: VIEW_HEIGHT,
-    scale: 1.5,
+    scale: fillViewport ? 1 : 1.5,
     pixelRatio: 2,
   });
   await addFloorDetails(mv, scene, world);
-  const imageNames = world.props.map(prop => prop.imagen);
+  const isInstallationSeat = (prop: Prop) => world.mapa === 'casino'
+    && Boolean(prop.instalacion) && prop.imagen.startsWith('taburete-');
+  const imageNames = new Set(world.props.map(prop => prop.imagen));
+  const installationImages = new Set(world.props.filter(prop => prop.instalacion).map(prop => prop.imagen));
+  const seatImages = new Set(world.props.filter(isInstallationSeat).map(prop => prop.imagen));
+  const closedFilter = world.mapa === 'casino' ? 'grayscale(1) brightness(0.53)' : 'brightness(0.73)';
   const images = new Map(await Promise.all(
-    [...new Set(imageNames)].map(async name => {
+    [...imageNames].map(async name => {
       const sprite = new Image();
       sprite.src = `${assetPath}/props/${name}.png`;
       await sprite.decode();
-      return [name, sprite] as const;
+      // Cache the palettes so the furniture layer draws without per-frame filters.
+      const closed = installationImages.has(name) ? filterSprite(sprite, closedFilter) : undefined;
+      const seat = seatImages.has(name) ? filterSprite(sprite, 'brightness(1.6) saturate(1.12)') : undefined;
+      const closedSeat = seat ? filterSprite(seat, closedFilter) : undefined;
+      return [name, { sprite, closed, seat, closedSeat }] as const;
     }),
   ));
   const furniture = world.props.map(prop => {
-    const sprite = images.get(prop.imagen)!;
+    const imagesForProp = images.get(prop.imagen)!;
+    const installationSeat = isInstallationSeat(prop);
+    const sprite = installationSeat ? imagesForProp.seat! : imagesForProp.sprite;
+    const closed = installationSeat ? imagesForProp.closedSeat : imagesForProp.closed;
     const height = prop.altoPx ?? Math.round(sprite.height * prop.px / sprite.width);
     return {
       ...prop,
       sprite,
+      closed,
       left: (prop.x + prop.ancho / 2) * scene.tileWidth - prop.px / 2 + (prop.offsetX ?? 0),
       bottom: (prop.y + prop.fondo) * scene.tileHeight + (prop.offsetY ?? 0),
       height,
     };
   }).sort((a, b) => a.bottom - b.bottom);
+  const firstFrame = playback.franjas[0];
+  const machineRoute = firstFrame.rutas.find(route => route.destino.startsWith('grup_'));
+  const testGroup = machineRoute?.destino ?? firstFrame.abiertas.find(id => id.startsWith('grup_')) ?? 'grup_1';
+  const testSeats = showSeatTest ? furniture.filter(prop =>
+    prop.instalacion === testGroup && prop.imagen === 'taburete-alto-respaldo') : [];
+  const testSeat = testSeats[testSeats.length - 1];
+  const destinationEntries = Object.entries(world.destinos);
+  const rearTestSeats = showSeatTest ? furniture.filter(prop =>
+    prop.instalacion === testGroup && prop.imagen === 'taburete-alto-frente') : [];
+  const rearTestSeat = rearTestSeats[rearTestSeats.length - 1];
+  const testTables = new Set(['poquer', 'blackjack', 'ruleta'].map(game =>
+    destinationEntries.find(([id, loc]) => loc.juego === game && firstFrame.abiertas.includes(id))?.[0]
+      ?? destinationEntries.find(([, loc]) => loc.juego === game)?.[0]));
+  const tableSeats = showSeatTest ? furniture.filter(prop =>
+    prop.instalacion && testTables.has(prop.instalacion) && prop.imagen.startsWith('taburete-')) : [];
+  const testFocus = testSeat ? {
+    x: testSeat.left + testSeat.px / 2,
+    y: rearTestSeat ? (rearTestSeat.bottom + testSeat.bottom) / 2 - 36 : testSeat.bottom - testSeat.height,
+  } : undefined;
+  const tableLeft = Math.min(...tableSeats.map(seat => seat.left));
+  const tableRight = Math.max(...tableSeats.map(seat => seat.left + seat.px));
+  const tableTop = Math.min(...tableSeats.map(seat => seat.bottom - seat.height));
+  const tableBottom = Math.max(...tableSeats.map(seat => seat.bottom));
+  const tableFocus = tableSeats.length ? {
+    x: (tableLeft + tableRight) / 2,
+    y: (tableTop + tableBottom) / 2 - 28,
+    width: tableRight - tableLeft + 128,
+    height: tableBottom - tableTop + 112,
+  } : undefined;
+  const seatedSheet = new SpriteSheet(seatedCharacter(previewCharacter, CASINO_CHARACTER_SCALE));
+  const seatedVisitors = new Map<typeof furniture[number], SeatedVisitor>();
+  const viewSeatTest = document.createElement('button');
+  const installationPlaques = destinationEntries.flatMap(([id, loc]) =>
+    loc.placa ? [{ id, ...loc.placa }] : []);
   let opened = new Set<string>();
+  let seatedTime = 0;
+  function drawSeatedVisitor(ctx: CanvasRenderingContext2D, visitor: SeatedVisitor) {
+    const { x, y, view, frameOffset } = visitor;
+    const { speed } = seatedSheet.config.animations[view.animation];
+    seatedSheet.drawFrame(ctx, view.animation, Math.floor(seatedTime / speed) + frameOffset, x, y);
+  }
+
   mv.addLayer({
     order: 5,
-    render(ctx) {
+    render(ctx, delta) {
+      seatedTime += delta;
       const { x, y, zoom } = mv.getCamera();
-      const right = x + VIEW_WIDTH / zoom;
-      const lower = y + VIEW_HEIGHT / zoom;
-      for (const { sprite, left, bottom, height, px, instalacion } of furniture) {
-        if (left > right || left + px < x || bottom < y || bottom - height > lower) continue;
-        ctx.filter = instalacion && !opened.has(instalacion) ? 'brightness(0.73)' : 'none';
-        ctx.drawImage(sprite, left, bottom - height, px, height);
+      const right = x + viewport.width / zoom;
+      const lower = y + viewport.height / zoom;
+      for (const prop of furniture) {
+        const visitor = seatedVisitors.get(prop);
+        if (visitor?.view.layer === 'front') continue;
+        const { sprite, closed, left, bottom, height, px, instalacion } = prop;
+        if (!visitor && (left > right || left + px < x || bottom < y || bottom - height > lower)) continue;
+        const image = closed && instalacion && !opened.has(instalacion) ? closed : sprite;
+        ctx.drawImage(image, left, bottom - height, px, height);
+        // The table or machine can cover a visitor on its far side.
+        if (visitor?.view.layer === 'rear') drawSeatedVisitor(ctx, visitor);
+      }
+      for (const sign of world.rotulos ?? []) {
+        drawPlaque(ctx, sign.x * scene.tileWidth, sign.y * scene.tileHeight, sign.texto);
+      }
+      for (const plaque of installationPlaques) {
+        drawPlaque(ctx, plaque.x * scene.tileWidth, plaque.y * scene.tileHeight,
+          plaque.id, opened.has(plaque.id));
       }
     },
   });
-  setupCamera(mv, world.walkable[0].length * scene.tileWidth,
-    world.walkable.length * scene.tileHeight, world.destinos.entrada, scene.tileHeight, controls);
+  if (showSeatTest) {
+    mv.addLayer({
+      order: 13,
+      render(ctx) {
+        for (const [seat, visitor] of seatedVisitors) {
+          if (visitor.view.layer === 'rear') continue;
+          drawSeatedVisitor(ctx, visitor);
+          if (visitor.view.layer === 'front') {
+            ctx.drawImage(seat.sprite, seat.left, seat.bottom - seat.height, seat.px, seat.height);
+          }
+        }
+      },
+    });
+  }
+  const { showOverview, focus } = setupCamera(mv, world.walkable[0].length * scene.tileWidth,
+    world.walkable.length * scene.tileHeight, world.destinos.entrada, scene.tileHeight, controls,
+    viewport, fillViewport ? container : undefined, tableFocus ?? testFocus);
   await mv.start();
 
   let frameIndex = -1;
-  const destinations = Object.entries(world.destinos);
-
+  let ready = false;
   function showNextFrame() {
     const frame = playback.franjas[frameIndex + 1];
-    if (!frame || mv.getCitizens().some(citizen => citizen.isMoving())) return;
+    if (!ready || !frame || mv.getCitizens().some(citizen => citizen.isMoving())) return;
+    if (seatedVisitors.size) {
+      seatedVisitors.clear();
+      for (const employee of mv.getCitizens()) employee.visible = true;
+      viewSeatTest.remove();
+      next.textContent = 'Siguiente franja';
+      showOverview();
+    }
     frameIndex++;
     opened = new Set(frame.abiertas);
     const status = [
       `Franja ${frame.id}`,
       `${frame.distancia_total} pasos en total`,
-      `${opened.size} de ${destinations.filter(([, loc]) => loc.instalacion).length} instalaciones abiertas`,
     ];
+    if (installationPlaques.length) {
+      const tables = frame.abiertas.filter(id => id.startsWith('taula_')).length;
+      status.push(`Mesas abiertas ${tables} · Grupos abiertos ${opened.size - tables}`,
+        'Verde: abierto · Gris: cerrado');
+    } else {
+      status.push(`${opened.size} de ${destinationEntries.filter(([, loc]) => loc.instalacion).length} instalaciones abiertas`);
+    }
     for (const route of frame.rutas) {
       const citizen = mv.getCitizen(route.empleado)!;
       const destination = world.destinos[route.destino];
@@ -250,21 +403,58 @@ export async function startCasino(
   mv.addLayer({
     order: 30,
     render() {
-      next.disabled = frameIndex >= playback.franjas.length - 1
+      next.disabled = !ready || frameIndex >= playback.franjas.length - 1
         || mv.getCitizens().some(citizen => citizen.isMoving());
     },
   });
   next.addEventListener('click', showNextFrame);
-  showNextFrame();
+  const machineSeats = [testSeat, rearTestSeat].filter(seat => seat !== undefined);
+  const previewSeats = [...tableSeats, ...machineSeats];
+  if (previewSeats.length) {
+    await seatedSheet.load(basePath);
+    opened = new Set(firstFrame.abiertas);
+    for (const employee of mv.getCitizens()) employee.visible = false;
+    previewSeats.forEach((seat, index) => {
+      const view = seatView(seat.imagen);
+      if (!view) return;
+      const [cushionX, cushionY] = view.cushion ?? [0.5, 0.33];
+      seatedVisitors.set(seat, {
+        view,
+        x: seat.left + seat.px * cushionX - seatedSheet.renderWidth / 2,
+        y: seat.bottom - seat.height * (1 - cushionY) - SEATED_HIP_Y * CASINO_CHARACTER_SCALE,
+        frameOffset: index * 5,
+      });
+      if (seat.instalacion) opened.add(seat.instalacion);
+    });
+    if (tableFocus && testFocus) {
+      let showingTables = true;
+      viewSeatTest.textContent = 'Ver prueba de máquinas';
+      viewSeatTest.addEventListener('click', () => {
+        showingTables = !showingTables;
+        focus(showingTables ? tableFocus : testFocus);
+        viewSeatTest.textContent = showingTables ? 'Ver prueba de máquinas' : 'Ver prueba de mesas';
+      });
+      controls.append(viewSeatTest);
+    }
+    const previewName = previewCharacter[0].toUpperCase() + previewCharacter.slice(1);
+    statusBar.textContent = `Prueba de asiento · ${previewName} · ${tableSeats.length} en mesas · ${machineSeats.length} en máquinas`;
+    next.textContent = 'Iniciar simulación';
+    ready = true;
+    next.disabled = false;
+  } else {
+    ready = true;
+    showNextFrame();
+  }
 }
 
 function setupCamera(
   mv: Miniverse, worldWidth: number, worldHeight: number, entrance: Point,
   tileSize: number, controls: HTMLElement,
+  viewport: { width: number; height: number }, container?: HTMLElement, initialFocus?: CameraFocus,
 ) {
   const canvas = mv.getCanvas();
   const camera = mv.getCamera();
-  const minZoom = Math.min(VIEW_WIDTH / worldWidth, VIEW_HEIGHT / worldHeight);
+  let minZoom = Math.min(viewport.width / worldWidth, viewport.height / worldHeight, MAX_ZOOM);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Plano del casino. Usa las flechas para moverte y más o menos para acercarte o alejarte.');
 
@@ -275,8 +465,8 @@ function setupCamera(
 
   function pan(x: number, y: number) {
     camera.snapTo(
-      bounded(x, worldWidth, VIEW_WIDTH),
-      bounded(y, worldHeight, VIEW_HEIGHT),
+      bounded(x, worldWidth, viewport.width),
+      bounded(y, worldHeight, viewport.height),
     );
   }
 
@@ -295,7 +485,7 @@ function setupCamera(
     zoomIn.disabled = camera.zoom === MAX_ZOOM;
   }
 
-  function changeZoom(zoom: number, x = VIEW_WIDTH / 2, y = VIEW_HEIGHT / 2) {
+  function changeZoom(zoom: number, x = viewport.width / 2, y = viewport.height / 2) {
     const anchor = camera.screenToWorld(x, y);
     camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, zoom));
     pan(anchor.x - x / camera.zoom, anchor.y - y / camera.zoom);
@@ -303,14 +493,22 @@ function setupCamera(
   }
 
   function focusEntrance() {
-    camera.zoom = ENTRANCE_ZOOM;
-    pan((entrance.x + 0.5) * tileSize - VIEW_WIDTH / (4 * camera.zoom),
-      entrance.y * tileSize - VIEW_HEIGHT / (2 * camera.zoom));
+    camera.zoom = Math.max(ENTRANCE_ZOOM, minZoom);
+    pan((entrance.x + 0.5) * tileSize - viewport.width / ((container ? 2 : 4) * camera.zoom),
+      entrance.y * tileSize - viewport.height / (2 * camera.zoom));
     updateControls();
   }
   function showOverview() {
     camera.zoom = minZoom;
     pan(0, 0);
+    updateControls();
+  }
+  function focus(point: CameraFocus) {
+    const fit = point.width
+      ? Math.min(viewport.width / point.width, point.height ? viewport.height / point.height : MAX_ZOOM)
+      : 2.15;
+    camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, fit));
+    pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
     updateControls();
   }
   overview.addEventListener('click', () => {
@@ -323,11 +521,48 @@ function setupCamera(
     event.preventDefault();
     const bounds = canvas.getBoundingClientRect();
     changeZoom(camera.zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15),
-      (event.clientX - bounds.left) * VIEW_WIDTH / bounds.width,
-      (event.clientY - bounds.top) * VIEW_HEIGHT / bounds.height);
+      (event.clientX - bounds.left) * viewport.width / bounds.width,
+      (event.clientY - bounds.top) * viewport.height / bounds.height);
   }, { passive: false });
-  if (new URLSearchParams(location.search).get('vista') === 'plano') showOverview();
+  const view = new URLSearchParams(location.search).get('vista');
+  if (view === 'plano' || (container && view === null)) showOverview();
   else focusEntrance();
+
+  if (container) {
+    const resize = () => {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (!width || !height || (width === viewport.width && height === viewport.height)) return;
+      const overviewWasActive = camera.zoom === minZoom;
+      const center = camera.screenToWorld(viewport.width / 2, viewport.height / 2);
+      viewport.width = width;
+      viewport.height = height;
+      mv.resizeViewport(width, height);
+      minZoom = Math.min(width / worldWidth, height / worldHeight, MAX_ZOOM);
+      if (overviewWasActive) showOverview();
+      else {
+        camera.zoom = Math.max(camera.zoom, minZoom);
+        pan(center.x - width / (2 * camera.zoom), center.y - height / (2 * camera.zoom));
+        updateControls();
+      }
+    };
+    if (document.fullscreenEnabled) {
+      const fullscreen = document.createElement('button');
+      fullscreen.textContent = 'Pantalla completa';
+      fullscreen.addEventListener('click', () => {
+        const change = document.fullscreenElement
+          ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+        void change.catch(error => console.warn('Pantalla completa:', error));
+      });
+      document.addEventListener('fullscreenchange', () => {
+        fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+      });
+      controls.append(fullscreen);
+    }
+    new ResizeObserver(resize).observe(container);
+    resize();
+  }
+  if (view === null && initialFocus) focus(initialFocus);
 
   const arrows: Record<string, Point> = {
     ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
@@ -354,10 +589,11 @@ function setupCamera(
   canvas.addEventListener('pointermove', event => {
     if (!drag || drag.id !== event.pointerId) return;
     const bounds = canvas.getBoundingClientRect();
-    pan(drag.x - (event.clientX - drag.pointerX) * VIEW_WIDTH / bounds.width / camera.zoom,
-      drag.y - (event.clientY - drag.pointerY) * VIEW_HEIGHT / bounds.height / camera.zoom);
+    pan(drag.x - (event.clientX - drag.pointerX) * viewport.width / bounds.width / camera.zoom,
+      drag.y - (event.clientY - drag.pointerY) * viewport.height / bounds.height / camera.zoom);
   });
   canvas.addEventListener('lostpointercapture', event => {
     if (drag?.id === event.pointerId) drag = null;
   });
+  return { showOverview, focus };
 }

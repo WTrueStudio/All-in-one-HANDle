@@ -61,7 +61,7 @@ def export_routes(plan: dict, world: dict) -> dict:
         require(isinstance(name, str) and name.strip(), f"Falta el nombre de {worker_id}.")
         require(
             isinstance(start, str) and start in locations and locations[start].get("inicio"),
-            f"{worker_id} debe empezar en entrada o descanso.",
+            f"{worker_id} debe empezar en una ubicación de personal habilitada.",
         )
         starts[worker_id] = point(start)
         employees.append({"id": worker_id, "nombre": name})
@@ -72,12 +72,25 @@ def export_routes(plan: dict, world: dict) -> dict:
         slot_id = slot["id"]
         opened = slot.get("abiertas")
         assignments = slot.get("asignaciones")
+        if world["mapa"] == "casino" and ("taules" in slot or "grups" in slot):
+            require("abiertas" not in slot, f"{slot_id}: indica las cantidades de mesas y grupos.")
+            opened = []
+            for field, prefix, limit in (("taules", "taula", 20), ("grups", "grup", 25)):
+                count = slot.get(field)
+                require(type(count) is int and 0 <= count <= limit,
+                        f"{slot_id}: {field} debe ser un entero entre 0 y {limit}.")
+                opened.extend(f"{prefix}_{number}" for number in range(1, count + 1))
         require(isinstance(opened, list), f"{slot_id}: abiertas debe ser una lista.")
         require(
             all(isinstance(item, str) and item in facilities for item in opened),
             f"{slot_id}: hay una instalación desconocida en abiertas.",
         )
         require(len(opened) == len(set(opened)), f"{slot_id}: hay instalaciones repetidas.")
+        if world["mapa"] == "casino":
+            for prefix in ("taula", "grup"):
+                selected = {item for item in opened if item.startswith(f"{prefix}_")}
+                require(selected == {f"{prefix}_{n}" for n in range(1, len(selected) + 1)},
+                        f"{slot_id}: las unidades {prefix} deben abrirse por orden de id.")
         require(
             isinstance(assignments, dict) and assignments.keys() == worker_ids,
             f"{slot_id}: asigna un destino a cada empleado del plan.",

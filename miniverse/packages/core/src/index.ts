@@ -88,15 +88,16 @@ export class Miniverse {
       order: 30,
       render: (ctx) => {
         for (const r of this.citizens) {
-          if (!r.visible) continue;
+          if (!r.visible || !r.name) continue;
           // Draw name tag
           ctx.save();
-          ctx.font = '8px monospace';
+          const labelScale = r.spriteSheet.config.renderScale ?? 1;
+          ctx.font = `${8 * labelScale}px monospace`;
           ctx.fillStyle = 'rgba(0,0,0,0.6)';
           const nameWidth = ctx.measureText(r.name).width;
           const tagX = r.x + (this.scene.config.tileWidth - nameWidth) / 2;
-          const tagY = r.y - r.spriteSheet.config.frameHeight + this.scene.config.tileHeight - 4 - r.getSittingOffset();
-          ctx.fillRect(tagX - 2, tagY - 8, nameWidth + 4, 12);
+          const tagY = r.y - r.spriteSheet.renderHeight + this.scene.config.tileHeight - 4 * labelScale - r.getSittingOffset();
+          ctx.fillRect(tagX - 2 * labelScale, tagY - 8 * labelScale, nameWidth + 4 * labelScale, 12 * labelScale);
           ctx.fillStyle = '#ffffff';
           ctx.fillText(r.name, tagX, tagY);
           ctx.restore();
@@ -269,6 +270,10 @@ export class Miniverse {
 
   getCanvas(): HTMLCanvasElement {
     return this.renderer.canvas;
+  }
+
+  resizeViewport(width: number, height: number): void {
+    this.renderer.resize(width, height);
   }
 
   getCamera() {
