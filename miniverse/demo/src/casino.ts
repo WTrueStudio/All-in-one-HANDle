@@ -1,5 +1,6 @@
 import { Miniverse, SpriteSheet, createStandardSpriteConfig } from '@miniverse/core';
 import type { SceneConfig } from '@miniverse/core';
+import { planArrivals, prepareArrivals } from './arrivalPreview';
 import { SEATED_HIP_Y, seatView, seatedCharacter } from './seatedPreview';
 import type { SeatView } from './seatedPreview';
 
@@ -27,7 +28,7 @@ const VIEW_HEIGHT = 448;
 const ENTRANCE_ZOOM = 4 / 3;
 const MAX_ZOOM = 3;
 const CASINO_CHARACTER_SCALE = 1.5;
-type SeatedVisitor = Point & { view: SeatView; frameOffset: number };
+type SeatedVisitor = Point & { sheet: SpriteSheet; view: SeatView; frameOffset: number };
 type Prop = Point & {
   imagen: string;
   ancho: number;
@@ -154,6 +155,19 @@ async function addFloorDetails(mv: Miniverse, scene: SceneConfig, world: CasinoW
   });
 }
 
+async function loadPlayback(basePath: string, routeFile: string, world: CasinoWorld): Promise<Playback> {
+  const response = await fetch(`${basePath}/${routeFile}`, { cache: 'no-store' });
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+    throw new Error(`Genera ${routeFile} con Python siguiendo miniverse/docs/casino.md.`);
+  }
+  const playback: Playback = await response.json();
+  if (playback.version !== 1 || playback.mapa !== world.mapa
+      || playback.revisionMapa !== world.revision || !playback.franjas.length) {
+    throw new Error(`Vuelve a generar ${routeFile} para usar el plano actual del casino.`);
+  }
+  return playback;
+}
+
 export async function startCasino(
   container: HTMLElement,
   statusBar: HTMLElement,
@@ -184,31 +198,27 @@ export async function startCasino(
 
   const url = new URL(window.location.href);
   const test = url.searchParams.get('prueba');
+  const showArrivals = fillViewport && test === 'llegadas';
   const previewCharacter = SPRITES.find(sprite => sprite === url.searchParams.get('personaje')) ?? 'morty';
   const shortShift = test === 'turno-corto';
   const showSeatTest = fillViewport && (test === null || test === 'asiento');
-  const changeTest = document.createElement('button');
-  changeTest.textContent = shortShift ? 'Cargar prueba de mañana' : 'Cargar prueba de tarde';
-  changeTest.addEventListener('click', () => {
-    if (shortShift) url.searchParams.set('prueba', 'manana');
-    else url.searchParams.set('prueba', 'turno-corto');
-    window.location.assign(url.href);
-  });
-  controls.append(changeTest);
-
-  const routeFile = shortShift ? 'rutas-turno-corto.json' : 'rutas.json';
-  const response = await fetch(`${basePath}/${routeFile}`, { cache: 'no-store' });
-  if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
-    throw new Error(`Genera ${routeFile} con Python siguiendo miniverse/docs/casino.md.`);
+  if (showArrivals) {
+    next.textContent = 'Iniciar llegadas';
+  } else {
+    const changeTest = document.createElement('button');
+    changeTest.textContent = shortShift ? 'Cargar prueba de mañana' : 'Cargar prueba de tarde';
+    changeTest.addEventListener('click', () => {
+      url.searchParams.set('prueba', shortShift ? 'manana' : 'turno-corto');
+      window.location.assign(url.href);
+    });
+    controls.append(changeTest);
   }
-  const playback: Playback = await response.json();
-  if (playback.version !== 1 || playback.mapa !== world.mapa
-      || playback.revisionMapa !== world.revision || !playback.franjas.length) {
-    throw new Error(`Vuelve a generar ${routeFile} para usar el plano actual del casino.`);
-  }
+  const playback = showArrivals ? undefined : await loadPlayback(
+    basePath, shortShift ? 'rutas-turno-corto.json' : 'rutas.json', world,
+  );
 
   scene.walkable = world.walkable;
-  const citizens = playback.empleados.map((employee, index) => {
+  const citizens = (playback?.empleados ?? []).map((employee, index) => {
     const position = `empleado_${index}`;
     scene.locations[position] = { ...employee.inicio, label: employee.nombre };
     return {
@@ -272,9 +282,11 @@ export async function startCasino(
       height,
     };
   }).sort((a, b) => a.bottom - b.bottom);
-  const firstFrame = playback.franjas[0];
-  const machineRoute = firstFrame.rutas.find(route => route.destino.startsWith('grup_'));
-  const testGroup = machineRoute?.destino ?? firstFrame.abiertas.find(id => id.startsWith('grup_')) ?? 'grup_1';
+  const arrivalPlan = showArrivals ? planArrivals(furniture.filter(prop => isInstallationSeat(prop) && seatView(prop.imagen)),
+    world.walkable, world.destinos.entrada, scene.tileWidth, scene.tileHeight) : undefined;
+  const firstFrame = playback?.franjas[0];
+  const machineRoute = firstFrame?.rutas.find(route => route.destino.startsWith('grup_'));
+  const testGroup = machineRoute?.destino ?? firstFrame?.abiertas.find(id => id.startsWith('grup_')) ?? 'grup_1';
   const testSeats = showSeatTest ? furniture.filter(prop =>
     prop.instalacion === testGroup && prop.imagen === 'taburete-alto-respaldo') : [];
   const testSeat = testSeats[testSeats.length - 1];
@@ -283,7 +295,7 @@ export async function startCasino(
     prop.instalacion === testGroup && prop.imagen === 'taburete-alto-frente') : [];
   const rearTestSeat = rearTestSeats[rearTestSeats.length - 1];
   const testTables = new Set(['poquer', 'blackjack', 'ruleta'].map(game =>
-    destinationEntries.find(([id, loc]) => loc.juego === game && firstFrame.abiertas.includes(id))?.[0]
+    destinationEntries.find(([id, loc]) => loc.juego === game && firstFrame?.abiertas.includes(id))?.[0]
       ?? destinationEntries.find(([, loc]) => loc.juego === game)?.[0]));
   const tableSeats = showSeatTest ? furniture.filter(prop =>
     prop.instalacion && testTables.has(prop.instalacion) && prop.imagen.startsWith('taburete-')) : [];
@@ -306,31 +318,64 @@ export async function startCasino(
   const viewSeatTest = document.createElement('button');
   const installationPlaques = destinationEntries.flatMap(([id, loc]) =>
     loc.placa ? [{ id, ...loc.placa }] : []);
-  let opened = new Set<string>();
+  let opened = new Set(arrivalPlan?.guests.flatMap(({ seat }) => seat.instalacion ? [seat.instalacion] : []));
   let seatedTime = 0;
+  function sit(seat: typeof furniture[number], sheet: SpriteSheet, index: number) {
+    const view = seatView(seat.imagen);
+    if (!view) return;
+    const [cushionX, cushionY] = view.cushion ?? [0.5, 0.33];
+    seatedVisitors.set(seat, {
+      view,
+      sheet,
+      x: seat.left + seat.px * cushionX - sheet.renderWidth / 2,
+      y: seat.bottom - seat.height * (1 - cushionY) - SEATED_HIP_Y * CASINO_CHARACTER_SCALE,
+      frameOffset: index * 5,
+    });
+  }
+
+  const arrivals = arrivalPlan ? await prepareArrivals(arrivalPlan, {
+    basePath,
+    scale: CASINO_CHARACTER_SCALE,
+    startButton: next,
+    statusBar,
+    resetSeats: () => seatedVisitors.clear(),
+    sit,
+  }) : undefined;
   function drawSeatedVisitor(ctx: CanvasRenderingContext2D, visitor: SeatedVisitor) {
-    const { x, y, view, frameOffset } = visitor;
-    const { speed } = seatedSheet.config.animations[view.animation];
-    seatedSheet.drawFrame(ctx, view.animation, Math.floor(seatedTime / speed) + frameOffset, x, y);
+    const { x, y, view, frameOffset, sheet } = visitor;
+    const { speed } = sheet.config.animations[view.animation];
+    sheet.drawFrame(ctx, view.animation, Math.floor(seatedTime / speed) + frameOffset, x, y);
   }
 
   mv.addLayer({
     order: 5,
     render(ctx, delta) {
       seatedTime += delta;
+      arrivals?.advance();
+      const walkers = arrivals?.walkers ?? [];
+      let walkerIndex = 0;
+      function drawWalkersBefore(bottom: number) {
+        while (walkerIndex < walkers.length && walkers[walkerIndex].y <= bottom) {
+          const { sheet, animation, frame, x, y } = walkers[walkerIndex++];
+          sheet.drawFrame(ctx, animation, frame, x - sheet.renderWidth / 2, y - sheet.renderHeight);
+        }
+      }
       const { x, y, zoom } = mv.getCamera();
       const right = x + viewport.width / zoom;
       const lower = y + viewport.height / zoom;
       for (const prop of furniture) {
+        drawWalkersBefore(prop.bottom);
         const visitor = seatedVisitors.get(prop);
-        if (visitor?.view.layer === 'front') continue;
+        if (visitor?.view.layer === 'front' && !arrivals) continue;
         const { sprite, closed, left, bottom, height, px, instalacion } = prop;
         if (!visitor && (left > right || left + px < x || bottom < y || bottom - height > lower)) continue;
         const image = closed && instalacion && !opened.has(instalacion) ? closed : sprite;
+        if (visitor?.view.layer === 'front') drawSeatedVisitor(ctx, visitor);
         ctx.drawImage(image, left, bottom - height, px, height);
         // The table or machine can cover a visitor on its far side.
         if (visitor?.view.layer === 'rear') drawSeatedVisitor(ctx, visitor);
       }
+      drawWalkersBefore(Infinity);
       for (const sign of world.rotulos ?? []) {
         drawPlaque(ctx, sign.x * scene.tileWidth, sign.y * scene.tileHeight, sign.texto);
       }
@@ -340,12 +385,12 @@ export async function startCasino(
       }
     },
   });
-  if (showSeatTest) {
+  if (showSeatTest || arrivals) {
     mv.addLayer({
       order: 13,
       render(ctx) {
         for (const [seat, visitor] of seatedVisitors) {
-          if (visitor.view.layer === 'rear') continue;
+          if (visitor.view.layer === 'rear' || (arrivals && visitor.view.layer === 'front')) continue;
           drawSeatedVisitor(ctx, visitor);
           if (visitor.view.layer === 'front') {
             ctx.drawImage(seat.sprite, seat.left, seat.bottom - seat.height, seat.px, seat.height);
@@ -356,13 +401,18 @@ export async function startCasino(
   }
   const { showOverview, focus } = setupCamera(mv, world.walkable[0].length * scene.tileWidth,
     world.walkable.length * scene.tileHeight, world.destinos.entrada, scene.tileHeight, controls,
-    viewport, fillViewport ? container : undefined, tableFocus ?? testFocus);
+    viewport, fillViewport ? container : undefined, arrivalPlan?.focus ?? tableFocus ?? testFocus);
   await mv.start();
+  if (!playback) {
+    next.disabled = false;
+    return;
+  }
 
+  const frames = playback.franjas;
   let frameIndex = -1;
   let ready = false;
   function showNextFrame() {
-    const frame = playback.franjas[frameIndex + 1];
+    const frame = frames[frameIndex + 1];
     if (!ready || !frame || mv.getCitizens().some(citizen => citizen.isMoving())) return;
     if (seatedVisitors.size) {
       seatedVisitors.clear();
@@ -403,27 +453,19 @@ export async function startCasino(
   mv.addLayer({
     order: 30,
     render() {
-      next.disabled = !ready || frameIndex >= playback.franjas.length - 1
+      next.disabled = !ready || frameIndex >= frames.length - 1
         || mv.getCitizens().some(citizen => citizen.isMoving());
     },
   });
   next.addEventListener('click', showNextFrame);
   const machineSeats = [testSeat, rearTestSeat].filter(seat => seat !== undefined);
   const previewSeats = [...tableSeats, ...machineSeats];
-  if (previewSeats.length) {
+  if (previewSeats.length && firstFrame) {
     await seatedSheet.load(basePath);
     opened = new Set(firstFrame.abiertas);
     for (const employee of mv.getCitizens()) employee.visible = false;
     previewSeats.forEach((seat, index) => {
-      const view = seatView(seat.imagen);
-      if (!view) return;
-      const [cushionX, cushionY] = view.cushion ?? [0.5, 0.33];
-      seatedVisitors.set(seat, {
-        view,
-        x: seat.left + seat.px * cushionX - seatedSheet.renderWidth / 2,
-        y: seat.bottom - seat.height * (1 - cushionY) - SEATED_HIP_Y * CASINO_CHARACTER_SCALE,
-        frameOffset: index * 5,
-      });
+      sit(seat, seatedSheet, index);
       if (seat.instalacion) opened.add(seat.instalacion);
     });
     if (tableFocus && testFocus) {

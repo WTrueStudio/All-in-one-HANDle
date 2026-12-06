@@ -54,6 +54,8 @@ Abre [Casino](http://localhost:3000/?world=casino) para ver la prueba inicial co
 
 Cada personaje tiene un atlas con ocho orientaciones de mesa y dos animaciones de máquina que usan sus sprites originales. Con Pillow instalado puedes regenerar los cuatro desde la raíz del proyecto con `python miniverse/scripts/draw-seated-citizens.py`. Añade el nombre en minúsculas para regenerar un solo atlas.
 
+En la prueba de llegadas, pulsa **Iniciar llegadas** para ver a 14 visitantes entrar por la puerta principal y sentarse en mesas y máquinas durante 30 segundos. El contador indica cuántos han entrado y cuántos se han sentado. [Prueba de llegadas](http://localhost:3000/?world=casino&prueba=llegadas)
+
 **Iniciar simulación** retira a los jugadores de prueba y arranca la primera franja. El [enlace directo a la prueba de mañana](http://localhost:3000/?world=casino&prueba=manana&vista=plano) inicia esa franja al cargar. Puedes usar el selector para abrir [Casino 2](http://localhost:3000/?world=casino-2&vista=plano). En Casino la cámara se adapta al tamaño de la ventana y el botón **Pantalla completa** amplía la vista. Arrastra el mapa o enfoca el lienzo y usa las flechas. Usa la rueda o los botones − y + para cambiar el zoom. Pulsa **Siguiente franja** cuando terminen de caminar. **Cargar prueba de tarde** vuelve a colocar a los empleados en sus posiciones iniciales y aplica las aperturas de la primera franja.
 
 Para usar el plan real, vuelve a ejecutar el comando de Python con el archivo del equipo y recarga el casino. Python escribe `rutas.json` dentro del mundo que indica el campo `mapa`. Si quieres guardar resultados de varias políticas para compararlos, añade `-o resultado-politica.json` al comando.
