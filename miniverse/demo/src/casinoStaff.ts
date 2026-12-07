@@ -8,7 +8,7 @@ type StaffSchedule = {
 
 export function addEmployeeSchedules(
   container: HTMLElement, hud: HTMLElement, schedule: StaffSchedule,
-  destinations: Record<string, { nombre: string }>,
+  destinations: Record<string, { nombre: string }>, onTaskClick: (employee: string) => void,
 ) {
   const stage = document.createElement('div');
   stage.className = 'casino-stage';
@@ -119,8 +119,12 @@ export function addEmployeeSchedules(
         current.textContent = 'Franja actual';
         period.append(current);
       }
-      const assignment = document.createElement('p');
+      const assignment = document.createElement('button');
+      assignment.type = 'button';
+      assignment.className = 'casino-task-focus';
       assignment.textContent = task;
+      assignment.title = 'Enfocar y seguir a este empleado';
+      assignment.addEventListener('click', () => onTaskClick(selected!));
       item.append(period, assignment);
       if (route?.distancia === null) {
         const note = document.createElement('small');

@@ -142,7 +142,10 @@ export async function startCasino(
   const playback = showArrivals ? undefined : await loadPlayback(
     basePath, shortShift ? 'rutas-turno-corto.json' : 'rutas.json', world,
   );
-  const updateEmployeeSchedules = playback && addEmployeeSchedules(container, hud, playback, world.destinos);
+  let followEmployee: ((id: string) => void) | undefined;
+  const updateEmployeeSchedules = playback && addEmployeeSchedules(
+    container, hud, playback, world.destinos, id => followEmployee?.(id),
+  );
 
   scene.walkable = world.walkable;
   const employees = playback?.empleados ?? [];
@@ -398,9 +401,13 @@ export async function startCasino(
       },
     });
   }
-  const { showOverview, focus } = setupCamera(mv, world.walkable[0].length * scene.tileWidth,
+  const { showOverview, focus, follow } = setupCamera(mv, world.walkable[0].length * scene.tileWidth,
     world.walkable.length * scene.tileHeight, world.destinos.entrada, scene.tileHeight, camera,
     viewport, container, arrivalPlan?.focus ?? tableFocus ?? testFocus);
+  followEmployee = id => {
+    const employee = mv.getCitizen(id);
+    if (employee) follow(() => ({ x: employee.x + employee.spriteSheet.renderWidth / 2, y: employee.y + employee.spriteSheet.renderHeight / 2 }));
+  };
   const initialView = url.searchParams.get('vista');
   for (const [id, label] of [
     ['descanso', 'Sala de descanso'], ['camaras', 'Sala de cámaras'], ['control_personal', 'Control de torns'],
@@ -540,6 +547,7 @@ function setupCamera(
   const canvas = mv.getCanvas();
   const camera = mv.getCamera();
   let roomFocus: CameraFocus | undefined;
+  let followTarget: (() => Point) | undefined;
   let minZoom = Math.min(viewport.width / worldWidth, viewport.height / worldHeight, MAX_ZOOM);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Plano del casino. Usa las flechas para moverte y más o menos para acercarte o alejarte.');
@@ -573,6 +581,7 @@ function setupCamera(
   }
 
   function changeZoom(zoom: number, x = viewport.width / 2, y = viewport.height / 2) {
+    followTarget = undefined;
     roomFocus = undefined;
     const anchor = camera.screenToWorld(x, y);
     camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, zoom));
@@ -581,6 +590,7 @@ function setupCamera(
   }
 
   function focusEntrance() {
+    followTarget = undefined;
     roomFocus = undefined;
     camera.zoom = Math.max(ENTRANCE_ZOOM, minZoom);
     pan((entrance.x + 0.5) * tileSize - viewport.width / ((container ? 2 : 4) * camera.zoom),
@@ -588,12 +598,14 @@ function setupCamera(
     updateControls();
   }
   function showOverview() {
+    followTarget = undefined;
     roomFocus = undefined;
     camera.zoom = minZoom;
     pan(0, 0);
     updateControls();
   }
   function focus(point: CameraFocus, fitOnResize = false) {
+    followTarget = undefined;
     roomFocus = fitOnResize ? point : undefined;
     const fit = point.width
       ? Math.min(viewport.width / point.width, point.height ? viewport.height / point.height : MAX_ZOOM)
@@ -602,6 +614,25 @@ function setupCamera(
     pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
     updateControls();
   }
+  function follow(position: () => Point) {
+    followTarget = position;
+    roomFocus = undefined;
+    camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, 2.15));
+    updateControls();
+    const point = position();
+    pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
+  }
+  mv.addLayer({
+    order: 99,
+    render() {
+      if (!followTarget) return;
+      const point = followTarget();
+      camera.setPosition(
+        bounded(point.x - viewport.width / (2 * camera.zoom), worldWidth, viewport.width),
+        bounded(point.y - viewport.height / (2 * camera.zoom), worldHeight, viewport.height),
+      );
+    },
+  });
   overview.addEventListener('click', () => {
     if (camera.zoom === minZoom) focusEntrance();
     else showOverview();
@@ -669,6 +700,7 @@ function setupCamera(
     const step = arrows[event.key];
     if (!step) return;
     event.preventDefault();
+    followTarget = undefined;
     roomFocus = undefined;
     pan(camera.x + step.x * tileSize, camera.y + step.y * tileSize);
   });
@@ -681,6 +713,7 @@ function setupCamera(
   });
   canvas.addEventListener('pointermove', event => {
     if (!drag || drag.id !== event.pointerId) return;
+    followTarget = undefined;
     roomFocus = undefined;
     const bounds = canvas.getBoundingClientRect();
     pan(drag.x - (event.clientX - drag.pointerX) * viewport.width / bounds.width / camera.zoom,
@@ -689,5 +722,5 @@ function setupCamera(
   canvas.addEventListener('lostpointercapture', event => {
     if (drag?.id === event.pointerId) drag = null;
   });
-  return { showOverview, focus };
+  return { showOverview, focus, follow };
 }

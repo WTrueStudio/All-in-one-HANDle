@@ -13,7 +13,7 @@ const WIDE_SEATS: Spot[] = [
   [0.69, 0.51, 0.2], [0.50, 0.51, 0], [0.31, 0.51, -0.2],
 ];
 const BOARD = ['A♠', '7♥', 'J♣', 'K♦', '3♠'];
-const CYCLE = 7.6;
+const CYCLE = 11.4;
 
 export function pokerTableSprite(image: string) {
   return image === 'poquer' || image === 'mesa-plano-poquer';
@@ -54,7 +54,7 @@ export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: PokerTable, 
   const deckY = top + height * (wide ? 0.43 : 0.22);
   const width = px * (wide ? 0.049 : 0.042);
   const cardHeight = width * 1.25;
-  const time = reducedMotion ? 5.2 : elapsed % CYCLE;
+  const time = reducedMotion ? 7.8 : elapsed % CYCLE;
 
   if (!wide) {
     drawCard(ctx, deckX, deckY + 1.5, width, cardHeight, -0.15);
@@ -64,7 +64,7 @@ export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: PokerTable, 
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, (CYCLE - time) / 0.35));
   function deal(spot: Spot, delay: number, face?: string) {
-    const progress = (time - delay) / 0.34;
+    const progress = (time - delay) / 0.51;
     if (progress < 0) return;
     const travel = 1 - (1 - Math.min(1, progress)) ** 2;
     const x = deckX + (left + px * spot[0] - deckX) * travel;
@@ -74,11 +74,11 @@ export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: PokerTable, 
   }
 
   for (const [index, [x, y, angle]] of seats.entries()) {
-    deal([x - 0.012, y, angle - 0.12], index * 0.13);
-    deal([x + 0.012, y + 0.01, angle + 0.12], (seats.length + index) * 0.13);
+    deal([x - 0.012, y, angle - 0.12], index * 0.195);
+    deal([x + 0.012, y + 0.01, angle + 0.12], (seats.length + index) * 0.195);
   }
   for (const [index, face] of BOARD.entries()) {
-    const delay = [2.55, 2.69, 2.83, 3.65, 4.45][index];
+    const delay = [3.825, 4.035, 4.245, 5.475, 6.675][index];
     deal([0.38 + index * 0.06, wide ? 0.385 : 0.315, 0], delay, face);
   }
   ctx.restore();
