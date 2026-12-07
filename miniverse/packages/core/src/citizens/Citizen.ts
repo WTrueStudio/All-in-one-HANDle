@@ -77,7 +77,6 @@ export class Citizen {
   readonly agentId: string;
   readonly name: string;
   readonly animator: Animator;
-  readonly spriteSheet: SpriteSheet;
 
   x = 0;
   y = 0;
@@ -117,7 +116,6 @@ export class Citizen {
   ) {
     this.agentId = config.agentId;
     this.name = config.name;
-    this.spriteSheet = spriteSheet;
     this.animator = new Animator(spriteSheet);
     this.homePosition = config.position;
     this.tileWidth = tileWidth;
@@ -129,6 +127,14 @@ export class Citizen {
       this.npcPhase = 'idle';
       this.npcPhaseDuration = 3 + Math.random() * 5; // start with a short wander phase
     }
+  }
+
+  get spriteSheet(): SpriteSheet {
+    return this.animator.getSpriteSheet();
+  }
+
+  setSpriteSheet(spriteSheet: SpriteSheet) {
+    this.animator.setSpriteSheet(spriteSheet);
   }
 
   getHomePosition(): string {

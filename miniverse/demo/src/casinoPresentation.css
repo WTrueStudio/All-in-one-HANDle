@@ -146,8 +146,150 @@ body.casino {
 .casino-key-open::before,
 .casino-key-closed::before { border-radius: 50%; }
 
+.casino-stage {
+  display: flex;
+  position: relative;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.casino-stage #miniverse-container { flex: 1; }
+
+.casino-employee-panel {
+  flex: 0 0 clamp(275px, 27vw, 350px);
+  overflow: auto;
+  padding: clamp(14px, 1.6vw, 22px);
+  border: 1px solid var(--casino-edge);
+  border-radius: 12px;
+  background: var(--casino-panel);
+}
+
+.casino-employee-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.casino-employee-header p { color: var(--casino-muted); font-size: 13px; }
+.casino-employee-header h2 {
+  margin-top: 4px;
+  font: 600 25px/1.1 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+
+.casino-employee-timeline {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  list-style: none;
+}
+
+.casino-employee-timeline li {
+  padding: 11px 12px;
+  border: 1px solid var(--casino-edge);
+  border-radius: 8px;
+  background: #241d31;
+  overflow-wrap: anywhere;
+}
+
+.casino-employee-timeline li[aria-current] {
+  border-color: #b383d7;
+  background: #30223d;
+}
+
+.casino-employee-timeline strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.casino-employee-timeline p {
+  margin-top: 5px;
+  color: #e7dceb;
+  font-size: 13px;
+}
+
+.casino-employee-timeline small { color: #f0c39b; }
+.casino-employee-current { color: var(--casino-accent); font-size: 11px; }
+
+.casino-employee-roster {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 3px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.casino-employee-roster li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  max-width: min(250px, 85%);
+  min-width: 118px;
+  padding: 4px 5px 4px 11px;
+  border: 1px solid var(--casino-edge);
+  border-radius: 8px;
+  background: #241d30;
+  font-size: 13px;
+}
+
+.casino-employee-roster li > div { min-width: 0; }
+.casino-employee-roster strong,
+.casino-employee-task {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.casino-employee-roster strong,
+.casino-employee-task:not([hidden]) { display: block; }
+.casino-employee-task { margin-top: 2px; color: var(--casino-muted); font-size: 11px; }
+
+.casino .casino-schedule-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  font-size: 21px;
+}
+.casino .casino-schedule-icon[aria-expanded="true"] { border-color: #c296e8; background: #49315c; }
+
+.casino-note-icon {
+  width: 13px;
+  height: 16px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.casino-note-icon::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 1px;
+  margin: 4px auto;
+  background: currentColor;
+  box-shadow: 0 3px currentColor, 0 6px currentColor;
+}
+
 :root:fullscreen body.casino { grid-template-rows: minmax(0, 1fr) auto; }
 :root:fullscreen .casino-header { display: none; }
+
+@media (max-width: 760px) {
+  .casino-employee-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: min(320px, 87%);
+    box-shadow: -10px 0 24px #08071080;
+  }
+}
 
 @media (max-width: 640px) {
   body.casino { gap: 8px; padding: 10px; }
@@ -156,6 +298,13 @@ body.casino {
   .casino-hud { padding: 8px; }
   .casino .controls { gap: 6px; }
   .casino button, .casino select { padding-inline: 8px; }
+  .casino .casino-schedule-icon { padding: 0; }
+  .casino-employee-roster li {
+    flex-basis: calc((100% - 16px) / 3);
+    min-width: 108px;
+    gap: 5px;
+    padding-left: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

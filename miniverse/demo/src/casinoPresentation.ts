@@ -64,7 +64,7 @@ export function createCasinoHud(worldSelect: HTMLSelectElement, status: HTMLElem
   }
   details.append(status, legend);
   hud.append(controls, details);
-  return { actions, camera };
+  return { actions, camera, hud };
 }
 
 function labelFor(text: string, select: HTMLSelectElement) {
@@ -152,8 +152,8 @@ export function drawActiveMachine(ctx: CanvasRenderingContext2D, prop: Furniture
   ctx.restore();
 }
 
-export function drawActiveTable(ctx: CanvasRenderingContext2D, prop: Furniture, elapsed: number, reducedMotion: boolean) {
-  const { left, bottom, px, height, imagen } = prop;
+export function drawActiveRoulette(ctx: CanvasRenderingContext2D, prop: Furniture, elapsed: number, reducedMotion: boolean) {
+  const { left, bottom, px, height } = prop;
   const x = left + px * 0.5;
   const y = bottom - height * 0.68;
   const radius = Math.max(4, px * 0.028);
@@ -166,20 +166,10 @@ export function drawActiveTable(ctx: CanvasRenderingContext2D, prop: Furniture, 
   ctx.ellipse(x, y, px * 0.42, height * 0.23, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.shadowBlur = 0;
-  if (imagen.includes('ruleta')) {
-    const phase = reducedMotion ? 0 : elapsed * 5;
-    ctx.fillStyle = '#fff2bb';
-    ctx.beginPath();
-    ctx.arc(left + px * (0.25 + 0.13 * Math.cos(phase)), y + height * 0.14 * Math.sin(phase), radius * 0.6, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const lift = reducedMotion ? 0 : (1 + Math.sin(elapsed * 4)) * radius * 0.35;
-    for (const [index, color] of ['#ffcc6c', '#fff1cb', '#ff966b'].entries()) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.ellipse(x + radius * (index - 1) * 2.4, y + height * 0.1 - lift, radius, radius * 0.57, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  const phase = reducedMotion ? 0 : elapsed * 5;
+  ctx.fillStyle = '#fff2bb';
+  ctx.beginPath();
+  ctx.arc(left + px * (0.25 + 0.13 * Math.cos(phase)), y + height * 0.14 * Math.sin(phase), radius * 0.6, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }

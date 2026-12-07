@@ -22,6 +22,18 @@ export class Animator {
     return this.currentAnimation;
   }
 
+  getSpriteSheet(): SpriteSheet {
+    return this.spriteSheet;
+  }
+
+  setSpriteSheet(spriteSheet: SpriteSheet) {
+    if (this.spriteSheet === spriteSheet) return;
+    this.spriteSheet = spriteSheet;
+    this.frame = 0;
+    this.elapsed = 0;
+    if (!spriteSheet.config.animations[this.currentAnimation]) this.currentAnimation = 'idle_down';
+  }
+
   update(delta: number) {
     const anim = this.spriteSheet.config.animations[this.currentAnimation];
     if (!anim) return;

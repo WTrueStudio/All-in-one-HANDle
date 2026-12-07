@@ -1,9 +1,50 @@
 import unittest
 
+from backend.algorithms.backtracking import assign_staff_blocks
 from backend.simulation.environment import CasinoEnvironment, CasinoParameters
 
 
 class ReserveArrivalTests(unittest.TestCase):
+    def test_planned_reserve_opens_a_second_table_after_arrival(self):
+        workers = [
+            {"id": worker_id, "roles": [role], "available": ("18:00", "22:00")}
+            for worker_id, role in (
+                ("luis", "dealer"), ("marta", "dealer"), ("ana", "security"),
+                ("eva", "supervisor"),
+            )
+        ]
+        block = {
+            "id": "evening",
+            "start": "18:00",
+            "end": "22:00",
+            "staff_by_role": {"dealer": 1, "security": 1, "supervisor": 1},
+            "reserve_by_role": {"dealer": 1},
+        }
+        plan = assign_staff_blocks(workers, [block])
+        self.assertIsNotNone(plan)
+        assignment = plan["evening"]
+        service = assignment["staff_by_role"]
+        reserve = assignment["reserve_by_role"]
+        self.assertEqual(len(service["dealer"]), 1)
+        self.assertEqual(len(reserve["dealer"]), 1)
+        self.assertCountEqual(service["dealer"] + reserve["dealer"], ["luis", "marta"])
+
+        staff_counts = {role: len(people) for role, people in service.items()}
+        reserve_counts = {role: len(people) for role, people in reserve.items()}
+        env = CasinoEnvironment()
+        env.reset(start_slot=18)
+        initial = env.step(0, staff_counts, 2, 0, reserve_by_role=reserve_counts)
+        self.assertEqual(initial["open_tables"], 1)
+        self.assertEqual(initial["staff_on_call"], 1)
+
+        requested = {**staff_counts, "dealer": 2}
+        result = env.step(0, requested, 2, 0)
+        self.assertEqual(result["reserve_activated"], 1)
+        self.assertEqual(result["open_tables"], 2)
+        self.assertEqual(result["staff_on_call"], 0)
+        # One table runs for the full hour and the second opens after 30 minutes.
+        self.assertAlmostEqual(result["operating_cost"], 1.5 * env.parameters.table_hourly_cost)
+
     def test_default_delay_opens_a_table_mid_slot_and_pays_from_callout(self):
         env = CasinoEnvironment(parameters=CasinoParameters(table_customer_share=1), seed=7)
         initial = env.step(0, {"security": 1}, 1, 0, reserve_by_role={"dealer": 1})

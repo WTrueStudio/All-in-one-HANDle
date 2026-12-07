@@ -1,9 +1,12 @@
 import type { Miniverse, SceneConfig } from '@miniverse/core';
 
 type Point = { x: number; y: number };
+type Footprint = Point & { ancho: number; fondo: number };
+type Entrance = Point & { celdas?: Point[] };
 type FloorPlan = {
-  destinos: Record<string, Point>;
-  props: (Point & { imagen: string; ancho: number; fondo: number })[];
+  destinos: Record<string, Entrance>;
+  props: (Footprint & { imagen: string })[];
+  alfombras?: Footprint[];
   luces: (Point & { radio: number })[];
   paseo?: Point[];
   acceso?: Point[];
@@ -115,6 +118,42 @@ function wall(ctx: CanvasRenderingContext2D, size: number) {
   });
 }
 
+function controlTiles(ctx: CanvasRenderingContext2D, size: number) {
+  return pattern(ctx, size * 2, size * 2, tile => {
+    tile.fillStyle = '#172328';
+    tile.fillRect(0, 0, size * 2, size * 2);
+    ['#2b393e', '#2f3d41', '#303c40', '#28373b'].forEach((color, index) => {
+      const x = (index % 2) * size;
+      const y = Math.floor(index / 2) * size;
+      tile.fillStyle = color;
+      tile.fillRect(x + 1, y + 1, size - 1, size - 1);
+      tile.fillStyle = '#455459';
+      tile.fillRect(x + 1, y + 1, size - 1, 1);
+    });
+  });
+}
+
+function drawRug(ctx: CanvasRenderingContext2D, rug: Footprint, weave: CanvasPattern, size: number) {
+  const [x, y, width, depth] = [rug.x, rug.y, rug.ancho, rug.fondo].map(value => value * size);
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, depth, 15);
+  ctx.fillStyle = weave;
+  ctx.fill();
+  ctx.fillStyle = '#612d3555';
+  ctx.fill();
+  ctx.strokeStyle = '#271c26';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = '#a47a55';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(x + 7, y + 7, width - 14, depth - 14, 9);
+  ctx.strokeStyle = '#805663';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 function carpetPath(points: Point[], size: number, closed: boolean) {
   const path = new Path2D();
   const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) * size / 2, y: (a.y + b.y) * size / 2 });
@@ -132,17 +171,51 @@ function carpetPath(points: Point[], size: number, closed: boolean) {
   return path;
 }
 
-function drawEntrance(ctx: CanvasRenderingContext2D, entrance: Point, size: number) {
-  const left = (entrance.x - 1) * size;
-  const width = 4 * size;
-  const end = (entrance.y + 4) * size;
+function drawEntrance(ctx: CanvasRenderingContext2D, entrance: Entrance, size: number) {
+  const cells = entrance.celdas;
+  if (!cells?.length) return;
+  const left = Math.min(...cells.map(cell => cell.x)) * size;
+  const right = (Math.max(...cells.map(cell => cell.x)) + 1) * size;
+  const end = (Math.max(...cells.map(cell => cell.y)) + 1) * size;
+  const width = right - left;
   ctx.fillStyle = stone(ctx, size);
+  ctx.fillRect(left, 0, width, end);
+
+  const shade = ctx.createLinearGradient(left, 0, right, 0);
+  shade.addColorStop(0, '#30231dbb');
+  shade.addColorStop(0.13, '#39261e30');
+  shade.addColorStop(0.5, '#39261e00');
+  shade.addColorStop(0.87, '#39261e30');
+  shade.addColorStop(1, '#30231dbb');
+  ctx.fillStyle = shade;
   ctx.fillRect(left, 0, width, end);
   ctx.strokeStyle = '#73553e';
   ctx.lineWidth = 3;
-  ctx.strokeRect(left + 3, -4, width - 6, end + 1);
+  ctx.strokeRect(left + 5, -4, width - 10, end + 2);
+
+  // The wall caps continue the north wall down both sides of the passage.
+  const wallTop = size * 0.75;
+  for (const [x, innerEdge] of [[left - size, left - 3], [right, right + 1]]) {
+    ctx.fillStyle = '#211c24';
+    ctx.fillRect(x, wallTop, size, end - wallTop);
+    ctx.fillStyle = '#423138';
+    ctx.fillRect(x + 4, wallTop, size - 8, end - wallTop - 8);
+    ctx.fillStyle = '#272128';
+    ctx.fillRect(x + 8, wallTop, size - 16, end - wallTop - 12);
+    ctx.fillStyle = '#a17a52';
+    ctx.fillRect(innerEdge, wallTop, 2, end - wallTop - 6);
+    for (let y = size * 2; y < end - size / 2; y += size * 1.5) {
+      ctx.fillStyle = '#322630';
+      ctx.fillRect(x + 4, y, size - 8, 2);
+      ctx.fillStyle = '#584044';
+      ctx.fillRect(x + 4, y + 2, size - 8, 1);
+    }
+    ctx.fillStyle = '#715141';
+    ctx.fillRect(x + 2, end - 7, size - 4, 2);
+  }
+
   const centerX = left + width / 2;
-  const centerY = (entrance.y + 1.5) * size;
+  const centerY = end - size * 1.4;
   ctx.beginPath();
   ctx.moveTo(centerX, centerY - 23);
   ctx.lineTo(centerX + 18, centerY);
@@ -190,9 +263,11 @@ export function addCasinoFloor(mv: Miniverse, scene: SceneConfig, plan: FloorPla
   const floor = makeCanvas(grid[0].length * size, grid.length * size);
   const ctx = floor.getContext('2d')!;
   const wood = walnut(ctx);
+  const loungeCarpet = carpet(ctx, true);
   const materials = new Map([
-    ['moqueta', carpet(ctx, false)], ['vestibulo', carpet(ctx, true)],
+    ['moqueta', carpet(ctx, false)], ['vestibulo', loungeCarpet],
     ['pasillo', wood], ['pared', wall(ctx, size)],
+    ['madera-descanso', wood], ['baldosa-control', controlTiles(ctx, size)],
   ]);
   const zones = new Map([...materials.keys()].map(name => [name, new Path2D()]));
   const trim = new Path2D();
@@ -225,6 +300,7 @@ export function addCasinoFloor(mv: Miniverse, scene: SceneConfig, plan: FloorPla
     drawEntrance(ctx, plan.destinos.entrada, size);
   }
   drawBarFloor(ctx, plan, wood, size);
+  for (const rug of plan.alfombras ?? []) drawRug(ctx, rug, loungeCarpet, size);
 
   for (const { x, y, radio } of plan.luces) {
     const centerX = x * size;
