@@ -1,12 +1,11 @@
-import { Pathfinder, SpriteSheet, createStandardSpriteConfig } from '@miniverse/core';
-import { seatedCharacter } from './seatedPreview';
+import { Pathfinder, SpriteSheet } from '@miniverse/core';
+import { casinoSeatedCharacter, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS } from './casinoCharacters';
 
 type Point = { x: number; y: number };
 type Seat = Point & { instalacion?: string; left: number; bottom: number; px: number };
 type Step = { from: Point; to: Point; end: number; length: number; animation: string };
 type Arrival<T> = {
   seat: T;
-  character: string;
   entersAt: number;
   sitsAt: number;
   table: boolean;
@@ -17,20 +16,20 @@ type Walker = Point & { sheet: SpriteSheet; animation: string; frame: number };
 const DURATION = 30;
 // Tile coordinates refer to the current Casino map. Approach tiles lie in the aisle.
 const SCHEDULE = [
-  { time: 0.7, character: 'dexter', id: 'taula_1', seat: [58, 13], approach: [58, 14] },
-  { time: 2.5, character: 'rio', id: 'taula_7', seat: [74, 19], approach: [74, 20] },
-  { time: 4.1, character: 'rio', id: 'grup_5', seat: [49, 10], approach: [49, 9] },
-  { time: 6.1, character: 'nova', id: 'taula_1', seat: [59, 10], approach: [58, 9] },
-  { time: 7.7, character: 'rio', id: 'taula_6', seat: [61, 19], approach: [61, 20] },
-  { time: 9.8, character: 'nova', id: 'grup_10', seat: [49, 25], approach: [49, 26] },
-  { time: 11.7, character: 'morty', id: 'taula_6', seat: [63, 19], approach: [63, 20] },
-  { time: 13.5, character: 'dexter', id: 'taula_7', seat: [72, 19], approach: [72, 20] },
-  { time: 15.4, character: 'morty', id: 'grup_5', seat: [49, 16], approach: [49, 17] },
-  { time: 17.4, character: 'morty', id: 'taula_1', seat: [65, 12], approach: [66, 12] },
-  { time: 19.3, character: 'dexter', id: 'grup_10', seat: [47, 19], approach: [47, 18] },
-  { time: 21.4, character: 'nova', id: 'taula_1', seat: [60, 13], approach: [60, 14] },
-  { time: 23.1, character: 'rio', id: 'grup_5', seat: [43, 10], approach: [43, 9] },
-  { time: 25.8, character: 'nova', id: 'grup_5', seat: [47, 10], approach: [47, 9] },
+  { time: 0.7, id: 'taula_1', seat: [58, 13], approach: [58, 14] },
+  { time: 2.5, id: 'taula_7', seat: [74, 19], approach: [74, 20] },
+  { time: 4.1, id: 'grup_5', seat: [49, 10], approach: [49, 9] },
+  { time: 6.1, id: 'taula_1', seat: [59, 10], approach: [58, 9] },
+  { time: 7.7, id: 'taula_6', seat: [61, 19], approach: [61, 20] },
+  { time: 9.8, id: 'grup_10', seat: [49, 25], approach: [49, 26] },
+  { time: 11.7, id: 'taula_6', seat: [63, 19], approach: [63, 20] },
+  { time: 13.5, id: 'taula_7', seat: [72, 19], approach: [72, 20] },
+  { time: 15.4, id: 'grup_5', seat: [49, 16], approach: [49, 17] },
+  { time: 17.4, id: 'taula_1', seat: [65, 12], approach: [66, 12] },
+  { time: 19.3, id: 'grup_10', seat: [47, 19], approach: [47, 18] },
+  { time: 21.4, id: 'taula_1', seat: [60, 13], approach: [60, 14] },
+  { time: 23.1, id: 'grup_5', seat: [43, 10], approach: [43, 9] },
+  { time: 25.8, id: 'grup_5', seat: [47, 10], approach: [47, 9] },
 ] as const;
 
 export function planArrivals<T extends Seat>(
@@ -72,7 +71,7 @@ export function planArrivals<T extends Seat>(
     }).filter(step => step.length > 0);
     const sitsAt = spec.time + end / speed;
     if (sitsAt > DURATION) throw new Error(`El recorrido de ${spec.id} supera los ${DURATION} segundos.`);
-    return { seat, character: spec.character, entersAt: spec.time, sitsAt, table, steps };
+    return { seat, entersAt: spec.time, sitsAt, table, steps };
   });
   const points = guests.flatMap(guest => guest.steps.map(step => step.to));
   const left = Math.min(...points.map(point => point.x)) - tileWidth * 2.5;
@@ -98,9 +97,9 @@ export async function prepareArrivals<T extends Seat>(
 ) {
   const { guests, speed } = plan;
   const sheets = new Map(await Promise.all(
-    [...new Set(guests.map(guest => guest.character))].map(async character => {
-      const walking = new SpriteSheet({ ...createStandardSpriteConfig(character), renderScale: scale });
-      const seated = new SpriteSheet(seatedCharacter(character, scale));
+    VISITOR_CHARACTERS.map(async character => {
+      const walking = new SpriteSheet(casinoWalkingCharacter(character, scale));
+      const seated = new SpriteSheet(casinoSeatedCharacter(character, scale));
       await Promise.all([walking.load(basePath), seated.load(basePath)]);
       if (!walking.getImage('walk') || !seated.getImage('seated')) {
         throw new Error(`Faltan sprites de ${character} para la prueba de llegadas.`);
@@ -112,6 +111,7 @@ export async function prepareArrivals<T extends Seat>(
   let seatedTables = 0;
   let seatedMachines = 0;
   let walkers: Walker[] = [];
+  let cast: { guest: Arrival<T>; walking: SpriteSheet; seated: SpriteSheet }[] = [];
   const settled = new Set<T>();
 
   function showStatus(time: number) {
@@ -121,6 +121,8 @@ export async function prepareArrivals<T extends Seat>(
   }
 
   startButton.addEventListener('click', () => {
+    const visitors = selectCasinoVisitors(guests.length);
+    cast = guests.map((guest, index) => ({ guest, ...sheets.get(visitors[index])! }));
     resetSeats();
     settled.clear();
     walkers = [];
@@ -137,9 +139,8 @@ export async function prepareArrivals<T extends Seat>(
     if (startedAt === undefined) return;
     const elapsed = Math.min(DURATION, (performance.now() - startedAt) / 1000);
     walkers = [];
-    guests.forEach((guest, index) => {
+    cast.forEach(({ guest, walking, seated }, index) => {
       if (settled.has(guest.seat) || elapsed < guest.entersAt) return;
-      const { walking, seated } = sheets.get(guest.character)!;
       if (elapsed >= guest.sitsAt) {
         sit(guest.seat, seated, index);
         settled.add(guest.seat);

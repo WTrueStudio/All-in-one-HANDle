@@ -34,12 +34,13 @@ export function seatView(image: string): SeatView | undefined {
   return seatViews[image];
 }
 
-export function seatedCharacter(character: string, renderScale: number): SpriteSheetConfig {
+export function seatedCharacter(character: string, renderScale: number,
+  directory = '/universal_assets/citizens'): SpriteSheetConfig {
   return {
     frameWidth: 64,
     frameHeight: 64,
     renderScale,
-    sheets: { seated: `/universal_assets/citizens/${character}_seated_views.png` },
+    sheets: { seated: `${directory}/${character}_seated_views.png` },
     animations: Object.fromEntries(Object.entries(seatedRows).map(([name, row]) =>
       [name, { sheet: 'seated', row, frames: 12, speed: 0.16 }])),
   };

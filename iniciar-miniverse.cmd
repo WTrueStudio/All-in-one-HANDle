@@ -38,8 +38,7 @@ exit /b 0
 
 :generar-ruta
 set "RUTA=miniverse\demo\public\worlds\%~1\%~3"
-if exist "%RUTA%" exit /b 0
-%PYTHON_CMD% -B -m backend.miniverse_routes "miniverse\docs\%~2" -o "%RUTA%"
+%PYTHON_CMD% -B -m backend.miniverse_routes "miniverse\docs\%~2" -o "%RUTA%" --actualizar-ejemplo
 exit /b %errorlevel%
 
 :error

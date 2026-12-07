@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from backend.algorithms.astar import Point, AStarSearch, is_walkable
 
@@ -138,19 +139,46 @@ def export_routes(plan: dict, world: dict) -> dict:
     }
 
 
+def playback_assignments(playback: dict):
+    return (
+        playback["version"], playback["mapa"], playback["empleados"],
+        [
+            (frame["id"], frame["abiertas"], [(route["empleado"], route["destino"]) for route in frame["rutas"]])
+            for frame in playback["franjas"]
+        ],
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path, help="JSON de entrada del equipo")
     parser.add_argument("-o", "--salida", type=Path, help="Por defecto, rutas.json en el mundo del plan")
+    parser.add_argument("--actualizar-ejemplo", action="store_true",
+                        help="Actualiza una salida existente solo si coincide con el ejemplo y el mapa ha cambiado")
     args = parser.parse_args()
     try:
         plan = read_json(args.plan)
         name = plan.get("mapa") if isinstance(plan, dict) else None
         require(isinstance(name, str) and name in MAP_FILES, 'Usa mapa "casino" o "casino-2".')
         map_file = MAP_FILES[name]
-        result = export_routes(plan, read_json(map_file))
+        world = read_json(map_file)
         output = args.salida or map_file.with_name("rutas.json")
-        output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        result = export_routes(plan, world)
+        if args.actualizar_ejemplo and output.exists():
+            try:
+                cached = read_json(output)
+                if cached["revisionMapa"] == world["revision"] or playback_assignments(cached) != playback_assignments(result):
+                    return
+            except (ValueError, KeyError, TypeError):
+                return
+        target = output.resolve()
+        with NamedTemporaryFile(dir=target.parent, delete=False) as temp:
+            temp_path = Path(temp.name)
+        try:
+            temp_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            temp_path.replace(target)
+        finally:
+            temp_path.unlink(missing_ok=True)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"Error: {exc}\n")
     print(f"Rutas guardadas en {output}")

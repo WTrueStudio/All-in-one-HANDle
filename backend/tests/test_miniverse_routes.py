@@ -219,7 +219,9 @@ class CompactCasinoTests(unittest.TestCase):
                 self.assertEqual(len(cells), len(loc["celdas"]))
                 self.assertFalse(cells & (occupied | (accesses - {access})))
                 self.assertTrue(all(self.world["floor"][y][x] != "pared" for x, y in cells))
-                if loc["tipo"] not in ("entrada", "personal"):
+                if loc["tipo"] == "seguretat":
+                    self.assertEqual(cells, {access})
+                elif loc["tipo"] not in ("entrada", "personal"):
                     self.assertTrue(all(not grid[y][x] for x, y in cells))
                     self.assertEqual(min(abs(x - access[0]) + abs(y - access[1]) for x, y in cells), 1)
                 occupied.update(cells)
@@ -434,6 +436,28 @@ class CompactCasinoTests(unittest.TestCase):
                          {"bar", "caixa"})
         self.assertLess(locations["bar"]["x"], width / 2)
         self.assertGreater(locations["bar"]["y"], height / 2)
+
+    def test_customer_passage_has_side_walls_and_a_wall_backed_cashier(self):
+        floor = self.world["floor"]
+        grid = self.world["walkable"]
+        entrance = self.world["destinos"]["entrada"]
+        left = min(cell["x"] for cell in entrance["celdas"])
+        right = max(cell["x"] for cell in entrance["celdas"])
+        end = max(cell["y"] for cell in entrance["celdas"])
+        for y in range(end + 1):
+            self.assertTrue(all(grid[y][left:right + 1]))
+            for x in (left - 1, right + 1):
+                self.assertEqual(floor[y][x], "pared")
+                self.assertFalse(grid[y][x])
+        self.assertTrue(all(grid[end + 1][left - 2:right + 3]))
+
+        cashier = next(prop for prop in self.world["props"] if prop["imagen"] == "caja")
+        x, y = cashier["x"], cashier["y"]
+        self.assertEqual(x + cashier["ancho"], left - 1)
+        self.assertTrue(all(tile == "pared" for tile in floor[y - 1][x:x + cashier["ancho"]]))
+        for prop in self.world["props"]:
+            if prop["imagen"] == "mostrador-bar":
+                self.assertFalse(prop["y"] <= end and x <= prop["x"] <= right + 1)
 
     def test_counts_open_id_prefixes(self):
         plan = read_json(DOCS / "casino-plan.ejemplo.json")
