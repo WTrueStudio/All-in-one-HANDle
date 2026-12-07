@@ -1,0 +1,163 @@
+body.casino {
+  color-scheme: dark;
+  --casino-panel: #1c1729;
+  --casino-edge: #463554;
+  --casino-text: #f5eefc;
+  --casino-muted: #c5b6d2;
+  --casino-accent: #d3b3ff;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  align-items: stretch;
+  height: 100dvh;
+  min-height: 390px;
+  gap: 12px;
+  padding: clamp(10px, 1.6vw, 24px);
+  background: radial-gradient(ellipse at 18% 0%, #312142 0, transparent 56%), #12101b;
+  color: var(--casino-text);
+  font-family: system-ui, sans-serif;
+}
+
+.casino-header,
+.casino-selectors,
+.casino-selectors label,
+.casino .controls,
+.casino-actions,
+.casino-camera,
+.casino-details,
+.casino-legend {
+  display: flex;
+  align-items: center;
+}
+
+.casino-header,
+.casino .controls,
+.casino-details {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.casino-title h1 {
+  color: var(--casino-text);
+  font: 600 clamp(25px, 3.2vw, 39px)/1.07 Georgia, serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.casino-title .subtitle {
+  color: var(--casino-muted);
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.casino-selectors,
+.casino-actions,
+.casino-camera {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.casino-selectors label {
+  gap: 7px;
+  font-size: 12px;
+  color: var(--casino-muted);
+}
+
+.casino #miniverse-container {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid #9870cf;
+  border-radius: 14px;
+  background: #100e19;
+  box-shadow: 0 0 0 3px #241a34, 0 12px 30px #08071080;
+}
+
+.casino canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.casino canvas:active { cursor: grabbing; }
+
+.casino-hud {
+  padding: 10px 12px;
+  border: 1px solid var(--casino-edge);
+  border-radius: 12px;
+  background: var(--casino-panel);
+}
+
+.casino button,
+.casino select {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #6b517f;
+  border-radius: 7px;
+  background: #2a2037;
+  color: var(--casino-text);
+  font: 600 13px/1.2 system-ui, sans-serif;
+  transition: background-color 140ms, border-color 140ms;
+}
+
+.casino select option { background: #211a2d; color: var(--casino-text); }
+.casino button:hover:not(:disabled),
+.casino select:hover { background: #3a2a4b; border-color: #ae86da; }
+.casino button:focus-visible,
+.casino select:focus-visible { outline: 2px solid #e2caff; outline-offset: 2px; }
+.casino canvas:focus-visible { outline: 3px solid #e2caff; outline-offset: -4px; }
+.casino button:disabled { background: #221c2e; border-color: #4a3b57; color: #a197ad; cursor: default; }
+.casino .casino-primary:not(:disabled) { background: var(--casino-accent); border-color: var(--casino-accent); color: #221337; }
+.casino .casino-primary:hover:not(:disabled) { background: #e8d2ff; border-color: #e8d2ff; }
+.casino .casino-zoom { min-width: 37px; padding-inline: 8px; font-size: 18px; }
+
+.casino-details {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--casino-edge);
+  gap: 6px 16px;
+}
+
+.casino .status-bar {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #e0d5ea;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.casino .status-bar span:first-child { font-weight: 700; }
+
+.casino-legend {
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 4px 12px;
+  color: var(--casino-muted);
+  font-size: 11px;
+}
+
+.casino-legend li { display: flex; align-items: center; gap: 5px; }
+.casino-legend li::before { content: ''; width: 7px; height: 7px; background: var(--state); border-radius: 2px; }
+.casino-key-table { --state: #ffc972; }
+.casino-key-machine { --state: #66efcf; }
+.casino-key-staff { --state: #caacff; }
+.casino-key-open { --state: #a7e499; }
+.casino-key-closed { --state: #aaa3b6; }
+.casino-key-open::before,
+.casino-key-closed::before { border-radius: 50%; }
+
+:root:fullscreen body.casino { grid-template-rows: minmax(0, 1fr) auto; }
+:root:fullscreen .casino-header { display: none; }
+
+@media (max-width: 640px) {
+  body.casino { gap: 8px; padding: 10px; }
+  .casino-header { gap: 8px; }
+  .casino-title .subtitle { display: none; }
+  .casino-hud { padding: 8px; }
+  .casino .controls { gap: 6px; }
+  .casino button, .casino select { padding-inline: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino button, .casino select { transition: none; }
+}
