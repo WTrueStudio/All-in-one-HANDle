@@ -8,6 +8,7 @@ events to measure queues and occupancy within the slot.
 from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import timedelta
 from math import inf, isfinite
 from numbers import Integral, Real
 from random import Random
@@ -30,6 +31,11 @@ _DEFAULT_MAX_STAFF_BY_ROLE = {
 _MINUTES_PER_DAY = 24 * 60
 _OPENING_MINUTE = 6 * 60
 _OPEN_MINUTES = _MINUTES_PER_DAY + 2 * 60 - _OPENING_MINUTE
+_HOUR = timedelta(hours=1)
+
+
+def _operating_day(minute: int) -> int:
+    return (minute - _OPENING_MINUTE) // _MINUTES_PER_DAY
 
 
 def _validate_count(name: str, value: int, minimum: int = 0) -> None:
@@ -89,9 +95,10 @@ class CasinoParameters:
     demand_spike_probability: float = 0.10
     demand_spike_multiplier: float = 1.5
     demand_spike_duration_minutes: int = 180
-    tables_per_supervisor: int = 8
+    tables_per_supervisor: int | None = 8
     supervisor_hourly_cost: float = 42.0
     units_per_security_guard: int = 10
+    max_daily_hours_per_worker: float | None = 8
 
     def __post_init__(self) -> None:
         for name in (
@@ -101,10 +108,11 @@ class CasinoParameters:
             "table_session_minutes",
             "machine_session_minutes",
             "staff_shift_slots",
-            "tables_per_supervisor",
             "units_per_security_guard",
         ):
             _validate_count(name, getattr(self, name), minimum=1)
+        if self.tables_per_supervisor is not None:
+            _validate_count("tables_per_supervisor", self.tables_per_supervisor, minimum=1)
         _validate_count("minimum_security_staff", self.minimum_security_staff)
         _validate_count("reserve_arrival_minutes", self.reserve_arrival_minutes)
         _validate_count("max_tables", self.max_tables)
@@ -140,8 +148,11 @@ class CasinoParameters:
             "absence_probability",
             "demand_spike_probability",
             "demand_spike_multiplier",
+            "max_daily_hours_per_worker",
         ):
             value = getattr(self, name)
+            if name == "max_daily_hours_per_worker" and value is None:
+                continue
             if (
                 isinstance(value, bool)
                 or not isinstance(value, Real)
@@ -326,7 +337,16 @@ class CasinoEnvironment:
         self._slots_until_staff_change = 0
         self._on_duty: dict[str, int] = {}
         self._on_call: dict[str, int] = {}
-        self._requires_table_supervision = False
+        daily_hours = self.parameters.max_daily_hours_per_worker
+        self._daily_staff_budget: dict[str, timedelta] = {}
+        if daily_hours is not None:
+            worker_budget = timedelta(hours=float(daily_hours))
+            self._daily_staff_budget = {
+                role: limit * worker_budget
+                for role, limit in self.parameters.max_staff_by_role.items()
+            }
+        self._staff_budget_day = _operating_day(self._time_slot * self.slot_duration_minutes)
+        self._staff_time_left = self._daily_staff_budget.copy()
         self._incoming_staff: deque[tuple[int, dict[str, int]]] = deque()
         self._absent_staff: dict[str, int] = {}
         self._shift_has_absences = False
@@ -338,7 +358,7 @@ class CasinoEnvironment:
         )
 
     def get_state(self, expected_arrivals: int) -> dict[str, int | tuple[int, ...]]:
-        """Return the state the agent can observe before making a decision."""
+        """Return the observable state, including fractional or unlimited daily hours."""
         _validate_count("expected_arrivals", expected_arrivals)
         state = {
             "time_slot": self._time_slot,
@@ -357,6 +377,12 @@ class CasinoEnvironment:
         for role in _OPERATING_ROLES:
             state[f"{role}_on_duty"] = self._on_duty.get(role, 0)
             state[f"{role}_on_call"] = self._on_call.get(role, 0)
+        # A shift that crosses 06:00 still debits the day in which it started.
+        day = _operating_day(self._time_slot * self.slot_duration_minutes)
+        remaining = self._staff_time_left if day == self._staff_budget_day else self._daily_staff_budget
+        for role in self.parameters.max_staff_by_role:
+            time_left = remaining.get(role)
+            state[f"{role}_hours_left"] = None if time_left is None else time_left / _HOUR
         return state
 
     def step(
@@ -375,9 +401,8 @@ class CasinoEnvironment:
         replay a known count with sampled arrival times. Use `dealer`,
         `slot_attendant`, `security` and `supervisor` for operating roles.
 
-        Include `supervisor` in the active staff or reserve counts when
-        booking a shift to apply the table supervision limit. A count of
-        zero still applies the limit.
+        Tables require on-duty supervisors unless `tables_per_supervisor`
+        is configured as None. An omitted role has a count of zero.
 
         Set active staff and reserves at the start of a shift. During the
         shift, an increase activates available reserves in the requested
@@ -388,6 +413,9 @@ class CasinoEnvironment:
         Each role's staff limit covers both active staff and reserves.
         Active staff take priority when booking the shift. Requests above
         the limit are reported by role in `staff_trimmed_by_role`.
+        The daily service budget charges the scheduled shift and the remainder
+        of the shift for each callout. Extra cuts are reported by role in
+        `staff_trimmed_by_daily_hours`.
 
         Table and group counts are capped at the configured unit limits.
         Security covers tables and groups together, with tables taking
@@ -434,7 +462,7 @@ class CasinoEnvironment:
         start_minute = self._time_slot * duration
         end_minute = start_minute + duration
         staff, reserves, staff_trimmed = self._limit_staff_requests(staff_by_role, reserves)
-        reserve_activated, paid_staff = self._update_staff(staff, reserves, start_minute)
+        reserve_activated, paid_staff, daily_trimmed = self._update_staff(staff, reserves, start_minute)
         requested_tables = min(int(open_tables), int(parameters.max_tables))
         spike_periods = self._demand_spikes_for_slot(start_minute, end_minute)
         table_arrivals, machine_arrivals = self._arrivals_for_slot(
@@ -533,6 +561,7 @@ class CasinoEnvironment:
             "staff_on_duty": sum(self._on_duty.values()),
             "staff_on_call": sum(self._on_call.values()),
             "staff_trimmed_by_role": staff_trimmed,
+            "staff_trimmed_by_daily_hours": daily_trimmed,
             "incidents": tuple(incidents),
             "absences_by_role": self._absent_staff.copy(),
             "reserve_activated": reserve_activated,
@@ -556,8 +585,8 @@ class CasinoEnvironment:
         if not parameters.incidents_enabled:
             return []
 
-        first_day = (start_minute - _OPENING_MINUTE) // _MINUTES_PER_DAY
-        last_day = (end_minute - 1 - _OPENING_MINUTE) // _MINUTES_PER_DAY
+        first_day = _operating_day(start_minute)
+        last_day = _operating_day(end_minute - 1)
         duration = int(parameters.demand_spike_duration_minutes)
         periods = []
         for day in range(first_day, last_day + 1):
@@ -662,12 +691,35 @@ class CasinoEnvironment:
                     trimmed[role] = trimmed.get(role, 0) + count - limit
         return active_staff, reserve_staff, trimmed
 
+    def _charge_staff_time(self, staff: dict[str, int]) -> dict[str, int]:
+        """Trim staff in place, debit the accepted hours, and return the cuts."""
+        if not self._staff_time_left or not staff:
+            return {}
+        duration = timedelta(minutes=self._slots_until_staff_change * self.slot_duration_minutes)
+        trimmed = {}
+        for role, count in staff.items():
+            remaining = self._staff_time_left.get(role)
+            if remaining is None:
+                continue
+            accepted = min(count, remaining // duration)
+            if accepted < count:
+                staff[role] = accepted
+                trimmed[role] = count - accepted
+            self._staff_time_left[role] -= accepted * duration
+        return trimmed
+
     def _update_staff(
-        self, requested: Mapping[str, int], reserves: Mapping[str, int], start_minute: int
-    ) -> tuple[int, dict[str, int]]:
-        """Return the number called out and the staff paid at full rate this slot."""
+        self, requested: dict[str, int], reserves: Mapping[str, int], start_minute: int
+    ) -> tuple[int, dict[str, int], dict[str, int]]:
+        """Return callouts, staff paid at full rate this slot, and daily trims."""
         if self._slots_until_staff_change == 0:
-            self._requires_table_supervision = "supervisor" in requested or "supervisor" in reserves
+            day = _operating_day(start_minute)
+            if day != self._staff_budget_day:
+                self._staff_budget_day = day
+                self._staff_time_left = self._daily_staff_budget.copy()
+            self._slots_until_staff_change = int(self.parameters.staff_shift_slots)
+            # Absences still occupy a scheduled service block.
+            daily_trimmed = self._charge_staff_time(requested)
             self._absent_staff, self._shift_has_absences = self._sample_absences(requested)
             self._on_duty = {
                 role: count - self._absent_staff.get(role, 0) for role, count in requested.items()
@@ -675,8 +727,7 @@ class CasinoEnvironment:
             self._on_call = {role: int(count) for role, count in reserves.items()}
             # Callouts from the previous shift ended even if nobody arrived yet.
             self._incoming_staff.clear()
-            self._slots_until_staff_change = int(self.parameters.staff_shift_slots)
-            return 0, dict(requested)
+            return 0, requested, daily_trimmed
 
         # Count staff already on the way when deciding how many more to call.
         expected_staff = self._on_duty.copy()
@@ -690,16 +741,19 @@ class CasinoEnvironment:
             available = self._on_call.get(role, 0)
             callouts = min(max(0, int(target) - expected), available)
             if callouts:
-                expected_staff[role] = expected + callouts
-                self._on_call[role] = available - callouts
                 activated[role] = callouts
+        daily_trimmed = self._charge_staff_time(activated)
+        activated = {role: count for role, count in activated.items() if count}
+        for role, count in activated.items():
+            expected_staff[role] = expected_staff.get(role, 0) + count
+            self._on_call[role] -= count
         if activated:
             arrival = start_minute + int(self.parameters.reserve_arrival_minutes)
             self._incoming_staff.append((arrival, activated))
         paid_staff = expected_staff.copy()
         for role, count in self._absent_staff.items():
             paid_staff[role] += count
-        return sum(activated.values()), paid_staff
+        return sum(activated.values()), paid_staff, daily_trimmed
 
     def _process_staff_arrivals(self, minute: float) -> bool:
         """Move called reserves to on-duty staff once they reach the casino."""
@@ -733,7 +787,7 @@ class CasinoEnvironment:
         if guards < parameters.minimum_security_staff:
             return 0, 0
         staffed_tables = staff.get("dealer", 0)
-        if self._requires_table_supervision:
+        if parameters.tables_per_supervisor is not None:
             supervised_tables = staff.get("supervisor", 0) * parameters.tables_per_supervisor
             staffed_tables = min(staffed_tables, supervised_tables)
         staffed_groups = staff.get("slot_attendant", 0) * parameters.groups_per_attendant
@@ -772,7 +826,7 @@ class CasinoEnvironment:
                 _units_needed(running_units, parameters.units_per_security_guard),
             )
         required_supervisors = 0
-        if self._requires_table_supervision:
+        if parameters.tables_per_supervisor is not None:
             required_supervisors = _units_needed(running_tables, parameters.tables_per_supervisor)
         extra_dealers = max(0, running_tables - staff.get("dealer", 0))
         extra_attendants = max(0, required_attendants - staff.get("slot_attendant", 0))

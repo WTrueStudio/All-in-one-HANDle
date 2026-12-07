@@ -9,7 +9,7 @@ class IncidentTests(unittest.TestCase):
         configured = CasinoParameters(absence_probability=1, demand_spike_probability=1)
         first = CasinoEnvironment(parameters=configured, seed=7)
         second = CasinoEnvironment(seed=7)
-        staff = {"dealer": 2, "security": 1}
+        staff = {"dealer": 2, "security": 1, "supervisor": 1}
         for _ in range(8):
             result = first.step(20, staff, 2, 0)
             self.assertEqual(result, second.step(20, staff, 2, 0))
@@ -62,7 +62,7 @@ class IncidentTests(unittest.TestCase):
         parameters = CasinoParameters(
             incidents_enabled=True, absence_probability=0.5, demand_spike_probability=0,
             max_staff_by_role={"dealer": 2, "security": 1, "slot_attendant": 0, "supervisor": 0},
-            reserve_arrival_minutes=0,
+            reserve_arrival_minutes=0, tables_per_supervisor=None,
         )
         env = CasinoEnvironment(parameters=parameters, seed=1)
         staff = {"dealer": 1, "security": 1}
@@ -109,7 +109,7 @@ class IncidentTests(unittest.TestCase):
     def test_reset_with_seed_replays_incident_draws(self):
         parameters = CasinoParameters(incidents_enabled=True, demand_spike_probability=1)
         env = CasinoEnvironment(parameters=parameters)
-        staff = {"dealer": 1, "security": 1}
+        staff = {"dealer": 1, "security": 1, "supervisor": 1}
         env.reset(start_slot=18, seed=7)
         initial = [env.step(20, staff, 1, 0) for _ in range(24)]
 

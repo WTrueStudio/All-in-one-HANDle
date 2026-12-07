@@ -5,7 +5,7 @@ from backend.simulation.environment import CasinoEnvironment, CasinoParameters
 
 class SecurityCoverageTests(unittest.TestCase):
     def test_tables_and_groups_share_the_default_ten_unit_limit(self):
-        staff = {"dealer": 6, "slot_attendant": 1, "security": 1}
+        staff = {"dealer": 6, "slot_attendant": 1, "security": 1, "supervisor": 1}
         group_ids = [9, 4, 8, 2, 7]
         env = CasinoEnvironment()
 
@@ -28,7 +28,7 @@ class SecurityCoverageTests(unittest.TestCase):
         for dealers, expected_ids in ((1, (9, 4)), (3, ())):
             with self.subTest(dealers=dealers):
                 env = CasinoEnvironment(parameters=parameters)
-                staff = {"dealer": dealers, "slot_attendant": 1, "security": 1}
+                staff = {"dealer": dealers, "slot_attendant": 1, "security": 1, "supervisor": 1}
                 result = env.step(0, staff, 3, group_ids)
                 self.assertEqual(result["open_tables"], dealers)
                 self.assertEqual(result["open_machine_group_ids"], expected_ids)
@@ -38,7 +38,7 @@ class SecurityCoverageTests(unittest.TestCase):
             with self.subTest(minimum=minimum, guards=guards):
                 parameters = CasinoParameters(minimum_security_staff=minimum)
                 env = CasinoEnvironment(parameters=parameters)
-                staff = {"dealer": 1, "slot_attendant": 1, "security": guards}
+                staff = {"dealer": 1, "slot_attendant": 1, "security": guards, "supervisor": 1}
                 result = env.step(0, staff, 1, 1)
                 self.assertEqual(result["open_tables"], 0)
                 self.assertEqual(result["open_machine_groups"], 0)
@@ -46,7 +46,7 @@ class SecurityCoverageTests(unittest.TestCase):
     def test_reserve_guard_increases_unit_coverage_when_they_arrive(self):
         parameters = CasinoParameters(units_per_security_guard=2)
         env = CasinoEnvironment(parameters=parameters)
-        staff = {"dealer": 1, "slot_attendant": 1, "security": 1}
+        staff = {"dealer": 1, "slot_attendant": 1, "security": 1, "supervisor": 1}
         initial = env.step(0, staff, 1, [4, 2, 8], reserve_by_role={"security": 1})
         self.assertEqual(initial["open_machine_group_ids"], (4,))
 
@@ -61,7 +61,7 @@ class SecurityCoverageTests(unittest.TestCase):
             table_customer_share=0,
         )
         env = CasinoEnvironment(parameters=parameters, seed=7)
-        staff = {"dealer": 1, "slot_attendant": 1, "security": 2}
+        staff = {"dealer": 1, "slot_attendant": 1, "security": 2, "supervisor": 1}
         env.step(1, staff, 1, [4], use_actual_arrivals=True)
 
         result = env.step(0, {**staff, "security": 1}, 1, [4])
@@ -69,7 +69,7 @@ class SecurityCoverageTests(unittest.TestCase):
         self.assertEqual(result["open_machine_group_ids"], ())
         self.assertEqual(result["closing_machine_group_ids"], (4,))
         self.assertEqual(result["machine_players"], 1)
-        self.assertAlmostEqual(result["labor_cost"], 23.0 + 24.0 + 2 * 25.0)
+        self.assertAlmostEqual(result["labor_cost"], 23.0 + 24.0 + 2 * 25.0 + 42.0)
 
     def test_units_per_guard_must_be_a_positive_integer(self):
         for units in (0, -1, 1.5, True):

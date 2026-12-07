@@ -47,11 +47,12 @@ class ReserveArrivalTests(unittest.TestCase):
 
     def test_default_delay_opens_a_table_mid_slot_and_pays_from_callout(self):
         env = CasinoEnvironment(parameters=CasinoParameters(table_customer_share=1), seed=7)
-        initial = env.step(0, {"security": 1}, 1, 0, reserve_by_role={"dealer": 1})
+        staff = {"security": 1, "supervisor": 1}
+        initial = env.step(0, staff, 1, 0, reserve_by_role={"dealer": 1})
         self.assertEqual(initial["open_tables"], 0)
         self.assertAlmostEqual(initial["reserve_cost"], 5.75)
 
-        result = env.step(1, {"security": 1, "dealer": 1}, 1, 0, use_actual_arrivals=True)
+        result = env.step(1, {**staff, "dealer": 1}, 1, 0, use_actual_arrivals=True)
         self.assertEqual(result["reserve_activated"], 1)
         self.assertEqual(result["open_tables"], 1)
         self.assertEqual(result["served_customers"], 1)
@@ -59,19 +60,20 @@ class ReserveArrivalTests(unittest.TestCase):
         self.assertAlmostEqual(result["operating_cost"], 2.0)
         self.assertAlmostEqual(result["reserve_cost"], 0.0)
         self.assertAlmostEqual(result["callout_cost"], 20.0)
-        self.assertAlmostEqual(result["labor_cost"], 25.0 + 23.0 + 20.0)
+        self.assertAlmostEqual(result["labor_cost"], 25.0 + 42.0 + 23.0 + 20.0)
 
     def test_zero_delay_makes_the_table_available_for_the_entire_slot(self):
         parameters = CasinoParameters(reserve_arrival_minutes=0, table_customer_share=1)
         env = CasinoEnvironment(parameters=parameters, seed=7)
-        env.step(0, {"security": 1}, 1, 0, reserve_by_role={"dealer": 1})
+        staff = {"security": 1, "supervisor": 1}
+        env.step(0, staff, 1, 0, reserve_by_role={"dealer": 1})
 
-        result = env.step(1, {"security": 1, "dealer": 1}, 1, 0, use_actual_arrivals=True)
+        result = env.step(1, {**staff, "dealer": 1}, 1, 0, use_actual_arrivals=True)
         self.assertEqual(result["reserve_activated"], 1)
         self.assertEqual(result["served_customers"], 1)
         self.assertEqual(result["average_wait_minutes"], 0)
         self.assertAlmostEqual(result["operating_cost"], 4.0)
-        self.assertAlmostEqual(result["labor_cost"], 25.0 + 23.0 + 20.0)
+        self.assertAlmostEqual(result["labor_cost"], 25.0 + 42.0 + 23.0 + 20.0)
 
     def test_pending_staff_is_paid_without_calling_again_across_slots(self):
         parameters = CasinoParameters(staff_shift_slots=5, groups_per_attendant=1)
@@ -102,16 +104,16 @@ class ReserveArrivalTests(unittest.TestCase):
             with self.subTest(delay=delay):
                 parameters = CasinoParameters(staff_shift_slots=2, reserve_arrival_minutes=delay)
                 env = CasinoEnvironment(slot_duration_minutes=10, parameters=parameters)
-                staff = {"security": 1}
+                staff = {"security": 1, "supervisor": 1}
                 env.step(0, staff, 1, 0, reserve_by_role={"dealer": 1})
                 called = env.step(0, {**staff, "dealer": 1}, 1, 0)
                 self.assertEqual(called["open_tables"], 0)
-                self.assertAlmostEqual(called["labor_cost"], (25.0 + 23.0) / 6 + 20.0)
+                self.assertAlmostEqual(called["labor_cost"], (25.0 + 42.0 + 23.0) / 6 + 20.0)
 
                 for _ in range(3):
                     result = env.step(0, staff, 1, 0)
                     self.assertEqual(result["open_tables"], 0)
-                    self.assertAlmostEqual(result["labor_cost"], 25.0 / 6)
+                    self.assertAlmostEqual(result["labor_cost"], (25.0 + 42.0) / 6)
 
     def test_reserve_arrival_delay_must_be_a_non_negative_integer(self):
         for delay in (-1, 1.5, True):

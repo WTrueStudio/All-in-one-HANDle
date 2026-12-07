@@ -67,3 +67,33 @@
 - `.gitignore`. S’han afegit `__pycache__/` i `*.pyc` perquè Git ignori els fitxers generats per Python.
 - `backend/algorithms/__pycache__/backtracking.cpython-311.pyc` i `backend/simulation/__pycache__/environment.cpython-311.pyc`. S’han tret els dos fitxers de l’índex amb `git rm --cached` i s’han conservat les còpies locals.
 - `backend/tests/test_gitignore.py`. S’ha comprovat que Git ignora les memòries cau i el codi compilat, que admet fitxers font `.py` i que cap `.pyc` segueix rastrejat.
+
+## Tasca 12. Pressupost diari d’hores de servei
+
+- `backend/simulation/environment.py`. S’ha afegit un pressupost diari per rol de vuit hores per plaça per defecte, configurable amb `max_daily_hours_per_worker` i desactivable amb `None`. El pressupost segueix la jornada que comença a les 06:00 i imputa cada torn al dia en què comença, inclòs el de 22:00 a 02:00.
+- El servei programat consumeix el torn sencer, incloses les baixes perquè el bloc continua reservat. Les guàrdies només consumeixen hores entre l’activació i el final del torn. `step()` informa dels retalls d’hores separadament a `staff_trimmed_by_daily_hours` i `get_state()` mostra el saldo per rol.
+- `backend/tests/test_daily_staff_hours.py` i `backend/dataset/fuentes_environment/README.md`. S’han comprovat els retalls, el reinici del saldo, les guàrdies i una jornada exactament al límit que es pot assignar a 58 persones. El pressupost és una condició necessària, però no suficient. El backtracking continua validant els descansos, la disponibilitat i els solapaments i aplica `max_hours` a tot l’horari rebut.
+
+## Tasca 13. Supervisió obligatòria de les taules
+
+- `backend/simulation/environment.py` i `backend/dataset/fuentes_environment/README.md`. Ometre `supervisor` equival a programar-ne zero. La ràtio es desactiva amb `tables_per_supervisor=None`. El cost es cobra a `labor_cost`, també per acabar partides en curs. Ometre `security` o `slot_attendant` ja equivalia a zero i aplicava els límits de cobertura corresponents.
+- `backend/tests/test_supervisors.py`. L’expectativa antiga d’una taula oberta amb el rol omès passa a zero. Les proves comproven també els límits de 8 i 16 taules, la desactivació explícita i els costos de supervisió.
+- Les proves de retall de plantilla, cobertura de seguretat i arribada de reserves que necessiten obrir taules ara programen un supervisor. Els costos esperats que inclouen el personal de servei sumen els 42 USD/h del supervisor. La prova d’una baixa de crupier amb un màxim de zero supervisors desactiva la ràtio explícitament per comprovar la mateixa baixa i el mateix reemplaçament.
+
+### Crides existents que ometien el supervisor
+
+Línies de la revisió `78886b2`, abans dels canvis. S’han comptat les claus de servei i reserva, incloses les plantilles passades mitjançant variables.
+
+| Fitxer | Línies |
+| --- | --- |
+| `backend/debug_backend.ipynb` | 145, 204, 252, 330, 331, 332, 333, 383 |
+| `backend/tests/test_backtracking.ipynb` | 282 |
+| `backend/tests/test_incidents.py` | 14, 15, 29, 50, 57, 69, 75, 91, 103, 106, 114, 117 |
+| `backend/tests/test_machine_groups.py` | 14, 18, 26, 30, 38, 44, 51 |
+| `backend/tests/test_reserve_arrival.py` | 50, 54, 67, 69, 79, 81, 87, 95, 106, 107, 112 |
+| `backend/tests/test_security_coverage.py` | 12, 16, 21, 32, 42, 50, 53, 65, 67 |
+| `backend/tests/test_staff_limits.py` | 24, 37, 40, 50 |
+| `backend/tests/test_supervisors.py` | 21 |
+| `backend/miniverse_routes.py` | Cap. El mòdul d’exportació de rutes de l’Alex no crida `step()`. |
+
+Les crides detectades són dels notebooks i de les proves d’Ignacio. Les que demanen zero taules poden continuar ometent el rol. També s’omet expressament a les proves que verifiquen el tancament de taules i el mode sense ràtio.
