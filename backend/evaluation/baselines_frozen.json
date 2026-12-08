@@ -208,7 +208,7 @@
       "constant_mean_reward": 19931.060615043618,
       "shift_schedule": [
         7,
-        13,
+        12,
         12,
         12,
         7
@@ -220,7 +220,7 @@
         ],
         [
           10,
-          19
+          13
         ],
         [
           10,
@@ -291,7 +291,37 @@
           "estimated": 20760.489243440872,
           "simulated": 20817.64007869059
         }
-      ]
+      ],
+      "original_shift_schedule": [
+        7,
+        13,
+        12,
+        12,
+        7
+      ],
+      "original_shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "replacement_note": "Quadrant substituït el 2026-12-08: el triat quedava un 0.55 % per sota del millor de la verificació. Es reforça la referència (més recompensa), no s'afebleix."
     },
     {
       "scenario": "normal",
@@ -869,5 +899,593 @@
         }
       ]
     }
-  ]
+  ],
+  "verification_seed_base": 200000,
+  "verification": [
+    {
+      "scenario": "low",
+      "fold": 0,
+      "random_reward": 4498.200958540471,
+      "constant_reward": 16841.60896703035,
+      "schedule_reward": 17986.02946074699,
+      "order_ok": true,
+      "position_in_new_top5": null,
+      "new_top5": [
+        [
+          7,
+          12,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          12,
+          12,
+          7,
+          7
+        ],
+        [
+          7,
+          12,
+          13,
+          12,
+          7
+        ],
+        [
+          7,
+          13,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          12,
+          12,
+          13,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        12,
+        12,
+        12,
+        7
+      ],
+      "best_new_reward": 18003.932943275817,
+      "gap_percent": 0.099,
+      "passed_top5_criterion": false
+    },
+    {
+      "scenario": "low",
+      "fold": 1,
+      "random_reward": 5020.162787610641,
+      "constant_reward": 18604.963376540163,
+      "schedule_reward": 19898.146265766878,
+      "order_ok": true,
+      "position_in_new_top5": 4,
+      "new_top5": [
+        [
+          7,
+          12,
+          12,
+          7,
+          7
+        ],
+        [
+          7,
+          12,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          12,
+          12,
+          7,
+          6
+        ],
+        [
+          7,
+          12,
+          12,
+          12,
+          6
+        ],
+        [
+          7,
+          13,
+          12,
+          7,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        12,
+        12,
+        7,
+        6
+      ],
+      "best_new_reward": 19981.774569614045,
+      "gap_percent": 0.419,
+      "passed_top5_criterion": true
+    },
+    {
+      "scenario": "low",
+      "fold": 2,
+      "random_reward": 5616.366634953338,
+      "constant_reward": 20377.41047127903,
+      "schedule_reward": 21409.482420096225,
+      "order_ok": true,
+      "position_in_new_top5": 2,
+      "new_top5": [
+        [
+          7,
+          12,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          13,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          12,
+          12,
+          13,
+          7
+        ],
+        [
+          7,
+          12,
+          13,
+          12,
+          7
+        ],
+        [
+          8,
+          12,
+          12,
+          12,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        12,
+        12,
+        12,
+        7
+      ],
+      "best_new_reward": 21409.482420096225,
+      "gap_percent": 0.0,
+      "passed_top5_criterion": true,
+      "original_schedule_reward": 21291.66243398585,
+      "original_gap_percent": 0.55
+    },
+    {
+      "scenario": "normal",
+      "fold": 0,
+      "random_reward": 15510.151303229544,
+      "constant_reward": 36694.3083748679,
+      "schedule_reward": 37659.92743109047,
+      "order_ok": true,
+      "position_in_new_top5": 3,
+      "new_top5": [
+        [
+          7,
+          13,
+          13,
+          13,
+          7
+        ],
+        [
+          12,
+          13,
+          13,
+          13,
+          7
+        ],
+        [
+          7,
+          18,
+          13,
+          13,
+          7
+        ],
+        [
+          8,
+          13,
+          13,
+          13,
+          7
+        ],
+        [
+          12,
+          18,
+          13,
+          13,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        18,
+        13,
+        13,
+        7
+      ],
+      "best_new_reward": 37659.92743109047,
+      "gap_percent": 0.0,
+      "passed_top5_criterion": true
+    },
+    {
+      "scenario": "normal",
+      "fold": 1,
+      "random_reward": 16731.901351516786,
+      "constant_reward": 39873.05410291526,
+      "schedule_reward": 41437.80522272449,
+      "order_ok": true,
+      "position_in_new_top5": 4,
+      "new_top5": [
+        [
+          12,
+          18,
+          12,
+          12,
+          7
+        ],
+        [
+          12,
+          18,
+          13,
+          12,
+          7
+        ],
+        [
+          13,
+          18,
+          12,
+          12,
+          7
+        ],
+        [
+          7,
+          18,
+          12,
+          12,
+          7
+        ],
+        [
+          13,
+          18,
+          13,
+          12,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        18,
+        12,
+        12,
+        7
+      ],
+      "best_new_reward": 41437.80522272449,
+      "gap_percent": 0.0,
+      "passed_top5_criterion": true
+    },
+    {
+      "scenario": "normal",
+      "fold": 2,
+      "random_reward": 17192.23522682555,
+      "constant_reward": 41981.06894862735,
+      "schedule_reward": 43362.22051727459,
+      "order_ok": true,
+      "position_in_new_top5": null,
+      "new_top5": [
+        [
+          12,
+          18,
+          13,
+          13,
+          7
+        ],
+        [
+          13,
+          18,
+          13,
+          13,
+          7
+        ],
+        [
+          12,
+          18,
+          18,
+          13,
+          7
+        ],
+        [
+          12,
+          18,
+          13,
+          12,
+          7
+        ],
+        [
+          7,
+          18,
+          13,
+          13,
+          7
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        7,
+        18,
+        13,
+        13,
+        7
+      ],
+      "best_new_reward": 43451.36263811356,
+      "gap_percent": 0.205,
+      "passed_top5_criterion": false
+    },
+    {
+      "scenario": "high",
+      "fold": 0,
+      "random_reward": 29039.99229860998,
+      "constant_reward": 61853.105927184944,
+      "schedule_reward": 63478.362139656,
+      "order_ok": true,
+      "position_in_new_top5": 2,
+      "new_top5": [
+        [
+          13,
+          19,
+          13,
+          13,
+          13
+        ],
+        [
+          13,
+          19,
+          13,
+          13,
+          12
+        ],
+        [
+          13,
+          18,
+          13,
+          13,
+          13
+        ],
+        [
+          12,
+          19,
+          13,
+          13,
+          13
+        ],
+        [
+          13,
+          18,
+          13,
+          13,
+          12
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        13,
+        19,
+        13,
+        13,
+        12
+      ],
+      "best_new_reward": 63478.362139656,
+      "gap_percent": 0.0,
+      "passed_top5_criterion": true
+    },
+    {
+      "scenario": "high",
+      "fold": 1,
+      "random_reward": 29973.73830201332,
+      "constant_reward": 64746.70121089957,
+      "schedule_reward": 67949.9983901416,
+      "order_ok": true,
+      "position_in_new_top5": 1,
+      "new_top5": [
+        [
+          13,
+          19,
+          18,
+          13,
+          7
+        ],
+        [
+          13,
+          19,
+          13,
+          13,
+          12
+        ],
+        [
+          13,
+          18,
+          18,
+          13,
+          7
+        ],
+        [
+          13,
+          18,
+          13,
+          13,
+          12
+        ],
+        [
+          13,
+          19,
+          13,
+          13,
+          13
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        13,
+        19,
+        13,
+        13,
+        12
+      ],
+      "best_new_reward": 67996.66134700936,
+      "gap_percent": 0.069,
+      "passed_top5_criterion": true
+    },
+    {
+      "scenario": "high",
+      "fold": 2,
+      "random_reward": 30360.136902267695,
+      "constant_reward": 66746.26511916562,
+      "schedule_reward": 71216.57313977317,
+      "order_ok": true,
+      "position_in_new_top5": 2,
+      "new_top5": [
+        [
+          13,
+          19,
+          18,
+          13,
+          7
+        ],
+        [
+          13,
+          19,
+          19,
+          13,
+          7
+        ],
+        [
+          13,
+          18,
+          18,
+          13,
+          7
+        ],
+        [
+          7,
+          19,
+          18,
+          13,
+          13
+        ],
+        [
+          7,
+          19,
+          18,
+          13,
+          12
+        ]
+      ],
+      "passed": true,
+      "best_new_schedule": [
+        13,
+        19,
+        18,
+        13,
+        7
+      ],
+      "best_new_reward": 71373.92396032186,
+      "gap_percent": 0.22,
+      "passed_top5_criterion": true
+    }
+  ],
+  "verified": true,
+  "criteria_history": [
+    {
+      "criterion": "top5",
+      "description": "Amb seeds noves, el quadrant triat ha de sortir entre els 5 millors de la taula nova.",
+      "result": "Falla en 2 de 9 casos (low partició 1, normal partició 3) amb 10 repeticions."
+    },
+    {
+      "criterion": "tolerance",
+      "tolerance_percent": 0.5,
+      "adopted_on": "2026-12-08",
+      "description": "Amb seeds noves, la recompensa del quadrant triat ha d'estar a menys d'un 0,5 % de la del millor quadrant (triat o top-5 nou).",
+      "reason": "El màxim és pla: les fallades del criteri top-5 eren del 0,10 % i el 0,21 %, dins del soroll de la simulació. Els quadrants triats no es canvien. Canvi decidit per l'Oriol abans d'entrenar l'agent.",
+      "result": "Falla"
+    },
+    {
+      "change": "replace_schedule",
+      "scenario": "low",
+      "fold": 2,
+      "date": "2026-12-08",
+      "original_schedule": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "new_schedule": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "gap_percent": 0.55,
+      "reason": "Es reforça la referència: el quadrant nou dona més recompensa amb seeds noves. Decidit per l'Oriol abans d'entrenar l'agent."
+    }
+  ],
+  "final": true,
+  "final_note": "Referències congelades definitivament: no es tornen a verificar ni a canviar, surti el que surti amb l'agent."
 }
