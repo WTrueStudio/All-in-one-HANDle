@@ -1,0 +1,873 @@
+{
+  "frozen_on": "2026-12-08",
+  "wait_penalty": 0.42,
+  "calibration_repetitions": 10,
+  "incidents_enabled": true,
+  "revenue_variation": 0.2,
+  "results": [
+    {
+      "scenario": "low",
+      "fold": 0,
+      "constant_action": 12,
+      "constant_units": [
+        10,
+        13
+      ],
+      "constant_mean_reward": 16744.515835963994,
+      "shift_schedule": [
+        7,
+        12,
+        7,
+        12,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            12,
+            7
+          ],
+          "estimated": 17828.041859972407,
+          "simulated": 17908.506103996173
+        },
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            7,
+            7
+          ],
+          "estimated": 17799.132508040995,
+          "simulated": 17899.807060804913
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            12,
+            7
+          ],
+          "estimated": 17671.00066650712,
+          "simulated": 17774.37762505755
+        },
+        {
+          "schedule": [
+            7,
+            12,
+            7,
+            12,
+            7
+          ],
+          "estimated": 17644.252065795812,
+          "simulated": 17919.93588340548
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            7,
+            7
+          ],
+          "estimated": 17642.091314575708,
+          "simulated": 17765.678581866287
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "fold": 1,
+      "constant_action": 12,
+      "constant_units": [
+        10,
+        13
+      ],
+      "constant_mean_reward": 18405.220462346035,
+      "shift_schedule": [
+        7,
+        12,
+        12,
+        12,
+        6
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            12,
+            7
+          ],
+          "estimated": 19435.80370151727,
+          "simulated": 19474.183074667373
+        },
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            7,
+            7
+          ],
+          "estimated": 19431.130272732273,
+          "simulated": 19561.309325843245
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            12,
+            7
+          ],
+          "estimated": 19398.343498037317,
+          "simulated": 19434.89541921756
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            7,
+            7
+          ],
+          "estimated": 19393.67006925232,
+          "simulated": 19522.021670393424
+        },
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            12,
+            6
+          ],
+          "estimated": 19340.194743601736,
+          "simulated": 19638.79497387701
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "fold": 2,
+      "constant_action": 12,
+      "constant_units": [
+        10,
+        13
+      ],
+      "constant_mean_reward": 19931.060615043618,
+      "shift_schedule": [
+        7,
+        13,
+        12,
+        12,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            12,
+            7
+          ],
+          "estimated": 21011.945361604292,
+          "simulated": 21081.49221719765
+        },
+        {
+          "schedule": [
+            7,
+            12,
+            12,
+            12,
+            7
+          ],
+          "estimated": 20830.38691290769,
+          "simulated": 20852.700016081006
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            13,
+            12,
+            7
+          ],
+          "estimated": 20823.35879463519,
+          "simulated": 20867.120577540907
+        },
+        {
+          "schedule": [
+            7,
+            13,
+            12,
+            13,
+            7
+          ],
+          "estimated": 20795.62184736727,
+          "simulated": 20864.394194908764
+        },
+        {
+          "schedule": [
+            8,
+            13,
+            12,
+            12,
+            7
+          ],
+          "estimated": 20760.489243440872,
+          "simulated": 20817.64007869059
+        }
+      ]
+    },
+    {
+      "scenario": "normal",
+      "fold": 0,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 36550.177547682695,
+      "shift_schedule": [
+        7,
+        18,
+        13,
+        13,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            7,
+            13,
+            13,
+            13,
+            7
+          ],
+          "estimated": 37152.5985322973,
+          "simulated": 37374.57997760154
+        },
+        {
+          "schedule": [
+            7,
+            18,
+            13,
+            13,
+            7
+          ],
+          "estimated": 37128.01259805179,
+          "simulated": 37591.403250680596
+        },
+        {
+          "schedule": [
+            12,
+            13,
+            13,
+            13,
+            7
+          ],
+          "estimated": 37065.53945556029,
+          "simulated": 37201.744775732805
+        },
+        {
+          "schedule": [
+            12,
+            18,
+            13,
+            13,
+            7
+          ],
+          "estimated": 37040.95352131478,
+          "simulated": 37276.22942559825
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            13,
+            13,
+            7
+          ],
+          "estimated": 36974.37331775549,
+          "simulated": 37453.882693558386
+        }
+      ]
+    },
+    {
+      "scenario": "normal",
+      "fold": 1,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 39437.289769169525,
+      "shift_schedule": [
+        7,
+        18,
+        12,
+        12,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            12,
+            18,
+            12,
+            12,
+            7
+          ],
+          "estimated": 40719.93058918716,
+          "simulated": 40877.93269488658
+        },
+        {
+          "schedule": [
+            7,
+            18,
+            12,
+            12,
+            7
+          ],
+          "estimated": 40698.74967811609,
+          "simulated": 41098.48395014003
+        },
+        {
+          "schedule": [
+            13,
+            18,
+            12,
+            12,
+            7
+          ],
+          "estimated": 40628.38178578201,
+          "simulated": 40795.30150880214
+        },
+        {
+          "schedule": [
+            12,
+            19,
+            12,
+            12,
+            7
+          ],
+          "estimated": 40612.48472832599,
+          "simulated": 40813.65210094669
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            12,
+            12,
+            7
+          ],
+          "estimated": 40591.30381725491,
+          "simulated": 41046.25941191765
+        }
+      ]
+    },
+    {
+      "scenario": "normal",
+      "fold": 2,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 41511.45967128817,
+      "shift_schedule": [
+        7,
+        19,
+        13,
+        13,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          5,
+          13
+        ],
+        [
+          15,
+          25
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            12,
+            19,
+            13,
+            13,
+            7
+          ],
+          "estimated": 42677.68149212653,
+          "simulated": 42957.19811317064
+        },
+        {
+          "schedule": [
+            12,
+            18,
+            13,
+            13,
+            7
+          ],
+          "estimated": 42676.285929919395,
+          "simulated": 42892.35851762049
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            13,
+            13,
+            7
+          ],
+          "estimated": 42615.48790683264,
+          "simulated": 42855.35468033098
+        },
+        {
+          "schedule": [
+            13,
+            18,
+            13,
+            13,
+            7
+          ],
+          "estimated": 42614.092344625504,
+          "simulated": 42852.85175694498
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            13,
+            13,
+            7
+          ],
+          "estimated": 42550.42976562283,
+          "simulated": 43061.21329456552
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "fold": 0,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 61261.654788215754,
+      "shift_schedule": [
+        13,
+        19,
+        13,
+        13,
+        12
+      ],
+      "shift_schedule_units": [
+        [
+          10,
+          19
+        ],
+        [
+          15,
+          25
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            13,
+            19,
+            13,
+            13,
+            12
+          ],
+          "estimated": 62815.03082904943,
+          "simulated": 63113.57823827183
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            13,
+            13,
+            13
+          ],
+          "estimated": 62800.84734622745,
+          "simulated": 62941.36631054092
+        },
+        {
+          "schedule": [
+            13,
+            18,
+            13,
+            13,
+            12
+          ],
+          "estimated": 62704.24058666438,
+          "simulated": 62941.854550520016
+        },
+        {
+          "schedule": [
+            13,
+            18,
+            13,
+            13,
+            13
+          ],
+          "estimated": 62690.0571038424,
+          "simulated": 62769.64262278913
+        },
+        {
+          "schedule": [
+            12,
+            19,
+            13,
+            13,
+            12
+          ],
+          "estimated": 62655.90678235906,
+          "simulated": 63066.761981580064
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "fold": 1,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 64402.767039632614,
+      "shift_schedule": [
+        13,
+        19,
+        18,
+        13,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          10,
+          19
+        ],
+        [
+          15,
+          25
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            13,
+            19,
+            18,
+            13,
+            7
+          ],
+          "estimated": 68134.39446297815,
+          "simulated": 68320.242597052
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            13,
+            13,
+            12
+          ],
+          "estimated": 67951.14383913732,
+          "simulated": 68192.79962476283
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            19,
+            13,
+            7
+          ],
+          "estimated": 67923.8959415324,
+          "simulated": 68133.20261761495
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            18,
+            13,
+            12
+          ],
+          "estimated": 67815.29244210533,
+          "simulated": 68107.73362126425
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            13,
+            13,
+            13
+          ],
+          "estimated": 67803.3353209774,
+          "simulated": 68012.0728238734
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "fold": 2,
+      "constant_action": 13,
+      "constant_units": [
+        10,
+        19
+      ],
+      "constant_mean_reward": 66220.00284744153,
+      "shift_schedule": [
+        13,
+        19,
+        19,
+        13,
+        7
+      ],
+      "shift_schedule_units": [
+        [
+          10,
+          19
+        ],
+        [
+          15,
+          25
+        ],
+        [
+          15,
+          25
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          5,
+          13
+        ]
+      ],
+      "shift_candidates": [
+        {
+          "schedule": [
+            13,
+            19,
+            18,
+            13,
+            7
+          ],
+          "estimated": 71183.79832642707,
+          "simulated": 71575.05238160994
+        },
+        {
+          "schedule": [
+            13,
+            19,
+            19,
+            13,
+            7
+          ],
+          "estimated": 71161.38258131265,
+          "simulated": 71609.71115654708
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            18,
+            13,
+            13
+          ],
+          "estimated": 70836.02786291398,
+          "simulated": 71201.28654238526
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            19,
+            13,
+            13
+          ],
+          "estimated": 70813.61211779955,
+          "simulated": 71229.82206186412
+        },
+        {
+          "schedule": [
+            7,
+            19,
+            18,
+            13,
+            12
+          ],
+          "estimated": 70783.35483825672,
+          "simulated": 71321.8954594799
+        }
+      ]
+    }
+  ]
+}
