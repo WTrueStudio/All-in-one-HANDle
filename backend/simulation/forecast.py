@@ -140,12 +140,13 @@ def split_fold(folds, fold_index):
     return training_days, evaluation_days
 
 
-def compute_level_thresholds(operating_days, training_days):
+def compute_level_thresholds(operating_days, training_days, number_of_levels=NUMBER_OF_LEVELS):
     """Calcula els llindars de nivell de cada torn amb els dies d'entrenament.
 
-    Per a cada torn, ordenem els totals dels dies d'entrenament i agafem dos
-    punts de tall (terços), de manera que aproximadament un terç dels dies
-    quedi a cada nivell.
+    Per a cada torn, ordenem els totals dels dies d'entrenament i agafem
+    number_of_levels - 1 punts de tall, de manera que aproximadament la mateixa
+    quantitat de dies quedi a cada nivell. Amb 3 nivells són terços; amb 5
+    (variant A de les millores) són cinquens.
 
     IMPORTANT: només es fan servir els dies d'entrenament. Si féssim servir
     també els d'avaluació, l'agent "veuria" dades que no hauria de conèixer.
@@ -154,7 +155,8 @@ def compute_level_thresholds(operating_days, training_days):
     menys gent del que és habitual en aquest torn", que és informació nova
     per a l'agent. Uns llindars globals només repetirien quin torn és.
 
-    Retorna una llista de 5 elements; cada element és una llista de 2 llindars.
+    Retorna una llista de 5 elements (un per torn); cada element és una llista
+    de number_of_levels - 1 llindars.
     """
     thresholds = []
     for shift in range(SHIFTS_PER_DAY):
@@ -165,18 +167,20 @@ def compute_level_thresholds(operating_days, training_days):
         values.sort()
 
         cut_points = []
-        for level in range(1, NUMBER_OF_LEVELS):
-            # Amb 20 dies: posicions 6 i 13 -> nivells de 6, 7 i 7 dies.
-            position = len(values) * level // NUMBER_OF_LEVELS
+        for level in range(1, number_of_levels):
+            # Amb 20 dies i 3 nivells: posicions 6 i 13 -> nivells de 6, 7 i 7 dies.
+            # Amb 20 dies i 5 nivells: posicions 4, 8, 12 i 16 -> 4 dies per nivell.
+            position = len(values) * level // number_of_levels
             cut_points.append(values[position])
         thresholds.append(cut_points)
     return thresholds
 
 
 def forecast_level(total, shift_thresholds):
-    """Converteix el total previst d'un torn en un nivell 0, 1 o 2.
+    """Converteix el total previst d'un torn en un nivell (0, 1, 2, ...).
 
-    El nivell és el nombre de llindars que el total iguala o supera:
+    El nivell és el nombre de llindars que el total iguala o supera. Amb 2
+    llindars (3 nivells):
       total <  llindar 1               -> nivell 0 (baix)
       llindar 1 <= total < llindar 2   -> nivell 1 (mitjà)
       total >= llindar 2               -> nivell 2 (alt)

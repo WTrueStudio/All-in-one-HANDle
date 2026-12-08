@@ -1487,5 +1487,15 @@
     }
   ],
   "final": true,
-  "final_note": "Referències congelades definitivament: no es tornen a verificar ni a canviar, surti el que surti amb l'agent."
+  "final_note": "Referències congelades definitivament: no es tornen a verificar ni a canviar, surti el que surti amb l'agent.",
+  "additional_references": [
+    {
+      "name": "regla_gerent",
+      "added_on": "2026-12-08",
+      "reason": "Representar un horari realista, no optimitzat.",
+      "description": "Taules i grups proporcionals a la previsió del torn amb una ràtio fixa (capacitat de cada unitat i una ocupació objectiu u), calibrada de forma simple amb dies d'entrenament, sense optimitzar combinació a combinació.",
+      "main_reference": "El quadrant òptim continua sent la referència principal; el criteri D2 es mesura contra ell.",
+      "status": "Afegida abans de la fase 7. Detalls de la regla pendents d'aprovació; els paràmetres calibrats s'hi afegiran en implementar-la. Les referències congelades no canvien."
+    }
+  ]
 }

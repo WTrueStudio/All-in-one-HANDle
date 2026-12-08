@@ -98,7 +98,9 @@ class CasinoRLEnv:
 
     Estat: tupla (torn, nivell de previsió, nivell d'hores)
       - torn: 0..4
-      - nivell de previsió del torn: 0 baix, 1 mitjà, 2 alt (forecast.py)
+      - nivell de previsió del torn: 0 baix, 1 mitjà, 2 alt (forecast.py).
+        Amb la variant A de les millores hi ha 5 nivells (0..4); el nombre de
+        nivells el decideixen els llindars que es passen a l'entorn.
       - nivell d'hores restants: 0 poques, 1 mitjanes, 2 moltes
     Acció: número de 0 a 24 (vegeu ACTIONS).
     """

@@ -31,6 +31,7 @@ from backend.evaluation.baselines import (
 from backend.simulation.casino_rl_env import ACTIONS, CasinoRLEnv
 from backend.simulation.environment import CasinoParameters
 from backend.simulation.forecast import (
+    NUMBER_OF_LEVELS,
     build_operating_days,
     compute_level_thresholds,
     load_hourly_entries,
@@ -53,11 +54,15 @@ LOG_COLUMNS = [
 QUICK_CHECK_REPETITIONS = 5
 
 
-def build_env(scenario, fold, revenue_variation=0.2, incidents=True):
-    """Entorn d'un escenari i una partició. Retorna (entorn, dies d'entrenament)."""
+def build_env(scenario, fold, revenue_variation=0.2, incidents=True,
+              number_of_levels=NUMBER_OF_LEVELS):
+    """Entorn d'un escenari i una partició. Retorna (entorn, dies d'entrenament).
+
+    number_of_levels: nivells de previsió de l'estat (3 l'agent actual, 5 la variant A).
+    """
     operating_days = build_operating_days(load_hourly_entries())
     training_days, _ = split_fold(make_folds(operating_days), fold)
-    thresholds = compute_level_thresholds(operating_days, training_days)
+    thresholds = compute_level_thresholds(operating_days, training_days, number_of_levels)
     parameters = CasinoParameters(incidents_enabled=incidents, revenue_variation=revenue_variation)
     env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
     return env, training_days
@@ -124,10 +129,11 @@ def find_frozen(scenario, fold):
 
 def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
               revenue_variation=0.2, incidents=True, wait_penalty=WAIT_PENALTY,
-              note="", tag="", seed=0):
+              note="", tag="", seed=0, number_of_levels=NUMBER_OF_LEVELS):
     """Entrena un agent, el compara amb les referències i ho registra tot."""
     start = time.time()
-    env, training_days = build_env(scenario, fold, revenue_variation, incidents)
+    env, training_days = build_env(scenario, fold, revenue_variation, incidents,
+                                   number_of_levels)
     agent = QLearningAgent(alpha_min=alpha_min, gamma=gamma, seed=seed)
 
     def reward_function(info):
@@ -154,7 +160,10 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
     name = f"q_{scenario}_p{fold + 1}{('_' + tag) if tag else ''}"
     agent.save(AGENTS_DIR / f"{name}.json")
     with open(AGENTS_DIR / f"{name}_curve.json", "w", encoding="utf-8") as file:
-        json.dump({"block": 500, "curve": curve}, file, indent=1)
+        # Guardem també la configuració: a l'avaluació cal saber quants nivells
+        # de previsió feia servir l'agent per tornar a calcular els mateixos llindars.
+        json.dump({"block": 500, "curve": curve, "number_of_levels": number_of_levels,
+                   "alpha_min": alpha_min, "episodes": episodes}, file, indent=1)
 
     # Fila al registre d'experiments.
     states, pairs, few = visit_summary(agent)
@@ -183,7 +192,7 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
         "quadrant_benefici": round(schedule_result["profit"], 1),
         "quadrant_espera_min_client": round(schedule_result["wait"], 1),
         "segons": round(seconds),
-        "nota": note,
+        "nota": f"nivells_previsio={number_of_levels}. {note}".strip(),
     }
     new_file = not LOG_FILE.exists()
     with open(LOG_FILE, "a", encoding="utf-8", newline="") as file:
