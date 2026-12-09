@@ -1,25 +1,17 @@
 import { drawCard } from './casinoCards';
 
-type PokerTable = { imagen: string; left: number; bottom: number; px: number; height: number };
+type PokerTable = { left: number; bottom: number; px: number; height: number };
 type Spot = readonly [x: number, y: number, angle: number];
 
-const COMPACT_SEATS: Spot[] = [
+const SEATS: Spot[] = [
   [0.20, 0.30, -0.75], [0.17, 0.43, -1.2], [0.24, 0.57, -0.7],
   [0.39, 0.62, -0.12], [0.61, 0.62, 0.12],
   [0.76, 0.57, 0.7], [0.83, 0.43, 1.2], [0.80, 0.30, 0.75],
 ];
-const WIDE_SEATS: Spot[] = [
-  [0.31, 0.28, 0.2], [0.50, 0.27, 0], [0.69, 0.28, -0.2],
-  [0.69, 0.51, 0.2], [0.50, 0.51, 0], [0.31, 0.51, -0.2],
-];
 const BOARD = ['A♠', '7♥', 'J♣', 'K♦', '3♠'];
 const CYCLE = 11.4;
 
-export function pokerTableSprite(image: string) {
-  return image === 'poquer' || image === 'mesa-plano-poquer';
-}
-
-export function makePokerFelt(sprite: HTMLImageElement, wide: boolean) {
+export function makePokerFelt(sprite: HTMLImageElement) {
   const surface = document.createElement('canvas');
   surface.width = sprite.width;
   surface.height = sprite.height;
@@ -27,7 +19,7 @@ export function makePokerFelt(sprite: HTMLImageElement, wide: boolean) {
   ctx.drawImage(sprite, 0, 0);
 
   // The idle sprite has a printed board. Restore its felt only while cards are animated.
-  const [left, top, right, bottom] = wide ? [0.346, 0.325, 0.635, 0.435] : [0.287, 0.297, 0.731, 0.480];
+  const [left, top, right, bottom] = [0.287, 0.297, 0.731, 0.480];
   const x = Math.floor(left * sprite.width);
   const y = Math.floor(top * sprite.height);
   const width = Math.ceil(right * sprite.width) - x;
@@ -48,18 +40,14 @@ export function makePokerFelt(sprite: HTMLImageElement, wide: boolean) {
 export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: PokerTable, elapsed: number, reducedMotion: boolean) {
   const { left, bottom, px, height } = table;
   const top = bottom - height;
-  const wide = table.imagen === 'mesa-plano-poquer';
-  const seats = wide ? WIDE_SEATS : COMPACT_SEATS;
-  const deckX = left + px * (wide ? 0.73 : 0.50);
-  const deckY = top + height * (wide ? 0.43 : 0.22);
-  const width = px * (wide ? 0.049 : 0.042);
+  const deckX = left + px * 0.50;
+  const deckY = top + height * 0.22;
+  const width = px * 0.042;
   const cardHeight = width * 1.25;
   const time = reducedMotion ? 7.8 : elapsed % CYCLE;
 
-  if (!wide) {
-    drawCard(ctx, deckX, deckY + 1.5, width, cardHeight, -0.15);
-    drawCard(ctx, deckX, deckY, width, cardHeight, -0.15);
-  }
+  drawCard(ctx, deckX, deckY + 1.5, width, cardHeight, -0.15);
+  drawCard(ctx, deckX, deckY, width, cardHeight, -0.15);
 
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, (CYCLE - time) / 0.35));
@@ -73,13 +61,13 @@ export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: PokerTable, 
     drawCard(ctx, x, y, width, cardHeight, spot[2] * travel, progress >= 1 ? face : undefined);
   }
 
-  for (const [index, [x, y, angle]] of seats.entries()) {
+  for (const [index, [x, y, angle]] of SEATS.entries()) {
     deal([x - 0.012, y, angle - 0.12], index * 0.195);
-    deal([x + 0.012, y + 0.01, angle + 0.12], (seats.length + index) * 0.195);
+    deal([x + 0.012, y + 0.01, angle + 0.12], (SEATS.length + index) * 0.195);
   }
   for (const [index, face] of BOARD.entries()) {
     const delay = [3.825, 4.035, 4.245, 5.475, 6.675][index];
-    deal([0.38 + index * 0.06, wide ? 0.385 : 0.315, 0], delay, face);
+    deal([0.38 + index * 0.06, 0.315, 0], delay, face);
   }
   ctx.restore();
 }

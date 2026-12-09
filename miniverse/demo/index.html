@@ -1,134 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Miniverse Demo</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #1a1a2e;
-      color: #eee;
-      font-family: 'Courier New', monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      gap: 16px;
-    }
-    h1 {
-      font-size: 20px;
-      color: #e94560;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-    }
-    .subtitle {
-      font-size: 12px;
-      color: #666;
-      margin-bottom: 8px;
-    }
-    #miniverse-container {
-      border: 2px solid #333;
-      border-radius: 4px;
-      overflow: hidden;
-      background: #0f0f23;
-      display: inline-block;
-      line-height: 0;
-      transition: border-color 0.15s, border-radius 0.15s;
-    }
-    #editor-wrapper #miniverse-container {
-      border-color: #00ff88;
-      border-radius: 4px 0 0 4px;
-    }
-    .controls {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    button {
-      background: #16213e;
-      border: 1px solid #e94560;
-      color: #e94560;
-      padding: 6px 14px;
-      cursor: pointer;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      border-radius: 2px;
-      transition: all 0.15s;
-    }
-    button:hover {
-      background: #e94560;
-      color: #1a1a2e;
-    }
-    select {
-      background: #16213e;
-      border: 1px solid #e94560;
-      color: #e94560;
-      padding: 6px 14px;
-      cursor: pointer;
-      font-family: 'Courier New', monospace;
-      font-size: 12px;
-      border-radius: 2px;
-    }
-    select option { background: #16213e; color: #eee; }
-    #tooltip {
-      position: fixed;
-      background: rgba(0,0,0,0.85);
-      border: 1px solid #e94560;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-size: 11px;
-      pointer-events: none;
-      display: none;
-      z-index: 100;
-      max-width: 200px;
-    }
-    #tooltip .name { color: #e94560; font-weight: bold; }
-    #tooltip .state { color: #aaa; }
-    #tooltip .task { color: #66aaff; }
-    .status-bar {
-      display: flex;
-      gap: 16px;
-      font-size: 11px;
-      color: #555;
-    }
-    .status-bar .agent {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #555;
-    }
-    .status-dot.working { background: #4ade80; }
-    .status-dot.idle { background: #fbbf24; }
-    .status-dot.sleeping { background: #818cf8; }
-    .status-dot.thinking { background: #f472b6; }
-    .status-dot.error { background: #ef4444; }
-    .status-dot.speaking { background: #22d3ee; }
-  </style>
+  <meta name="theme-color" content="#141b17" />
+  <title>Casino</title>
 </head>
-<body>
-  <h1>Miniverse</h1>
-  <p class="subtitle">a tiny pixel world for your AI agents</p>
-  <div id="miniverse-container"></div>
-  <div class="controls">
-    <select id="world-select"></select>
-    <button onclick="triggerIntercom()">Intercom</button>
-    <button onclick="cycleState('morty')">Cycle Morty</button>
-    <button onclick="cycleState('dexter')">Cycle Dexter</button>
-  </div>
-  <div class="status-bar" id="status-bar"></div>
-  <div id="tooltip">
-    <div class="name"></div>
-    <div class="state"></div>
-    <div class="task"></div>
-  </div>
+<body class="casino">
+  <header class="casino-header">
+    <div class="casino-title">
+      <span class="casino-mark" aria-hidden="true"></span>
+      <h1>Casino</h1>
+    </div>
+    <div id="casino-header-actions" class="casino-header-actions">
+      <p class="subtitle" hidden>Arrastra el plano y usa la rueda para acercarte</p>
+    </div>
+  </header>
+
+  <section id="casino-entry" class="casino-entry" aria-label="Cargar jornada">
+    <button id="casino-open-plans" class="casino-primary" type="button" aria-haspopup="dialog">Cargar jornada</button>
+    <p id="casino-entry-status" role="status"></p>
+  </section>
+
+  <dialog id="casino-plan-picker" class="casino-plan-picker" aria-labelledby="casino-plan-heading">
+    <h2 id="casino-plan-heading">Cargar jornada</h2>
+    <form method="get" action="/">
+      <label for="casino-plans">Plan de la jornada</label>
+      <select id="casino-plans" name="plan" required disabled></select>
+      <p id="casino-plan-status" role="status"></p>
+      <div class="casino-plan-actions">
+        <button id="casino-close-plans" type="button">Cancelar</button>
+        <button id="casino-load-plan" class="casino-primary" type="submit" disabled>Cargar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main class="casino-workspace" hidden>
+    <section class="casino-board" aria-labelledby="casino-board-title">
+      <div class="casino-board-bar">
+        <h2 id="casino-board-title">Plano del casino</h2>
+        <div class="casino-camera" role="group" aria-label="Cámara">
+          <div class="casino-camera-navigation"></div>
+          <div class="casino-camera-rooms"></div>
+        </div>
+      </div>
+      <div class="casino-stage">
+        <div id="miniverse-container"></div>
+      </div>
+      <ul class="casino-legend" aria-label="Estado de las instalaciones">
+        <li class="casino-key-table" data-casino-icon="mesas">Mesa en uso</li>
+        <li class="casino-key-machine" data-casino-icon="maquinas">Máquina en uso</li>
+        <li class="casino-key-staff" data-casino-icon="control_personal">Personal en puesto</li>
+        <li class="casino-key-open">Abierta</li>
+        <li class="casino-key-closed">Cerrada</li>
+      </ul>
+    </section>
+
+    <aside class="casino-console" aria-label="Control de la jornada">
+      <section class="casino-playback" aria-label="Reproducción de la jornada" hidden>
+        <div class="casino-clock">
+          <div class="casino-dial">
+            <span id="casino-clock-label">Hora del casino</span>
+            <strong id="casino-clock"></strong>
+            <span id="casino-play-state"></span>
+          </div>
+        </div>
+        <div class="casino-playback-controls">
+          <div class="casino-transport">
+            <button id="casino-play-pause" type="button" class="casino-primary">
+              <span class="casino-play-icon" aria-hidden="true"></span>
+              <span id="casino-play-label">Pausar</span>
+            </button>
+            <button id="casino-restart" type="button">
+              <span class="casino-reset-icon" data-casino-icon="reiniciar" aria-hidden="true"></span>
+              <span>Reiniciar</span>
+            </button>
+          </div>
+          <label class="casino-speed" for="casino-speed">
+            Velocidad
+            <span class="casino-speed-input">
+              <select id="casino-speed">
+                <option value="0.25">0,25×</option>
+                <option value="0.5">0,5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+                <option value="8">8×</option>
+                <option value="16">16×</option>
+              </select>
+            </span>
+          </label>
+        </div>
+      </section>
+      <div class="casino-actions"></div>
+      <div id="status-bar" class="status-bar" role="status"></div>
+    </aside>
+  </main>
+
+  <footer class="casino-hud" hidden>
+    <section class="casino-progress" aria-labelledby="casino-progress-title" hidden>
+      <div class="casino-timeline-title">
+        <h2 id="casino-progress-title">Cronología</h2>
+        <span id="casino-frame-count"></span>
+      </div>
+      <div class="casino-track">
+        <input id="casino-seek" type="range" min="0" step="1" aria-label="Posición en la jornada" />
+        <div class="casino-progress-times" aria-hidden="true"></div>
+      </div>
+    </section>
+  </footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

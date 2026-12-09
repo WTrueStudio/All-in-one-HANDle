@@ -1,39 +1,29 @@
-import { Miniverse, SpriteSheet } from '@miniverse/core';
-import type { SceneConfig, SpriteSheetConfig } from '@miniverse/core';
+import { Miniverse, SpriteSheet } from './engine';
 import { planArrivals, prepareArrivals } from './arrivalPreview';
 import { SEATED_HIP_Y, seatView } from './seatedPreview';
 import type { SeatView } from './seatedPreview';
-import { createCasinoHud, drawActiveMachine, drawActiveRoulette, drawInstallationState } from './casinoPresentation';
+import { drawActiveMachine, drawActiveRoulette, drawInstallationState } from './casinoPresentation';
 import { addCasinoFloor, loadCasinoProp, makeCasinoCounter } from './casinoDecor';
 import { addEmployeeSchedules } from './casinoStaff';
+import { MINUTES_PER_SECOND, startDayPlayback } from './casinoPlayback';
+import { prepareDayVisitors } from './casinoVisitors';
+import type { Playback } from './casinoPlayback';
 import {
-  casinoSeatedCharacter, casinoStaffCharacters, casinoStaffRole, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS,
+  casinoSeatedCharacter, casinoStaffCharacters, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS,
 } from './casinoCharacters';
-import type { StaffRole } from './casinoCharacters';
-import { drawPokerDeal, makePokerFelt, pokerTableSprite } from './casinoPoker';
-import { blackjackTableSprite, drawBlackjackDeal } from './casinoBlackjack';
+import { drawPokerDeal, makePokerFelt } from './casinoPoker';
+import { drawBlackjackDeal } from './casinoBlackjack';
 
 type Point = { x: number; y: number };
 type CameraFocus = Point & { width?: number; height?: number };
 type Destination = Point & {
   nombre: string;
-  tipo?: string;
   instalacion: boolean;
   placa?: Point;
   juego?: string;
   celdas?: Point[];
 };
-type Route = { empleado: string; destino: string; ruta: Point[]; distancia: number | null };
-type Frame = { id: string; abiertas: string[]; rutas: Route[]; distancia_total: number };
-type Playback = {
-  version: number;
-  mapa: string;
-  revisionMapa: number;
-  empleados: { id: string; nombre: string; inicio: Point }[];
-  franjas: Frame[];
-};
-
-const LEGACY_CHARACTERS = ['morty', 'dexter', 'nova', 'rio'];
+const TILE_SIZE = 32;
 const VIEW_WIDTH = 768;
 const VIEW_HEIGHT = 448;
 const ENTRANCE_ZOOM = 4 / 3;
@@ -50,16 +40,15 @@ type Prop = Point & {
   offsetY?: number;
   instalacion?: string;
 };
-type CasinoWorld = {
-  mapa: string;
+export type CasinoWorld = {
+  mapa: 'casino';
   revision: number;
+  floor: string[][];
   walkable: boolean[][];
   destinos: Record<string, Destination>;
   props: Prop[];
   alfombras?: (Point & { ancho: number; fondo: number })[];
   rotulos?: (Point & { texto: string })[];
-  paseo?: Point[];
-  acceso?: Point[];
   luces: (Point & { radio: number })[];
 };
 
@@ -93,11 +82,14 @@ function drawPlaque(ctx: CanvasRenderingContext2D, x: number, y: number, text: s
 async function loadPlayback(basePath: string, routeFile: string, world: CasinoWorld): Promise<Playback> {
   const response = await fetch(`${basePath}/${routeFile}`, { cache: 'no-store' });
   if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+    if (routeFile === 'rutas-equipo.json') {
+      throw new Error('Carga el plan con iniciar-miniverse.cmd "ruta-del-plan.json".');
+    }
     throw new Error(`Genera ${routeFile} con Python siguiendo miniverse/docs/casino.md.`);
   }
   const playback: Playback = await response.json();
   if (playback.version !== 1 || playback.mapa !== world.mapa
-      || playback.revisionMapa !== world.revision || !playback.franjas.length) {
+      || playback.revisionMapa !== world.revision || !playback.franjas?.length) {
     throw new Error(`Vuelve a generar ${routeFile} para usar el plano actual del casino.`);
   }
   return playback;
@@ -106,148 +98,123 @@ async function loadPlayback(basePath: string, routeFile: string, world: CasinoWo
 export async function startCasino(
   container: HTMLElement,
   statusBar: HTMLElement,
-  worldSelect: HTMLSelectElement,
-  scene: SceneConfig,
   world: CasinoWorld,
   basePath: string,
-  assetPath: string,
+  selectedPlan?: Playback,
 ) {
-  document.body.classList.add('casino');
-  const compact = world.mapa === 'casino';
-  const { actions, camera, hud } = createCasinoHud(worldSelect, statusBar, compact);
+  const actions = document.querySelector<HTMLElement>('.casino-actions')!;
+  const camera = document.querySelector<HTMLElement>('.casino-camera-navigation')!;
+  const rooms = document.querySelector<HTMLElement>('.casino-camera-rooms')!;
+  const hud = document.querySelector<HTMLElement>('.casino-hud')!;
+  const url = new URL(window.location.href);
+  const test = selectedPlan ? 'jornada' : url.searchParams.get('prueba') ?? (url.searchParams.has('personaje') ? 'asiento' : 'jornada');
+  const showArrivals = test === 'llegadas';
+  const showSeatTest = test === 'asiento';
+  const previewCharacter = VISITOR_CHARACTERS
+    .find(sprite => sprite === url.searchParams.get('personaje'));
   const next = document.createElement('button');
   next.className = 'casino-primary';
-  next.textContent = 'Siguiente franja';
+  next.textContent = showArrivals ? 'Iniciar llegadas' : 'Iniciar reproducción';
   next.disabled = true;
-  actions.append(next);
+  if (showArrivals || showSeatTest) actions.append(next);
 
-  const url = new URL(window.location.href);
-  const test = url.searchParams.get('prueba');
-  const showArrivals = compact && test === 'llegadas';
-  const previewCharacter = [...LEGACY_CHARACTERS, ...VISITOR_CHARACTERS]
-    .find(sprite => sprite === url.searchParams.get('personaje'));
-  const shortShift = test === 'turno-corto';
-  const showSeatTest = compact && (test === null || test === 'asiento');
-  if (showArrivals) {
-    next.textContent = 'Iniciar llegadas';
-  } else if (!compact) {
-    const changeTest = document.createElement('button');
-    changeTest.textContent = shortShift ? 'Cargar prueba de mañana' : 'Cargar prueba de tarde';
-    changeTest.addEventListener('click', () => {
-      url.searchParams.set('prueba', shortShift ? 'manana' : 'turno-corto');
-      window.location.assign(url.href);
-    });
-    actions.append(changeTest);
-  }
-  const playback = showArrivals ? undefined : await loadPlayback(
-    basePath, shortShift ? 'rutas-turno-corto.json' : 'rutas.json', world,
-  );
-  let followEmployee: ((id: string) => void) | undefined;
-  const updateEmployeeSchedules = playback && addEmployeeSchedules(
-    container, hud, playback, world.destinos, id => followEmployee?.(id),
-  );
-
-  scene.walkable = world.walkable;
+  const routeFile = test === 'plan-equipo' ? 'rutas-equipo.json'
+    : test === 'turno-corto' ? 'rutas-turno-corto.json' : 'rutas.json';
+  const playback = selectedPlan ?? (showArrivals ? undefined : await loadPlayback(basePath, routeFile, world));
   const employees = playback?.empleados ?? [];
   const staffCharacters = casinoStaffCharacters(employees.map(employee => employee.id));
-  const uniforms = new Map<string, { config: SpriteSheetConfig; sheet?: SpriteSheet }>();
-  const renderScale = compact ? CASINO_CHARACTER_SCALE : 1;
-  function getUniformKey(employee: string, role: StaffRole) {
-    const character = staffCharacters.get(employee)!;
-    const key = `${character}:${role}`;
-    if (!uniforms.has(key)) uniforms.set(key, { config: casinoWalkingCharacter(character, renderScale, role) });
-    return key;
-  }
-  const citizens = employees.map((employee, index) => {
-    const position = `empleado_${index}`;
-    scene.locations[position] = { ...employee.inicio, label: employee.nombre };
-    const rest = world.destinos.descanso;
-    const startsOnBreak = rest && employee.inicio.x === rest.x && employee.inicio.y === rest.y;
-    return {
-      agentId: employee.id,
-      name: employee.nombre,
-      position,
-      moveSpeed: 4,
-      sprite: getUniformKey(employee.id, startsOnBreak ? 'descanso' : 'personal'),
-      externalMovement: true,
-    };
-  });
+  const citizens = employees.map(employee => ({
+    id: employee.id,
+    name: employee.nombre,
+    position: employee.inicio,
+    sprite: casinoWalkingCharacter(staffCharacters.get(employee.id)!, CASINO_CHARACTER_SCALE),
+  }));
+  let followEmployee: ((id: string) => void) | undefined;
+  const portraits = new Map(citizens.map(({ id, sprite }) => [id, sprite.sheets.actions]));
+  const updateEmployeeSchedules = playback && addEmployeeSchedules(
+    container.parentElement!, hud, playback, world.destinos, portraits, id => followEmployee?.(id),
+  );
+
   const viewport = { width: VIEW_WIDTH, height: VIEW_HEIGHT };
   const mv = new Miniverse({
     container,
-    world: world.mapa,
-    scene: 'main',
-    sceneConfig: { ...scene, tiles: {} },
-    signal: { type: 'mock', mockData: () => [] },
-    autoSpawn: false,
+    basePath,
     citizens,
-    spriteSheets: Object.fromEntries([...uniforms].map(([key, { config }]) => [key, config])),
     width: VIEW_WIDTH,
     height: VIEW_HEIGHT,
-    scale: 1,
+    tileSize: TILE_SIZE,
     pixelRatio: 2,
   });
-  addCasinoFloor(mv, scene, world);
-  const isInstallationSeat = (prop: Prop) => compact
-    && Boolean(prop.instalacion) && prop.imagen.startsWith('taburete-');
+  addCasinoFloor(mv, world, TILE_SIZE);
+  const isInstallationSeat = (prop: Prop) => Boolean(prop.instalacion) && prop.imagen.startsWith('taburete-');
   const counters = new Set(['mostrador-bar', 'retorno-bar']);
   const imageNames = new Set(world.props.map(prop => prop.imagen).filter(name => !counters.has(name)));
   const installationImages = new Set(world.props.filter(prop => prop.instalacion).map(prop => prop.imagen));
   const seatImages = new Set(world.props.filter(isInstallationSeat).map(prop => prop.imagen));
-  const closedFilter = world.mapa === 'casino' ? 'grayscale(1) brightness(0.53)' : 'brightness(0.73)';
+  const closedFilter = 'grayscale(1) brightness(0.53)';
   const images = new Map(await Promise.all(
     [...imageNames].map(async name => {
-      const sprite = await loadCasinoProp(name, assetPath);
+      const sprite = await loadCasinoProp(name, basePath);
       // Cache the palettes so the furniture layer draws without per-frame filters.
       const closed = installationImages.has(name) ? filterSprite(sprite, closedFilter) : undefined;
       const seat = seatImages.has(name) ? filterSprite(sprite, 'brightness(1.6) saturate(1.12)') : undefined;
       const closedSeat = seat ? filterSprite(seat, closedFilter) : undefined;
-      const cardGame = pokerTableSprite(name) ? 'poker' : blackjackTableSprite(name) ? 'blackjack' : undefined;
-      const pokerFelt = cardGame === 'poker' ? makePokerFelt(sprite, name === 'mesa-plano-poquer') : undefined;
+      const cardGame = name === 'poquer' ? 'poker' : name === 'blackjack' ? 'blackjack' : undefined;
+      const pokerFelt = cardGame === 'poker' ? makePokerFelt(sprite) : undefined;
       return [name, { sprite, closed, seat, closedSeat, cardGame, pokerFelt }] as const;
     }),
   ));
-  const furniture = world.props.map(prop => {
+  const furniture = world.props.map((prop, index) => {
     const imagesForProp = images.get(prop.imagen);
     const installationSeat = isInstallationSeat(prop);
     const image = installationSeat ? imagesForProp?.seat : imagesForProp?.sprite;
     const closed = installationSeat ? imagesForProp?.closedSeat : imagesForProp?.closed;
-    const px = prop.imagen === 'bar' ? prop.ancho * scene.tileWidth
-      : prop.imagen === 'palmera-dorada' ? Math.round(prop.px * 1.25) : prop.px;
-    const height = prop.altoPx ?? Math.round(image ? image.height * px / image.width : prop.fondo * scene.tileHeight);
+    const px = prop.imagen === 'bar' ? prop.ancho * TILE_SIZE : prop.px;
+    const height = prop.altoPx ?? Math.round(image ? image.height * px / image.width : prop.fondo * TILE_SIZE);
     const sprite = image ?? makeCasinoCounter(px, height, prop.imagen === 'retorno-bar');
     return {
       ...prop,
+      index,
       px,
       sprite,
       closed,
       cardGame: imagesForProp?.cardGame,
       pokerFelt: imagesForProp?.pokerFelt,
-      left: (prop.x + prop.ancho / 2) * scene.tileWidth - px / 2 + (prop.offsetX ?? 0),
-      bottom: (prop.y + prop.fondo) * scene.tileHeight + (prop.offsetY ?? 0),
+      left: (prop.x + prop.ancho / 2) * TILE_SIZE - px / 2 + (prop.offsetX ?? 0),
+      bottom: (prop.y + prop.fondo) * TILE_SIZE + (prop.offsetY ?? 0),
       height,
     };
   }).sort((a, b) => a.bottom - b.bottom);
   const arrivalPlan = showArrivals ? planArrivals(furniture.filter(prop => isInstallationSeat(prop) && seatView(prop.imagen)),
-    world.walkable, world.destinos.entrada, scene.tileWidth, scene.tileHeight) : undefined;
+    world.walkable, world.destinos.entrada, TILE_SIZE, TILE_SIZE) : undefined;
+  const dayVisitors = playback?.clientes?.length ? await prepareDayVisitors(
+    { clientes: playback.clientes, asientosClientes: playback.asientosClientes ?? {} },
+    furniture.filter(prop => isInstallationSeat(prop) && seatView(prop.imagen)),
+    basePath, CASINO_CHARACTER_SCALE, TILE_SIZE,
+  ) : undefined;
   const firstFrame = playback?.franjas[0];
-  const machineRoute = firstFrame?.rutas.find(route => route.destino.startsWith('grup_'));
+  const machineRoute = firstFrame?.rutas.find(route => route.destino?.startsWith('grup_'));
   const testGroup = machineRoute?.destino ?? firstFrame?.abiertas.find(id => id.startsWith('grup_')) ?? 'grup_1';
-  const testSeats = showSeatTest ? furniture.filter(prop =>
-    prop.instalacion === testGroup && prop.imagen === 'taburete-alto-respaldo') : [];
-  const testSeat = testSeats[testSeats.length - 1];
   const destinationEntries = Object.entries(world.destinos);
-  const rearTestSeats = showSeatTest ? furniture.filter(prop =>
-    prop.instalacion === testGroup && prop.imagen === 'taburete-alto-frente') : [];
-  const rearTestSeat = rearTestSeats[rearTestSeats.length - 1];
+  const cabinets = showSeatTest ? furniture.filter(prop => prop.instalacion === testGroup) : [];
+  const perRow = previewCharacter ? 1 : Math.ceil(VISITOR_CHARACTERS.length / 2);
+  const frontSeats = cabinets.filter(prop => prop.imagen === 'taburete-alto-respaldo').slice(-perRow);
+  const rearSeats = cabinets.filter(prop => prop.imagen === 'taburete-alto-frente').slice(-perRow);
+  const machineSeats = [...frontSeats, ...rearSeats];
   const testTables = new Set(['poquer', 'blackjack', 'ruleta'].map(game =>
     destinationEntries.find(([id, loc]) => loc.juego === game && firstFrame?.abiertas.includes(id))?.[0]
       ?? destinationEntries.find(([, loc]) => loc.juego === game)?.[0]));
   const tableSeats = showSeatTest ? furniture.filter(prop =>
     prop.instalacion && testTables.has(prop.instalacion) && prop.imagen.startsWith('taburete-')) : [];
-  const testFocus = testSeat ? {
-    x: testSeat.left + testSeat.px / 2,
-    y: rearTestSeat ? (rearTestSeat.bottom + testSeat.bottom) / 2 - 36 : testSeat.bottom - testSeat.height,
+  const machineLeft = Math.min(...machineSeats.map(seat => seat.left));
+  const machineRight = Math.max(...machineSeats.map(seat => seat.left + seat.px));
+  const machineTop = Math.min(...machineSeats.map(seat => seat.bottom - seat.height));
+  const machineBottom = Math.max(...machineSeats.map(seat => seat.bottom));
+  const testFocus = machineSeats.length ? {
+    x: (machineLeft + machineRight) / 2,
+    y: (machineTop + machineBottom) / 2 - 36,
+    width: machineRight - machineLeft + 220,
+    height: machineBottom - machineTop + 180,
   } : undefined;
   const tableLeft = Math.min(...tableSeats.map(seat => seat.left));
   const tableRight = Math.max(...tableSeats.map(seat => seat.left + seat.px));
@@ -281,12 +248,12 @@ export async function startCasino(
   const viewSeatTest = document.createElement('button');
   const installationPlaques = destinationEntries.filter(([, loc]) => loc.instalacion).map(([id, loc]) => ({
     id,
-    machine: id.startsWith('grup_') || id.startsWith('maquinas_'),
-    x: (loc.placa?.x ?? loc.x + 0.5) * scene.tileWidth,
-    y: (loc.placa?.y ?? loc.y) * scene.tileHeight,
+    machine: id.startsWith('grup_'),
+    x: (loc.placa?.x ?? loc.x + 0.5) * TILE_SIZE,
+    y: (loc.placa?.y ?? loc.y) * TILE_SIZE,
   }));
   let opened = new Set(arrivalPlan?.guests.flatMap(({ seat }) => seat.instalacion ? [seat.instalacion] : []));
-  let staffRoutes: Route[] = [];
+  let day: ReturnType<typeof startDayPlayback> | undefined;
   let seatedTime = 0;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -297,7 +264,7 @@ export async function startCasino(
     cardDeals.clear();
   }
 
-  function sit(seat: typeof furniture[number], sheet: SpriteSheet, index: number) {
+  function sit(seat: typeof furniture[number], sheet: SpriteSheet, index: number, since = seatedTime) {
     const view = seatView(seat.imagen);
     if (!view) return;
     const [cushionX, cushionY] = view.cushion ?? [0.5, 0.33];
@@ -310,12 +277,13 @@ export async function startCasino(
     });
     if (seat.instalacion) {
       occupiedInstallations.set(seat.instalacion, (occupiedInstallations.get(seat.instalacion) ?? 0) + 1);
-      if (cardTables.has(seat.instalacion) && !cardDeals.has(seat.instalacion)) {
-        cardDeals.set(seat.instalacion, seatedTime);
+      if (cardTables.has(seat.instalacion)) {
+        const firstDeal = cardDeals.get(seat.instalacion) ?? since;
+        cardDeals.set(seat.instalacion, Math.min(firstDeal, since));
       }
     }
     const cabinet = cabinetBySeat.get(seat);
-    if (cabinet) activeMachines.set(cabinet, seatedTime);
+    if (cabinet) activeMachines.set(cabinet, since);
   }
 
   const arrivals = arrivalPlan ? await prepareArrivals(arrivalPlan, {
@@ -337,12 +305,18 @@ export async function startCasino(
     render(ctx, delta) {
       seatedTime += delta;
       arrivals?.advance();
-      const staffed = new Set(staffRoutes.filter(route => !mv.getCitizen(route.empleado)?.isMoving())
-        .map(route => route.destino));
-      for (const id of staffed) {
-        if (cardTables.has(id) && !cardDeals.has(id)) cardDeals.set(id, seatedTime);
+      const openedAtTime = day?.opened ?? opened;
+      const staffed = day?.staffed;
+      let walkers = arrivals?.walkers ?? [];
+      if (day && dayVisitors) {
+        seatedTime = day.minute / MINUTES_PER_SECOND;
+        const scene = dayVisitors.at(day.minute, MINUTES_PER_SECOND);
+        clearSeats();
+        for (const { route, seated, index, client } of scene.seatedVisitors) {
+          sit(route.seat, seated, index, client.sentado / MINUTES_PER_SECOND);
+        }
+        walkers = scene.walkers;
       }
-      const walkers = arrivals?.walkers ?? [];
       let walkerIndex = 0;
       function drawWalkersBefore(bottom: number) {
         while (walkerIndex < walkers.length && walkers[walkerIndex].y <= bottom) {
@@ -356,20 +330,24 @@ export async function startCasino(
       for (const prop of furniture) {
         drawWalkersBefore(prop.bottom);
         const visitor = seatedVisitors.get(prop);
-        if (visitor?.view.layer === 'front' && !arrivals) continue;
+        if (visitor?.view.layer === 'front' && !arrivals && !(day && dayVisitors)) continue;
         const { sprite, closed, cardGame, pokerFelt, left, bottom, height, px, instalacion } = prop;
         if (!visitor && (left > right || left + px < x || bottom < y || bottom - height > lower)) continue;
-        const isOpen = instalacion && opened.has(instalacion);
-        const dealStarted = cardGame && isOpen ? cardDeals.get(instalacion) : undefined;
+        const isOpen = instalacion && openedAtTime.has(instalacion);
+        let dealElapsed: number | undefined;
+        if (cardGame && isOpen) {
+          const started = cardDeals.get(instalacion);
+          dealElapsed = started === undefined ? staffed?.get(instalacion) : seatedTime - started;
+        }
         const image = closed && instalacion && !isOpen ? closed
-          : dealStarted === undefined ? sprite : (pokerFelt ?? sprite);
+          : dealElapsed === undefined ? sprite : (pokerFelt ?? sprite);
         if (visitor?.view.layer === 'front') drawSeatedVisitor(ctx, visitor);
         ctx.drawImage(image, left, bottom - height, px, height);
         const machineStarted = activeMachines.get(prop);
         if (machineStarted !== undefined) drawActiveMachine(ctx, prop, seatedTime - machineStarted, motion.matches);
-        if (dealStarted !== undefined) {
+        if (dealElapsed !== undefined) {
           const drawDeal = cardGame === 'blackjack' ? drawBlackjackDeal : drawPokerDeal;
-          drawDeal(ctx, prop, seatedTime - dealStarted, motion.matches);
+          drawDeal(ctx, prop, dealElapsed, motion.matches);
         } else if (prop.imagen === 'ruleta' && instalacion && occupiedInstallations.has(instalacion)) {
           drawActiveRoulette(ctx, prop, seatedTime, motion.matches);
         }
@@ -378,21 +356,23 @@ export async function startCasino(
       }
       drawWalkersBefore(Infinity);
       for (const sign of world.rotulos ?? []) {
-        drawPlaque(ctx, sign.x * scene.tileWidth, sign.y * scene.tileHeight, sign.texto);
+        drawPlaque(ctx, sign.x * TILE_SIZE, sign.y * TILE_SIZE, sign.texto);
       }
-      for (const { id, x: plaqueX, y: plaqueY, machine } of installationPlaques) {
+      for (const { id, x: plaqueX, y: labelY, machine } of installationPlaques) {
+        const plaqueY = showSeatTest && !previewCharacter && id === testGroup && seatedVisitors.size
+          ? labelY - 38 : labelY;
         if (plaqueX < x - 100 || plaqueX > right + 100 || plaqueY < y - 16 || plaqueY > lower + 16) continue;
-        drawInstallationState(ctx, plaqueX, plaqueY, id, opened.has(id), staffed.has(id),
+        drawInstallationState(ctx, plaqueX, plaqueY, id, openedAtTime.has(id), staffed?.has(id) ?? false,
           occupiedInstallations.get(id) ?? 0, machine);
       }
     },
   });
-  if (showSeatTest || arrivals) {
+  if (showSeatTest || arrivals || dayVisitors) {
     mv.addLayer({
       order: 13,
       render(ctx) {
         for (const [seat, visitor] of seatedVisitors) {
-          if (visitor.view.layer === 'rear' || (arrivals && visitor.view.layer === 'front')) continue;
+          if (visitor.view.layer === 'rear' || ((arrivals || (day && dayVisitors)) && visitor.view.layer === 'front')) continue;
           drawSeatedVisitor(ctx, visitor);
           if (visitor.view.layer === 'front') {
             ctx.drawImage(seat.sprite, seat.left, seat.bottom - seat.height, seat.px, seat.height);
@@ -401,112 +381,54 @@ export async function startCasino(
       },
     });
   }
-  const { showOverview, focus, follow } = setupCamera(mv, world.walkable[0].length * scene.tileWidth,
-    world.walkable.length * scene.tileHeight, world.destinos.entrada, scene.tileHeight, camera,
-    viewport, container, arrivalPlan?.focus ?? tableFocus ?? testFocus);
+  const { showOverview, focus, follow } = setupCamera(mv, world.walkable[0].length * TILE_SIZE,
+    world.walkable.length * TILE_SIZE, world.destinos.entrada, TILE_SIZE, camera,
+    viewport, container, arrivalPlan?.focus ?? tableFocus ?? dayVisitors?.focus ?? testFocus);
   followEmployee = id => {
     const employee = mv.getCitizen(id);
-    if (employee) follow(() => ({ x: employee.x + employee.spriteSheet.renderWidth / 2, y: employee.y + employee.spriteSheet.renderHeight / 2 }));
+    if (employee) follow(() => employee.visible ? {
+      x: employee.x + employee.spriteSheet.renderWidth / 2,
+      y: employee.y + employee.spriteSheet.renderHeight / 2,
+    } : undefined);
   };
   const initialView = url.searchParams.get('vista');
   for (const [id, label] of [
     ['descanso', 'Sala de descanso'], ['camaras', 'Sala de cámaras'], ['control_personal', 'Control de torns'],
   ]) {
-    const cells = compact ? world.destinos[id]?.celdas : undefined;
+    const cells = world.destinos[id]?.celdas;
     if (!cells?.length) continue;
     const left = Math.min(...cells.map(cell => cell.x));
     const right = Math.max(...cells.map(cell => cell.x)) + 1;
     const top = Math.min(...cells.map(cell => cell.y));
     const bottom = Math.max(...cells.map(cell => cell.y)) + 1;
     const room = {
-      x: (left + right) * scene.tileWidth / 2,
-      y: (top + bottom) * scene.tileHeight / 2,
-      width: (right - left + 2.5) * scene.tileWidth,
-      height: (bottom - top + 2.5) * scene.tileHeight,
+      x: (left + right) * TILE_SIZE / 2,
+      y: (top + bottom) * TILE_SIZE / 2,
+      width: (right - left + 2.5) * TILE_SIZE,
+      height: (bottom - top + 2.5) * TILE_SIZE,
     };
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.casinoIcon = id;
     button.textContent = label;
     button.addEventListener('click', () => focus(room, true));
-    camera.append(button);
+    rooms.append(button);
     if (initialView === id) focus(room, true);
   }
   await mv.start();
   if (!playback) {
-    next.disabled = false;
+    arrivals?.start();
     return;
   }
 
-  const frames = playback.franjas;
-  for (const { agentId, sprite } of citizens) uniforms.get(sprite)!.sheet = mv.getCitizen(agentId)!.spriteSheet;
-  for (const frame of frames) {
-    for (const { empleado, destino } of frame.rutas) {
-      getUniformKey(empleado, casinoStaffRole(destino, world.destinos[destino]?.tipo));
-    }
-  }
-  await Promise.all([...uniforms.values()].map(async outfit => {
-    if (outfit.sheet) return;
-    const sheet = new SpriteSheet(outfit.config);
-    await sheet.load(basePath);
-    if (sheet.getImage('walk')) outfit.sheet = sheet;
-  }));
-  let frameIndex = -1;
-  let ready = false;
-  function showNextFrame() {
-    const frame = frames[frameIndex + 1];
-    if (!ready || !frame || mv.getCitizens().some(citizen => citizen.isMoving())) return;
-    if (seatedVisitors.size) {
-      clearSeats();
-      for (const employee of mv.getCitizens()) employee.visible = true;
-      viewSeatTest.remove();
-      next.textContent = 'Siguiente franja';
-      showOverview();
-    }
-    frameIndex++;
-    updateEmployeeSchedules?.(frameIndex);
-    opened = new Set(frame.abiertas);
-    cardDeals.clear();
-    staffRoutes = frame.rutas.filter(route => route.distancia !== null && opened.has(route.destino));
-    const status = [
-      `Franja ${frame.id}`,
-      `${frame.distancia_total} pasos en total`,
-    ];
-    if (compact) {
-      const tables = frame.abiertas.filter(id => id.startsWith('taula_')).length;
-      status.push(`${tables} mesas abiertas · ${opened.size - tables} grupos abiertos`);
-    } else {
-      status.push(`${opened.size} de ${installationPlaques.length} instalaciones abiertas`);
-    }
-    for (const route of frame.rutas) {
-      const citizen = mv.getCitizen(route.empleado)!;
-      const destination = world.destinos[route.destino];
-      const task = route.distancia === null ? `Sin ruta a ${destination.nombre}` : destination.nombre;
-      const role = casinoStaffRole(route.destino, destination.tipo);
-      const uniform = uniforms.get(getUniformKey(route.empleado, role))?.sheet;
-      if (uniform) citizen.setSpriteSheet(uniform);
-      citizen.updateState('idle', task, 1);
-      citizen.walkTo(route.ruta);
-    }
-    statusBar.replaceChildren(...status.map(label => {
-      const span = document.createElement('span');
-      span.textContent = label;
-      return span;
-    }));
-    next.disabled = true;
+  function playDay() {
+    day = startDayPlayback(playback!, mv, hud, statusBar, index => updateEmployeeSchedules?.(index));
   }
 
-  mv.addLayer({
-    order: 30,
-    render() {
-      next.disabled = !ready || frameIndex >= frames.length - 1
-        || mv.getCitizens().some(citizen => citizen.isMoving());
-    },
-  });
-  next.addEventListener('click', showNextFrame);
-  const machineSeats = [testSeat, rearTestSeat].filter(seat => seat !== undefined);
   const previewSeats = [...tableSeats, ...machineSeats];
   if (previewSeats.length && firstFrame) {
-    const cast = previewCharacter ? previewSeats.map(() => previewCharacter) : selectCasinoVisitors(previewSeats.length);
+    const cast = previewCharacter ? previewSeats.map(() => previewCharacter)
+      : [...selectCasinoVisitors(tableSeats.length), ...selectCasinoVisitors(machineSeats.length)];
     const sheets = new Map(await Promise.all([...new Set(cast)].map(async character => {
       const sheet = new SpriteSheet(casinoSeatedCharacter(character, CASINO_CHARACTER_SCALE));
       await sheet.load(basePath);
@@ -530,24 +452,28 @@ export async function startCasino(
     }
     const previewName = previewCharacter ? ` · ${previewCharacter[0].toUpperCase() + previewCharacter.slice(1)}` : '';
     statusBar.textContent = `Prueba de asiento${previewName} · ${tableSeats.length} en mesas · ${machineSeats.length} en máquinas`;
-    next.textContent = 'Iniciar simulación';
-    ready = true;
     next.disabled = false;
+    next.addEventListener('click', () => {
+      clearSeats();
+      next.remove();
+      viewSeatTest.remove();
+      showOverview();
+      playDay();
+    }, { once: true });
   } else {
-    ready = true;
-    showNextFrame();
+    playDay();
   }
 }
 
 function setupCamera(
   mv: Miniverse, worldWidth: number, worldHeight: number, entrance: Point,
   tileSize: number, controls: HTMLElement,
-  viewport: { width: number; height: number }, container?: HTMLElement, initialFocus?: CameraFocus,
+  viewport: { width: number; height: number }, container: HTMLElement, initialFocus?: CameraFocus,
 ) {
   const canvas = mv.getCanvas();
   const camera = mv.getCamera();
   let roomFocus: CameraFocus | undefined;
-  let followTarget: (() => Point) | undefined;
+  let followTarget: (() => Point | undefined) | undefined;
   let minZoom = Math.min(viewport.width / worldWidth, viewport.height / worldHeight, MAX_ZOOM);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Plano del casino. Usa las flechas para moverte y más o menos para acercarte o alejarte.');
@@ -565,6 +491,7 @@ function setupCamera(
   }
 
   const overview = document.createElement('button');
+  overview.dataset.casinoIcon = 'plano';
   const zoomOut = document.createElement('button');
   const zoomIn = document.createElement('button');
   zoomOut.className = zoomIn.className = 'casino-zoom';
@@ -593,7 +520,7 @@ function setupCamera(
     followTarget = undefined;
     roomFocus = undefined;
     camera.zoom = Math.max(ENTRANCE_ZOOM, minZoom);
-    pan((entrance.x + 0.5) * tileSize - viewport.width / ((container ? 2 : 4) * camera.zoom),
+    pan((entrance.x + 0.5) * tileSize - viewport.width / (2 * camera.zoom),
       entrance.y * tileSize - viewport.height / (2 * camera.zoom));
     updateControls();
   }
@@ -614,19 +541,23 @@ function setupCamera(
     pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
     updateControls();
   }
-  function follow(position: () => Point) {
+  function follow(position: () => Point | undefined) {
+    const point = position();
+    if (!point) return;
     followTarget = position;
     roomFocus = undefined;
     camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, 2.15));
     updateControls();
-    const point = position();
     pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
   }
   mv.addLayer({
     order: 99,
     render() {
-      if (!followTarget) return;
-      const point = followTarget();
+      const point = followTarget?.();
+      if (!point) {
+        followTarget = undefined;
+        return;
+      }
       camera.setPosition(
         bounded(point.x - viewport.width / (2 * camera.zoom), worldWidth, viewport.width),
         bounded(point.y - viewport.height / (2 * camera.zoom), worldHeight, viewport.height),
@@ -647,44 +578,43 @@ function setupCamera(
       (event.clientY - bounds.top) * viewport.height / bounds.height);
   }, { passive: false });
   const view = new URLSearchParams(location.search).get('vista');
-  if (view === 'plano' || (container && view === null)) showOverview();
+  if (view === 'plano' || view === null) showOverview();
   else focusEntrance();
 
-  if (container) {
-    const resize = () => {
-      const width = container.clientWidth;
-      const height = container.clientHeight;
-      if (!width || !height || (width === viewport.width && height === viewport.height)) return;
-      const overviewWasActive = camera.zoom === minZoom;
-      const center = camera.screenToWorld(viewport.width / 2, viewport.height / 2);
-      viewport.width = width;
-      viewport.height = height;
-      mv.resizeViewport(width, height);
-      minZoom = Math.min(width / worldWidth, height / worldHeight, MAX_ZOOM);
-      if (overviewWasActive) showOverview();
-      else if (roomFocus) focus(roomFocus, true);
-      else {
-        camera.zoom = Math.max(camera.zoom, minZoom);
-        pan(center.x - width / (2 * camera.zoom), center.y - height / (2 * camera.zoom));
-        updateControls();
-      }
-    };
-    if (document.fullscreenEnabled) {
-      const fullscreen = document.createElement('button');
-      fullscreen.textContent = 'Pantalla completa';
-      fullscreen.addEventListener('click', () => {
-        const change = document.fullscreenElement
-          ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-        void change.catch(error => console.warn('Pantalla completa:', error));
-      });
-      document.addEventListener('fullscreenchange', () => {
-        fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
-      });
-      controls.append(fullscreen);
+  const resize = () => {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (!width || !height || (width === viewport.width && height === viewport.height)) return;
+    const overviewWasActive = camera.zoom === minZoom;
+    const center = camera.screenToWorld(viewport.width / 2, viewport.height / 2);
+    viewport.width = width;
+    viewport.height = height;
+    mv.resizeViewport(width, height);
+    minZoom = Math.min(width / worldWidth, height / worldHeight, MAX_ZOOM);
+    if (overviewWasActive) showOverview();
+    else if (roomFocus) focus(roomFocus, true);
+    else {
+      camera.zoom = Math.max(camera.zoom, minZoom);
+      pan(center.x - width / (2 * camera.zoom), center.y - height / (2 * camera.zoom));
+      updateControls();
     }
-    new ResizeObserver(resize).observe(container);
-    resize();
+  };
+  if (document.fullscreenEnabled) {
+    const fullscreen = document.createElement('button');
+    fullscreen.dataset.casinoIcon = 'pantalla';
+    fullscreen.textContent = 'Pantalla completa';
+    fullscreen.addEventListener('click', () => {
+      const change = document.fullscreenElement
+        ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      void change.catch(error => console.warn('Pantalla completa:', error));
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    });
+    controls.append(fullscreen);
   }
+  new ResizeObserver(resize).observe(container);
+  resize();
   if (view === null && initialFocus) focus(initialFocus);
 
   const arrows: Record<string, Point> = {

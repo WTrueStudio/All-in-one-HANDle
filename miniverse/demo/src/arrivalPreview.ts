@@ -1,4 +1,4 @@
-import { Pathfinder, SpriteSheet } from '@miniverse/core';
+import { Pathfinder, SpriteSheet } from './engine';
 import { casinoSeatedCharacter, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS } from './casinoCharacters';
 
 type Point = { x: number; y: number };
@@ -14,23 +14,50 @@ type Arrival<T> = {
 type Walker = Point & { sheet: SpriteSheet; animation: string; frame: number };
 
 const DURATION = 30;
-// Tile coordinates refer to the current Casino map. Approach tiles lie in the aisle.
+// Walk to the nearest aisle tile; the front machine stools share that walkable row.
 const SCHEDULE = [
   { time: 0.7, id: 'taula_1', seat: [58, 13], approach: [58, 14] },
   { time: 2.5, id: 'taula_7', seat: [74, 19], approach: [74, 20] },
   { time: 4.1, id: 'grup_5', seat: [49, 10], approach: [49, 9] },
   { time: 6.1, id: 'taula_1', seat: [59, 10], approach: [58, 9] },
   { time: 7.7, id: 'taula_6', seat: [61, 19], approach: [61, 20] },
-  { time: 9.8, id: 'grup_10', seat: [49, 25], approach: [49, 26] },
+  { time: 9.8, id: 'grup_10', seat: [49, 25], approach: [49, 25] },
   { time: 11.7, id: 'taula_6', seat: [63, 19], approach: [63, 20] },
   { time: 13.5, id: 'taula_7', seat: [72, 19], approach: [72, 20] },
-  { time: 15.4, id: 'grup_5', seat: [49, 16], approach: [49, 17] },
+  { time: 15.4, id: 'grup_5', seat: [49, 16], approach: [49, 16] },
   { time: 17.4, id: 'taula_1', seat: [65, 12], approach: [66, 12] },
   { time: 19.3, id: 'grup_10', seat: [47, 19], approach: [47, 18] },
   { time: 21.4, id: 'taula_1', seat: [60, 13], approach: [60, 14] },
   { time: 23.1, id: 'grup_5', seat: [43, 10], approach: [43, 9] },
   { time: 25.8, id: 'grup_5', seat: [47, 10], approach: [47, 9] },
 ] as const;
+
+export function walkingSteps(points: Point[]): Step[] {
+  let end = 0;
+  return points.slice(1).map((to, index) => {
+    const from = points[index];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    end += length;
+    const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    return { from, to, end, length, animation: `walk_${direction}` };
+  }).filter(step => step.length > 0);
+}
+
+export function walkerAt(steps: Step[], distance: number, seconds: number, walking: SpriteSheet): Walker {
+  const step = steps.find(step => distance < step.end) ?? steps[steps.length - 1];
+  const progress = Math.min(1, 1 - (step.end - distance) / step.length);
+  const { animation, from, to } = step;
+  const frame = Math.floor(seconds / walking.config.animations[animation].speed);
+  return {
+    x: from.x + (to.x - from.x) * progress,
+    y: from.y + (to.y - from.y) * progress,
+    sheet: walking,
+    animation,
+    frame,
+  };
+}
 
 export function planArrivals<T extends Seat>(
   seats: T[], grid: boolean[][], entrance: Point, tileWidth: number, tileHeight: number,
@@ -59,16 +86,8 @@ export function planArrivals<T extends Seat>(
       ...tiles.map(tile => ({ x: (tile.x + 0.5) * tileWidth, y: (tile.y + 0.5) * tileHeight })),
       { x: seat.left + seat.px / 2, y: seat.bottom },
     ];
-    let end = 0;
-    const steps = points.slice(1).map((to, index) => {
-      const from = points[index];
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const length = Math.hypot(dx, dy);
-      end += length;
-      const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-      return { from, to, end, length, animation: `walk_${direction}` };
-    }).filter(step => step.length > 0);
+    const steps = walkingSteps(points);
+    const end = steps[steps.length - 1].end;
     const sitsAt = spec.time + end / speed;
     if (sitsAt > DURATION) throw new Error(`El recorrido de ${spec.id} supera los ${DURATION} segundos.`);
     return { seat, entersAt: spec.time, sitsAt, table, steps };
@@ -84,6 +103,20 @@ export function planArrivals<T extends Seat>(
   };
 }
 
+export async function loadVisitorSheets(basePath: string, scale: number) {
+  return new Map(await Promise.all(
+    VISITOR_CHARACTERS.map(async character => {
+      const walking = new SpriteSheet(casinoWalkingCharacter(character, scale));
+      const seated = new SpriteSheet(casinoSeatedCharacter(character, scale));
+      await Promise.all([walking.load(basePath), seated.load(basePath)]);
+      if (!walking.getImage('walk') || !seated.getImage('seated')) {
+        throw new Error(`Faltan sprites de ${character} para reproducir las llegadas.`);
+      }
+      return [character, { walking, seated }] as const;
+    }),
+  ));
+}
+
 export async function prepareArrivals<T extends Seat>(
   plan: ReturnType<typeof planArrivals<T>>,
   { basePath, scale, startButton, statusBar, resetSeats, sit }: {
@@ -96,17 +129,7 @@ export async function prepareArrivals<T extends Seat>(
   },
 ) {
   const { guests, speed } = plan;
-  const sheets = new Map(await Promise.all(
-    VISITOR_CHARACTERS.map(async character => {
-      const walking = new SpriteSheet(casinoWalkingCharacter(character, scale));
-      const seated = new SpriteSheet(casinoSeatedCharacter(character, scale));
-      await Promise.all([walking.load(basePath), seated.load(basePath)]);
-      if (!walking.getImage('walk') || !seated.getImage('seated')) {
-        throw new Error(`Faltan sprites de ${character} para la prueba de llegadas.`);
-      }
-      return [character, { walking, seated }] as const;
-    }),
-  ));
+  const sheets = await loadVisitorSheets(basePath, scale);
   let startedAt: number | undefined;
   let seatedTables = 0;
   let seatedMachines = 0;
@@ -120,7 +143,7 @@ export async function prepareArrivals<T extends Seat>(
     if (statusBar.textContent !== status) statusBar.textContent = status;
   }
 
-  startButton.addEventListener('click', () => {
+  function start() {
     const visitors = selectCasinoVisitors(guests.length);
     cast = guests.map((guest, index) => ({ guest, ...sheets.get(visitors[index])! }));
     resetSeats();
@@ -132,7 +155,8 @@ export async function prepareArrivals<T extends Seat>(
     startButton.textContent = 'Llegadas en curso';
     startButton.disabled = true;
     showStatus(0);
-  });
+  }
+  startButton.addEventListener('click', start);
   showStatus(0);
 
   function advance() {
@@ -150,17 +174,7 @@ export async function prepareArrivals<T extends Seat>(
       }
       const travelTime = elapsed - guest.entersAt;
       const distance = travelTime * speed;
-      const step = guest.steps.find(step => distance < step.end) ?? guest.steps[guest.steps.length - 1];
-      const progress = Math.min(1, 1 - (step.end - distance) / step.length);
-      const { animation, from, to } = step;
-      const frame = Math.floor(travelTime / walking.config.animations[animation].speed);
-      walkers.push({
-        x: from.x + (to.x - from.x) * progress,
-        y: from.y + (to.y - from.y) * progress,
-        sheet: walking,
-        animation,
-        frame,
-      });
+      walkers.push(walkerAt(guest.steps, distance, travelTime, walking));
     });
     walkers.sort((a, b) => a.y - b.y);
     showStatus(elapsed);
@@ -171,5 +185,5 @@ export async function prepareArrivals<T extends Seat>(
     }
   }
 
-  return { advance, get walkers() { return walkers; } };
+  return { start, advance, get walkers() { return walkers; } };
 }

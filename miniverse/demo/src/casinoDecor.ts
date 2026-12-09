@@ -1,28 +1,21 @@
-import type { Miniverse, SceneConfig } from '@miniverse/core';
+import type { Miniverse } from './engine';
 
 type Point = { x: number; y: number };
 type Footprint = Point & { ancho: number; fondo: number };
 type Entrance = Point & { celdas?: Point[] };
 type FloorPlan = {
+  floor: string[][];
+  walkable: boolean[][];
   destinos: Record<string, Entrance>;
   props: (Footprint & { imagen: string })[];
   alfombras?: Footprint[];
   luces: (Point & { radio: number })[];
-  paseo?: Point[];
-  acceso?: Point[];
 };
 
-const decorSprites = new Map([
-  ['portal-principal', 'entrada-art-deco'],
-  ['bar', 'botellero-nogal'],
-  ['jardinera-flores', 'jardinera-calas'],
-  ['palmera-dorada', 'palmera-maceta'],
-]);
-
-export async function loadCasinoProp(name: string, assetPath: string) {
-  const replacement = decorSprites.get(name);
+export async function loadCasinoProp(name: string, basePath: string) {
+  const path = name === 'bar' ? 'decor/botellero-nogal' : `props/${name}`;
   const sprite = new Image();
-  sprite.src = replacement ? `${assetPath}/decor/${replacement}.png` : `${assetPath}/props/${name}.png`;
+  sprite.src = `${basePath}/${path}.png`;
   await sprite.decode();
   return sprite;
 }
@@ -154,23 +147,6 @@ function drawRug(ctx: CanvasRenderingContext2D, rug: Footprint, weave: CanvasPat
   ctx.stroke();
 }
 
-function carpetPath(points: Point[], size: number, closed: boolean) {
-  const path = new Path2D();
-  const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) * size / 2, y: (a.y + b.y) * size / 2 });
-  const first = points[0];
-  const last = points[points.length - 1];
-  const start = closed ? midpoint(last, first) : { x: first.x * size, y: first.y * size };
-  path.moveTo(start.x, start.y);
-  for (let i = closed ? 0 : 1; i < (closed ? points.length : points.length - 1); i++) {
-    const point = points[i];
-    const end = midpoint(point, points[(i + 1) % points.length]);
-    path.quadraticCurveTo(point.x * size, point.y * size, end.x, end.y);
-  }
-  if (closed) path.closePath();
-  else path.lineTo(last.x * size, last.y * size);
-  return path;
-}
-
 function drawEntrance(ctx: CanvasRenderingContext2D, entrance: Entrance, size: number) {
   const cells = entrance.celdas;
   if (!cells?.length) return;
@@ -257,9 +233,8 @@ function drawBarFloor(ctx: CanvasRenderingContext2D, plan: FloorPlan, wood: Canv
   ctx.stroke(mat);
 }
 
-export function addCasinoFloor(mv: Miniverse, scene: SceneConfig, plan: FloorPlan) {
-  const [grid] = scene.layers;
-  const size = scene.tileWidth;
+export function addCasinoFloor(mv: Miniverse, plan: FloorPlan, size: number) {
+  const grid = plan.floor;
   const floor = makeCanvas(grid[0].length * size, grid.length * size);
   const ctx = floor.getContext('2d')!;
   const wood = walnut(ctx);
@@ -285,20 +260,10 @@ export function addCasinoFloor(mv: Miniverse, scene: SceneConfig, plan: FloorPla
     ctx.fillStyle = material;
     ctx.fill(zones.get(key)!);
   }
-  if (plan.paseo && plan.acceso) {
-    const paths = [carpetPath(plan.paseo, size, true), carpetPath(plan.acceso, size, false)];
-    ctx.lineJoin = 'round';
-    for (const [color, width] of [['#8f6c4a', 2.8], [wood, 2.66]] as const) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = size * width;
-      paths.forEach(path => ctx.stroke(path));
-    }
-  } else {
-    ctx.strokeStyle = '#a88159';
-    ctx.lineWidth = 2;
-    ctx.stroke(trim);
-    drawEntrance(ctx, plan.destinos.entrada, size);
-  }
+  ctx.strokeStyle = '#a88159';
+  ctx.lineWidth = 2;
+  ctx.stroke(trim);
+  drawEntrance(ctx, plan.destinos.entrada, size);
   drawBarFloor(ctx, plan, wood, size);
   for (const rug of plan.alfombras ?? []) drawRug(ctx, rug, loungeCarpet, size);
 
@@ -313,6 +278,29 @@ export function addCasinoFloor(mv: Miniverse, scene: SceneConfig, plan: FloorPla
     ctx.fillStyle = pool;
     ctx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
   }
+  // Show the actual A* grid on the floor, underneath furniture and characters.
+  const navigationLines = new Path2D();
+  plan.walkable.forEach((row, y) => row.forEach((walkable, x) => {
+    if (!walkable) return;
+    const left = x * size + 0.5;
+    const top = y * size + 0.5;
+    const right = left + size;
+    const bottom = top + size;
+    navigationLines.moveTo(left, bottom);
+    navigationLines.lineTo(left, top);
+    navigationLines.lineTo(right, top);
+    if (!row[x + 1]) {
+      navigationLines.moveTo(right, top);
+      navigationLines.lineTo(right, bottom);
+    }
+    if (!plan.walkable[y + 1]?.[x]) {
+      navigationLines.moveTo(left, bottom);
+      navigationLines.lineTo(right, bottom);
+    }
+  }));
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(230, 238, 255, .09)';
+  ctx.stroke(navigationLines);
   mv.addLayer({ order: 1, render: context => context.drawImage(floor, 0, 0) });
 }
 

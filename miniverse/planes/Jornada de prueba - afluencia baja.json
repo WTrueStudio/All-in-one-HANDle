@@ -1,0 +1,765 @@
+{
+  "version": 1,
+  "mapa": "casino",
+  "empleados": [
+    {
+      "id": "dealer-1",
+      "nombre": "Ana",
+      "inicio": "descanso"
+    },
+    {
+      "id": "dealer-2",
+      "nombre": "Lluís",
+      "inicio": "descanso"
+    },
+    {
+      "id": "dealer-3",
+      "nombre": "Omar",
+      "inicio": "descanso"
+    },
+    {
+      "id": "dealer-4",
+      "nombre": "Júlia",
+      "inicio": "descanso"
+    },
+    {
+      "id": "dealer-5",
+      "nombre": "Víctor",
+      "inicio": "descanso"
+    },
+    {
+      "id": "dealer-6",
+      "nombre": "Clara",
+      "inicio": "descanso"
+    },
+    {
+      "id": "slot_attendant-1",
+      "nombre": "Hugo",
+      "inicio": "descanso"
+    },
+    {
+      "id": "slot_attendant-2",
+      "nombre": "Samira",
+      "inicio": "descanso"
+    },
+    {
+      "id": "slot_attendant-3",
+      "nombre": "Sílvia",
+      "inicio": "descanso"
+    },
+    {
+      "id": "security-1",
+      "nombre": "Luna",
+      "inicio": "descanso"
+    },
+    {
+      "id": "security-2",
+      "nombre": "Marcos",
+      "inicio": "descanso"
+    },
+    {
+      "id": "security-3",
+      "nombre": "Nadia",
+      "inicio": "descanso"
+    },
+    {
+      "id": "supervisor-1",
+      "nombre": "Paula",
+      "inicio": "descanso"
+    },
+    {
+      "id": "supervisor-2",
+      "nombre": "Daniel",
+      "inicio": "descanso"
+    },
+    {
+      "id": "supervisor-3",
+      "nombre": "Elena",
+      "inicio": "descanso"
+    }
+  ],
+  "franjas": [
+    {
+      "id": "06:00-07:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "descanso",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "07:00-08:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "descanso",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "08:00-09:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "descanso",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "09:00-10:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "taula_2",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "10:00-11:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "taula_2",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "11:00-12:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "taula_2",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "12:00-13:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "taula_2",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "13:00-14:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": "taula_1",
+        "dealer-2": "taula_2",
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": "grup_3",
+        "slot_attendant-2": null,
+        "slot_attendant-3": null,
+        "security-1": "seguretat_1",
+        "security-2": null,
+        "security-3": null,
+        "supervisor-1": "supervisor_1",
+        "supervisor-2": null,
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "14:00-15:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "descanso",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "15:00-16:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "taula_2",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "16:00-17:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "taula_2",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "17:00-18:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "taula_2",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "18:00-19:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "taula_2",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "19:00-20:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "descanso",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "20:00-21:00",
+      "abiertas": [
+        "taula_1",
+        "taula_2",
+        "grup_3",
+        "grup_9"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "taula_2",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "21:00-22:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": "taula_1",
+        "dealer-4": "descanso",
+        "dealer-5": null,
+        "dealer-6": null,
+        "slot_attendant-1": null,
+        "slot_attendant-2": "grup_3",
+        "slot_attendant-3": null,
+        "security-1": null,
+        "security-2": "seguretat_1",
+        "security-3": null,
+        "supervisor-1": null,
+        "supervisor-2": "supervisor_1",
+        "supervisor-3": null
+      }
+    },
+    {
+      "id": "22:00-23:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": "taula_1",
+        "dealer-6": "descanso",
+        "slot_attendant-1": null,
+        "slot_attendant-2": null,
+        "slot_attendant-3": "grup_3",
+        "security-1": null,
+        "security-2": null,
+        "security-3": "seguretat_1",
+        "supervisor-1": null,
+        "supervisor-2": null,
+        "supervisor-3": "supervisor_1"
+      }
+    },
+    {
+      "id": "23:00-00:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": "taula_1",
+        "dealer-6": "descanso",
+        "slot_attendant-1": null,
+        "slot_attendant-2": null,
+        "slot_attendant-3": "grup_3",
+        "security-1": null,
+        "security-2": null,
+        "security-3": "seguretat_1",
+        "supervisor-1": null,
+        "supervisor-2": null,
+        "supervisor-3": "supervisor_1"
+      }
+    },
+    {
+      "id": "00:00-01:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": "taula_1",
+        "dealer-6": "descanso",
+        "slot_attendant-1": null,
+        "slot_attendant-2": null,
+        "slot_attendant-3": "grup_3",
+        "security-1": null,
+        "security-2": null,
+        "security-3": "seguretat_1",
+        "supervisor-1": null,
+        "supervisor-2": null,
+        "supervisor-3": "supervisor_1"
+      }
+    },
+    {
+      "id": "01:00-02:00",
+      "abiertas": [
+        "taula_1",
+        "grup_3"
+      ],
+      "asignaciones": {
+        "dealer-1": null,
+        "dealer-2": null,
+        "dealer-3": null,
+        "dealer-4": null,
+        "dealer-5": "taula_1",
+        "dealer-6": "descanso",
+        "slot_attendant-1": null,
+        "slot_attendant-2": null,
+        "slot_attendant-3": "grup_3",
+        "security-1": null,
+        "security-2": null,
+        "security-3": "seguretat_1",
+        "supervisor-1": null,
+        "supervisor-2": null,
+        "supervisor-3": "supervisor_1"
+      }
+    }
+  ],
+  "clientes": [
+    {"id": "cliente_001", "instalacion": "grup_3", "llegada": 0.5, "sentado": 9.5, "seLevanta": 34.5, "salida": 41.5},
+    {"id": "cliente_002", "instalacion": "taula_1", "llegada": 1.8, "sentado": 12.3, "seLevanta": 35.3, "salida": 43.3},
+    {"id": "cliente_003", "instalacion": "grup_3", "llegada": 3.2, "sentado": 15.2, "seLevanta": 36.2, "salida": 45.2},
+    {"id": "cliente_004", "instalacion": "grup_3", "llegada": 5.3, "sentado": 14.3, "seLevanta": 33.3, "salida": 40.3},
+    {"id": "cliente_005", "instalacion": "taula_1", "llegada": 8.0, "sentado": 18.5, "seLevanta": 43.5, "salida": 51.5},
+    {"id": "cliente_006", "instalacion": "grup_3", "llegada": 13.5, "sentado": 25.5, "seLevanta": 48.5, "salida": 57.5},
+    {"id": "cliente_007", "instalacion": "grup_3", "llegada": 19.8, "sentado": 28.8, "seLevanta": 49.8, "salida": 56.8},
+    {"id": "cliente_008", "instalacion": "taula_1", "llegada": 26.4, "sentado": 36.9, "seLevanta": 51, "salida": 59},
+    {"id": "cliente_009", "instalacion": "grup_3", "llegada": 33.0, "sentado": 45.0, "seLevanta": 51, "salida": 60},
+    {"id": "cliente_010", "instalacion": "grup_3", "llegada": 60.5, "sentado": 69.5, "seLevanta": 94.5, "salida": 101.5},
+    {"id": "cliente_011", "instalacion": "taula_1", "llegada": 61.8, "sentado": 72.3, "seLevanta": 95.3, "salida": 103.3},
+    {"id": "cliente_012", "instalacion": "grup_3", "llegada": 63.2, "sentado": 75.2, "seLevanta": 96.2, "salida": 105.2},
+    {"id": "cliente_013", "instalacion": "grup_3", "llegada": 65.3, "sentado": 74.3, "seLevanta": 93.3, "salida": 100.3},
+    {"id": "cliente_014", "instalacion": "taula_1", "llegada": 68.0, "sentado": 78.5, "seLevanta": 103.5, "salida": 111.5},
+    {"id": "cliente_015", "instalacion": "grup_3", "llegada": 73.5, "sentado": 85.5, "seLevanta": 108.5, "salida": 117.5},
+    {"id": "cliente_016", "instalacion": "grup_3", "llegada": 79.8, "sentado": 88.8, "seLevanta": 109.8, "salida": 116.8},
+    {"id": "cliente_017", "instalacion": "taula_1", "llegada": 86.4, "sentado": 96.9, "seLevanta": 111, "salida": 119},
+    {"id": "cliente_018", "instalacion": "grup_3", "llegada": 93.0, "sentado": 105.0, "seLevanta": 111, "salida": 120},
+    {"id": "cliente_019", "instalacion": "grup_3", "llegada": 120.5, "sentado": 129.5, "seLevanta": 154.5, "salida": 161.5},
+    {"id": "cliente_020", "instalacion": "taula_1", "llegada": 121.8, "sentado": 132.3, "seLevanta": 155.3, "salida": 163.3},
+    {"id": "cliente_021", "instalacion": "grup_3", "llegada": 123.2, "sentado": 135.2, "seLevanta": 156.2, "salida": 165.2},
+    {"id": "cliente_022", "instalacion": "grup_3", "llegada": 125.3, "sentado": 134.3, "seLevanta": 153.3, "salida": 160.3},
+    {"id": "cliente_023", "instalacion": "taula_1", "llegada": 128.0, "sentado": 138.5, "seLevanta": 163.5, "salida": 171.5},
+    {"id": "cliente_024", "instalacion": "grup_3", "llegada": 133.5, "sentado": 145.5, "seLevanta": 168.5, "salida": 177.5},
+    {"id": "cliente_025", "instalacion": "grup_3", "llegada": 139.8, "sentado": 148.8, "seLevanta": 169.8, "salida": 176.8},
+    {"id": "cliente_026", "instalacion": "taula_1", "llegada": 146.4, "sentado": 156.9, "seLevanta": 171, "salida": 179},
+    {"id": "cliente_027", "instalacion": "grup_3", "llegada": 153.0, "sentado": 165.0, "seLevanta": 171, "salida": 180},
+    {"id": "cliente_028", "instalacion": "grup_9", "llegada": 180.5, "sentado": 189.5, "seLevanta": 214.5, "salida": 221.5},
+    {"id": "cliente_029", "instalacion": "taula_1", "llegada": 181.8, "sentado": 192.3, "seLevanta": 215.3, "salida": 223.3},
+    {"id": "cliente_030", "instalacion": "grup_9", "llegada": 183.2, "sentado": 195.2, "seLevanta": 216.2, "salida": 225.2},
+    {"id": "cliente_031", "instalacion": "grup_3", "llegada": 185.3, "sentado": 194.3, "seLevanta": 213.3, "salida": 220.3},
+    {"id": "cliente_032", "instalacion": "taula_2", "llegada": 188.0, "sentado": 198.5, "seLevanta": 223.5, "salida": 231.5},
+    {"id": "cliente_033", "instalacion": "grup_3", "llegada": 193.5, "sentado": 205.5, "seLevanta": 228.5, "salida": 237.5},
+    {"id": "cliente_034", "instalacion": "grup_9", "llegada": 199.8, "sentado": 208.8, "seLevanta": 229.8, "salida": 236.8},
+    {"id": "cliente_035", "instalacion": "taula_1", "llegada": 206.4, "sentado": 216.9, "seLevanta": 231, "salida": 239},
+    {"id": "cliente_036", "instalacion": "grup_9", "llegada": 213.0, "sentado": 225.0, "seLevanta": 231, "salida": 240},
+    {"id": "cliente_037", "instalacion": "grup_3", "llegada": 240.5, "sentado": 249.5, "seLevanta": 274.5, "salida": 281.5},
+    {"id": "cliente_038", "instalacion": "taula_2", "llegada": 241.8, "sentado": 252.3, "seLevanta": 275.3, "salida": 283.3},
+    {"id": "cliente_039", "instalacion": "grup_3", "llegada": 243.2, "sentado": 255.2, "seLevanta": 276.2, "salida": 285.2},
+    {"id": "cliente_040", "instalacion": "grup_9", "llegada": 245.3, "sentado": 254.3, "seLevanta": 273.3, "salida": 280.3},
+    {"id": "cliente_041", "instalacion": "taula_1", "llegada": 248.0, "sentado": 258.5, "seLevanta": 283.5, "salida": 291.5},
+    {"id": "cliente_042", "instalacion": "grup_9", "llegada": 253.5, "sentado": 265.5, "seLevanta": 288.5, "salida": 297.5},
+    {"id": "cliente_043", "instalacion": "grup_3", "llegada": 259.8, "sentado": 268.8, "seLevanta": 289.8, "salida": 296.8},
+    {"id": "cliente_044", "instalacion": "taula_2", "llegada": 266.4, "sentado": 276.9, "seLevanta": 291, "salida": 299},
+    {"id": "cliente_045", "instalacion": "grup_3", "llegada": 273.0, "sentado": 285.0, "seLevanta": 291, "salida": 300},
+    {"id": "cliente_046", "instalacion": "grup_9", "llegada": 300.5, "sentado": 309.5, "seLevanta": 334.5, "salida": 341.5},
+    {"id": "cliente_047", "instalacion": "taula_1", "llegada": 301.8, "sentado": 312.3, "seLevanta": 335.3, "salida": 343.3},
+    {"id": "cliente_048", "instalacion": "grup_9", "llegada": 303.2, "sentado": 315.2, "seLevanta": 336.2, "salida": 345.2},
+    {"id": "cliente_049", "instalacion": "grup_3", "llegada": 305.3, "sentado": 314.3, "seLevanta": 333.3, "salida": 340.3},
+    {"id": "cliente_050", "instalacion": "taula_2", "llegada": 308.0, "sentado": 318.5, "seLevanta": 343.5, "salida": 351.5},
+    {"id": "cliente_051", "instalacion": "grup_3", "llegada": 313.5, "sentado": 325.5, "seLevanta": 348.5, "salida": 357.5},
+    {"id": "cliente_052", "instalacion": "grup_9", "llegada": 319.8, "sentado": 328.8, "seLevanta": 349.8, "salida": 356.8},
+    {"id": "cliente_053", "instalacion": "taula_1", "llegada": 326.4, "sentado": 336.9, "seLevanta": 351, "salida": 359},
+    {"id": "cliente_054", "instalacion": "grup_9", "llegada": 333.0, "sentado": 345.0, "seLevanta": 351, "salida": 360},
+    {"id": "cliente_055", "instalacion": "grup_3", "llegada": 360.5, "sentado": 369.5, "seLevanta": 394.5, "salida": 401.5},
+    {"id": "cliente_056", "instalacion": "taula_2", "llegada": 361.8, "sentado": 372.3, "seLevanta": 395.3, "salida": 403.3},
+    {"id": "cliente_057", "instalacion": "grup_3", "llegada": 363.2, "sentado": 375.2, "seLevanta": 396.2, "salida": 405.2},
+    {"id": "cliente_058", "instalacion": "grup_9", "llegada": 365.3, "sentado": 374.3, "seLevanta": 393.3, "salida": 400.3},
+    {"id": "cliente_059", "instalacion": "taula_1", "llegada": 368.0, "sentado": 378.5, "seLevanta": 403.5, "salida": 411.5},
+    {"id": "cliente_060", "instalacion": "grup_9", "llegada": 373.5, "sentado": 385.5, "seLevanta": 408.5, "salida": 417.5},
+    {"id": "cliente_061", "instalacion": "grup_3", "llegada": 379.8, "sentado": 388.8, "seLevanta": 409.8, "salida": 416.8},
+    {"id": "cliente_062", "instalacion": "taula_2", "llegada": 386.4, "sentado": 396.9, "seLevanta": 411, "salida": 419},
+    {"id": "cliente_063", "instalacion": "grup_3", "llegada": 393.0, "sentado": 405.0, "seLevanta": 411, "salida": 420},
+    {"id": "cliente_064", "instalacion": "grup_9", "llegada": 420.5, "sentado": 429.5, "seLevanta": 454.5, "salida": 461.5},
+    {"id": "cliente_065", "instalacion": "taula_1", "llegada": 421.8, "sentado": 432.3, "seLevanta": 455.3, "salida": 463.3},
+    {"id": "cliente_066", "instalacion": "grup_9", "llegada": 423.2, "sentado": 435.2, "seLevanta": 456.2, "salida": 465.2},
+    {"id": "cliente_067", "instalacion": "grup_3", "llegada": 425.3, "sentado": 434.3, "seLevanta": 453.3, "salida": 460.3},
+    {"id": "cliente_068", "instalacion": "taula_2", "llegada": 428.0, "sentado": 438.5, "seLevanta": 463.5, "salida": 471.5},
+    {"id": "cliente_069", "instalacion": "grup_3", "llegada": 433.5, "sentado": 445.5, "seLevanta": 468.5, "salida": 477.5},
+    {"id": "cliente_070", "instalacion": "grup_9", "llegada": 439.8, "sentado": 448.8, "seLevanta": 469.8, "salida": 476.8},
+    {"id": "cliente_071", "instalacion": "taula_1", "llegada": 446.4, "sentado": 456.9, "seLevanta": 471, "salida": 479},
+    {"id": "cliente_072", "instalacion": "grup_9", "llegada": 453.0, "sentado": 465.0, "seLevanta": 471, "salida": 480},
+    {"id": "cliente_073", "instalacion": "grup_3", "llegada": 480.5, "sentado": 489.5, "seLevanta": 514.5, "salida": 521.5},
+    {"id": "cliente_074", "instalacion": "taula_1", "llegada": 481.8, "sentado": 492.3, "seLevanta": 515.3, "salida": 523.3},
+    {"id": "cliente_075", "instalacion": "grup_3", "llegada": 483.2, "sentado": 495.2, "seLevanta": 516.2, "salida": 525.2},
+    {"id": "cliente_076", "instalacion": "grup_3", "llegada": 485.3, "sentado": 494.3, "seLevanta": 513.3, "salida": 520.3},
+    {"id": "cliente_077", "instalacion": "taula_1", "llegada": 488.0, "sentado": 498.5, "seLevanta": 523.5, "salida": 531.5},
+    {"id": "cliente_078", "instalacion": "grup_3", "llegada": 493.5, "sentado": 505.5, "seLevanta": 528.5, "salida": 537.5},
+    {"id": "cliente_079", "instalacion": "grup_3", "llegada": 499.8, "sentado": 508.8, "seLevanta": 529.8, "salida": 536.8},
+    {"id": "cliente_080", "instalacion": "taula_1", "llegada": 506.4, "sentado": 516.9, "seLevanta": 531, "salida": 539},
+    {"id": "cliente_081", "instalacion": "grup_3", "llegada": 513.0, "sentado": 525.0, "seLevanta": 531, "salida": 540},
+    {"id": "cliente_082", "instalacion": "grup_9", "llegada": 540.5, "sentado": 549.5, "seLevanta": 574.5, "salida": 581.5},
+    {"id": "cliente_083", "instalacion": "taula_1", "llegada": 541.8, "sentado": 552.3, "seLevanta": 575.3, "salida": 583.3},
+    {"id": "cliente_084", "instalacion": "grup_9", "llegada": 543.2, "sentado": 555.2, "seLevanta": 576.2, "salida": 585.2},
+    {"id": "cliente_085", "instalacion": "grup_3", "llegada": 545.3, "sentado": 554.3, "seLevanta": 573.3, "salida": 580.3},
+    {"id": "cliente_086", "instalacion": "taula_2", "llegada": 548.0, "sentado": 558.5, "seLevanta": 583.5, "salida": 591.5},
+    {"id": "cliente_087", "instalacion": "grup_3", "llegada": 553.5, "sentado": 565.5, "seLevanta": 588.5, "salida": 597.5},
+    {"id": "cliente_088", "instalacion": "grup_9", "llegada": 559.8, "sentado": 568.8, "seLevanta": 589.8, "salida": 596.8},
+    {"id": "cliente_089", "instalacion": "taula_1", "llegada": 566.4, "sentado": 576.9, "seLevanta": 591, "salida": 599},
+    {"id": "cliente_090", "instalacion": "grup_9", "llegada": 573.0, "sentado": 585.0, "seLevanta": 591, "salida": 600},
+    {"id": "cliente_091", "instalacion": "grup_3", "llegada": 600.5, "sentado": 609.5, "seLevanta": 634.5, "salida": 641.5},
+    {"id": "cliente_092", "instalacion": "taula_2", "llegada": 601.8, "sentado": 612.3, "seLevanta": 635.3, "salida": 643.3},
+    {"id": "cliente_093", "instalacion": "grup_3", "llegada": 603.2, "sentado": 615.2, "seLevanta": 636.2, "salida": 645.2},
+    {"id": "cliente_094", "instalacion": "grup_9", "llegada": 605.3, "sentado": 614.3, "seLevanta": 633.3, "salida": 640.3},
+    {"id": "cliente_095", "instalacion": "taula_1", "llegada": 608.0, "sentado": 618.5, "seLevanta": 643.5, "salida": 651.5},
+    {"id": "cliente_096", "instalacion": "grup_9", "llegada": 613.5, "sentado": 625.5, "seLevanta": 648.5, "salida": 657.5},
+    {"id": "cliente_097", "instalacion": "grup_3", "llegada": 619.8, "sentado": 628.8, "seLevanta": 649.8, "salida": 656.8},
+    {"id": "cliente_098", "instalacion": "taula_2", "llegada": 626.4, "sentado": 636.9, "seLevanta": 651, "salida": 659},
+    {"id": "cliente_099", "instalacion": "grup_3", "llegada": 633.0, "sentado": 645.0, "seLevanta": 651, "salida": 660},
+    {"id": "cliente_100", "instalacion": "grup_9", "llegada": 660.5, "sentado": 669.5, "seLevanta": 694.5, "salida": 701.5},
+    {"id": "cliente_101", "instalacion": "taula_1", "llegada": 661.8, "sentado": 672.3, "seLevanta": 695.3, "salida": 703.3},
+    {"id": "cliente_102", "instalacion": "grup_9", "llegada": 663.2, "sentado": 675.2, "seLevanta": 696.2, "salida": 705.2},
+    {"id": "cliente_103", "instalacion": "grup_3", "llegada": 665.3, "sentado": 674.3, "seLevanta": 693.3, "salida": 700.3},
+    {"id": "cliente_104", "instalacion": "taula_2", "llegada": 668.0, "sentado": 678.5, "seLevanta": 703.5, "salida": 711.5},
+    {"id": "cliente_105", "instalacion": "grup_3", "llegada": 673.5, "sentado": 685.5, "seLevanta": 708.5, "salida": 717.5},
+    {"id": "cliente_106", "instalacion": "grup_9", "llegada": 679.8, "sentado": 688.8, "seLevanta": 709.8, "salida": 716.8},
+    {"id": "cliente_107", "instalacion": "taula_1", "llegada": 686.4, "sentado": 696.9, "seLevanta": 711, "salida": 719},
+    {"id": "cliente_108", "instalacion": "grup_9", "llegada": 693.0, "sentado": 705.0, "seLevanta": 711, "salida": 720},
+    {"id": "cliente_109", "instalacion": "grup_3", "llegada": 720.5, "sentado": 729.5, "seLevanta": 754.5, "salida": 761.5},
+    {"id": "cliente_110", "instalacion": "taula_2", "llegada": 721.8, "sentado": 732.3, "seLevanta": 755.3, "salida": 763.3},
+    {"id": "cliente_111", "instalacion": "grup_3", "llegada": 723.2, "sentado": 735.2, "seLevanta": 756.2, "salida": 765.2},
+    {"id": "cliente_112", "instalacion": "grup_9", "llegada": 725.3, "sentado": 734.3, "seLevanta": 753.3, "salida": 760.3},
+    {"id": "cliente_113", "instalacion": "taula_1", "llegada": 728.0, "sentado": 738.5, "seLevanta": 763.5, "salida": 771.5},
+    {"id": "cliente_114", "instalacion": "grup_9", "llegada": 733.5, "sentado": 745.5, "seLevanta": 768.5, "salida": 777.5},
+    {"id": "cliente_115", "instalacion": "grup_3", "llegada": 739.8, "sentado": 748.8, "seLevanta": 769.8, "salida": 776.8},
+    {"id": "cliente_116", "instalacion": "taula_2", "llegada": 746.4, "sentado": 756.9, "seLevanta": 771, "salida": 779},
+    {"id": "cliente_117", "instalacion": "grup_3", "llegada": 753.0, "sentado": 765.0, "seLevanta": 771, "salida": 780},
+    {"id": "cliente_118", "instalacion": "grup_3", "llegada": 780.5, "sentado": 789.5, "seLevanta": 814.5, "salida": 821.5},
+    {"id": "cliente_119", "instalacion": "taula_1", "llegada": 781.8, "sentado": 792.3, "seLevanta": 815.3, "salida": 823.3},
+    {"id": "cliente_120", "instalacion": "grup_3", "llegada": 783.2, "sentado": 795.2, "seLevanta": 816.2, "salida": 825.2},
+    {"id": "cliente_121", "instalacion": "grup_3", "llegada": 785.3, "sentado": 794.3, "seLevanta": 813.3, "salida": 820.3},
+    {"id": "cliente_122", "instalacion": "taula_1", "llegada": 788.0, "sentado": 798.5, "seLevanta": 823.5, "salida": 831.5},
+    {"id": "cliente_123", "instalacion": "grup_3", "llegada": 793.5, "sentado": 805.5, "seLevanta": 828.5, "salida": 837.5},
+    {"id": "cliente_124", "instalacion": "grup_3", "llegada": 799.8, "sentado": 808.8, "seLevanta": 829.8, "salida": 836.8},
+    {"id": "cliente_125", "instalacion": "taula_1", "llegada": 806.4, "sentado": 816.9, "seLevanta": 831, "salida": 839},
+    {"id": "cliente_126", "instalacion": "grup_3", "llegada": 813.0, "sentado": 825.0, "seLevanta": 831, "salida": 840},
+    {"id": "cliente_127", "instalacion": "grup_3", "llegada": 840.5, "sentado": 849.5, "seLevanta": 874.5, "salida": 881.5},
+    {"id": "cliente_128", "instalacion": "taula_2", "llegada": 841.8, "sentado": 852.3, "seLevanta": 875.3, "salida": 883.3},
+    {"id": "cliente_129", "instalacion": "grup_3", "llegada": 843.2, "sentado": 855.2, "seLevanta": 876.2, "salida": 885.2},
+    {"id": "cliente_130", "instalacion": "grup_9", "llegada": 845.3, "sentado": 854.3, "seLevanta": 873.3, "salida": 880.3},
+    {"id": "cliente_131", "instalacion": "taula_1", "llegada": 848.0, "sentado": 858.5, "seLevanta": 883.5, "salida": 891.5},
+    {"id": "cliente_132", "instalacion": "grup_9", "llegada": 853.5, "sentado": 865.5, "seLevanta": 888.5, "salida": 897.5},
+    {"id": "cliente_133", "instalacion": "grup_3", "llegada": 859.8, "sentado": 868.8, "seLevanta": 889.8, "salida": 896.8},
+    {"id": "cliente_134", "instalacion": "taula_2", "llegada": 866.4, "sentado": 876.9, "seLevanta": 891, "salida": 899},
+    {"id": "cliente_135", "instalacion": "grup_3", "llegada": 873.0, "sentado": 885.0, "seLevanta": 891, "salida": 900},
+    {"id": "cliente_136", "instalacion": "grup_3", "llegada": 900.5, "sentado": 909.5, "seLevanta": 934.5, "salida": 941.5},
+    {"id": "cliente_137", "instalacion": "taula_1", "llegada": 901.8, "sentado": 912.3, "seLevanta": 935.3, "salida": 943.3},
+    {"id": "cliente_138", "instalacion": "grup_3", "llegada": 903.2, "sentado": 915.2, "seLevanta": 936.2, "salida": 945.2},
+    {"id": "cliente_139", "instalacion": "grup_3", "llegada": 905.3, "sentado": 914.3, "seLevanta": 933.3, "salida": 940.3},
+    {"id": "cliente_140", "instalacion": "taula_1", "llegada": 908.0, "sentado": 918.5, "seLevanta": 943.5, "salida": 951.5},
+    {"id": "cliente_141", "instalacion": "grup_3", "llegada": 913.5, "sentado": 925.5, "seLevanta": 948.5, "salida": 957.5},
+    {"id": "cliente_142", "instalacion": "grup_3", "llegada": 919.8, "sentado": 928.8, "seLevanta": 949.8, "salida": 956.8},
+    {"id": "cliente_143", "instalacion": "taula_1", "llegada": 926.4, "sentado": 936.9, "seLevanta": 951, "salida": 959},
+    {"id": "cliente_144", "instalacion": "grup_3", "llegada": 933.0, "sentado": 945.0, "seLevanta": 951, "salida": 960},
+    {"id": "cliente_145", "instalacion": "grup_3", "llegada": 960.5, "sentado": 969.5, "seLevanta": 994.5, "salida": 1001.5},
+    {"id": "cliente_146", "instalacion": "taula_1", "llegada": 961.8, "sentado": 972.3, "seLevanta": 995.3, "salida": 1003.3},
+    {"id": "cliente_147", "instalacion": "grup_3", "llegada": 963.2, "sentado": 975.2, "seLevanta": 996.2, "salida": 1005.2},
+    {"id": "cliente_148", "instalacion": "grup_3", "llegada": 965.3, "sentado": 974.3, "seLevanta": 993.3, "salida": 1000.3},
+    {"id": "cliente_149", "instalacion": "taula_1", "llegada": 968.0, "sentado": 978.5, "seLevanta": 1003.5, "salida": 1011.5},
+    {"id": "cliente_150", "instalacion": "grup_3", "llegada": 973.5, "sentado": 985.5, "seLevanta": 1008.5, "salida": 1017.5},
+    {"id": "cliente_151", "instalacion": "grup_3", "llegada": 979.8, "sentado": 988.8, "seLevanta": 1009.8, "salida": 1016.8},
+    {"id": "cliente_152", "instalacion": "taula_1", "llegada": 986.4, "sentado": 996.9, "seLevanta": 1011, "salida": 1019},
+    {"id": "cliente_153", "instalacion": "grup_3", "llegada": 993.0, "sentado": 1005.0, "seLevanta": 1011, "salida": 1020},
+    {"id": "cliente_154", "instalacion": "grup_3", "llegada": 1020.5, "sentado": 1029.5, "seLevanta": 1054.5, "salida": 1061.5},
+    {"id": "cliente_155", "instalacion": "taula_1", "llegada": 1021.8, "sentado": 1032.3, "seLevanta": 1055.3, "salida": 1063.3},
+    {"id": "cliente_156", "instalacion": "grup_3", "llegada": 1023.2, "sentado": 1035.2, "seLevanta": 1056.2, "salida": 1065.2},
+    {"id": "cliente_157", "instalacion": "grup_3", "llegada": 1025.3, "sentado": 1034.3, "seLevanta": 1053.3, "salida": 1060.3},
+    {"id": "cliente_158", "instalacion": "taula_1", "llegada": 1028.0, "sentado": 1038.5, "seLevanta": 1063.5, "salida": 1071.5},
+    {"id": "cliente_159", "instalacion": "grup_3", "llegada": 1033.5, "sentado": 1045.5, "seLevanta": 1068.5, "salida": 1077.5},
+    {"id": "cliente_160", "instalacion": "grup_3", "llegada": 1039.8, "sentado": 1048.8, "seLevanta": 1069.8, "salida": 1076.8},
+    {"id": "cliente_161", "instalacion": "taula_1", "llegada": 1046.4, "sentado": 1056.9, "seLevanta": 1071, "salida": 1079},
+    {"id": "cliente_162", "instalacion": "grup_3", "llegada": 1053.0, "sentado": 1065.0, "seLevanta": 1071, "salida": 1080},
+    {"id": "cliente_163", "instalacion": "grup_3", "llegada": 1080.5, "sentado": 1089.5, "seLevanta": 1114.5, "salida": 1121.5},
+    {"id": "cliente_164", "instalacion": "taula_1", "llegada": 1081.8, "sentado": 1092.3, "seLevanta": 1115.3, "salida": 1123.3},
+    {"id": "cliente_165", "instalacion": "grup_3", "llegada": 1083.2, "sentado": 1095.2, "seLevanta": 1116.2, "salida": 1125.2},
+    {"id": "cliente_166", "instalacion": "grup_3", "llegada": 1085.3, "sentado": 1094.3, "seLevanta": 1113.3, "salida": 1120.3},
+    {"id": "cliente_167", "instalacion": "taula_1", "llegada": 1088.0, "sentado": 1098.5, "seLevanta": 1123.5, "salida": 1131.5},
+    {"id": "cliente_168", "instalacion": "grup_3", "llegada": 1093.5, "sentado": 1105.5, "seLevanta": 1128.5, "salida": 1137.5},
+    {"id": "cliente_169", "instalacion": "grup_3", "llegada": 1099.8, "sentado": 1108.8, "seLevanta": 1129.8, "salida": 1136.8},
+    {"id": "cliente_170", "instalacion": "taula_1", "llegada": 1106.4, "sentado": 1116.9, "seLevanta": 1131, "salida": 1139},
+    {"id": "cliente_171", "instalacion": "grup_3", "llegada": 1113.0, "sentado": 1125.0, "seLevanta": 1131, "salida": 1140},
+    {"id": "cliente_172", "instalacion": "grup_3", "llegada": 1140.5, "sentado": 1149.5, "seLevanta": 1174.5, "salida": 1181.5},
+    {"id": "cliente_173", "instalacion": "taula_1", "llegada": 1141.8, "sentado": 1152.3, "seLevanta": 1175.3, "salida": 1183.3},
+    {"id": "cliente_174", "instalacion": "grup_3", "llegada": 1143.2, "sentado": 1155.2, "seLevanta": 1176.2, "salida": 1185.2},
+    {"id": "cliente_175", "instalacion": "grup_3", "llegada": 1145.3, "sentado": 1154.3, "seLevanta": 1173.3, "salida": 1180.3},
+    {"id": "cliente_176", "instalacion": "taula_1", "llegada": 1148.0, "sentado": 1158.5, "seLevanta": 1183.5, "salida": 1191.5},
+    {"id": "cliente_177", "instalacion": "grup_3", "llegada": 1153.5, "sentado": 1165.5, "seLevanta": 1188.5, "salida": 1197.5},
+    {"id": "cliente_178", "instalacion": "grup_3", "llegada": 1159.8, "sentado": 1168.8, "seLevanta": 1189.8, "salida": 1196.8},
+    {"id": "cliente_179", "instalacion": "taula_1", "llegada": 1166.4, "sentado": 1176.9, "seLevanta": 1191, "salida": 1199},
+    {"id": "cliente_180", "instalacion": "grup_3", "llegada": 1173.0, "sentado": 1185.0, "seLevanta": 1191, "salida": 1200}
+  ]
+}
