@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 44" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".35" stop-color="#fff6c4"/><stop offset=".36" stop-color="#ffe690"/>
+      <stop offset=".55" stop-color="#ffce65"/><stop offset=".56" stop-color="#ff9d4c"/>
+      <stop offset=".84" stop-color="#ffbc64"/><stop offset=".85" stop-color="#ffe99c"/>
+    </linearGradient>
+    <path id="a" fill-rule="evenodd" d="M0 22V8h2V5h2V2h2V0h9v2h2v3h2v3h2v14h-6v-5H6v5ZM6 12h9V9h-2V6h-1V4H9v2H8v3H6Z"/>
+    <g id="type">
+      <use href="#a"/>
+      <path transform="translate(24)" d="M0 22v-5h14v-3h-2v-1H4v-1H2v-2H0V3h2V1h2V0h16v5H6v3h2v1h8v1h2v2h2v7h-2v2h-2v1Z"/>
+      <path transform="translate(46)" d="M0 0h21v5h-7v17H7V5H0Z"/>
+      <path transform="translate(69)" fill-rule="evenodd" d="M0 0h17v1h2v2h2v8h-2v2h-3v2h2v2h2v2h1v3h-7v-2h-1v-2h-2v-2H9v-2H6v8H0ZM6 5v5h8V9h1V6h-1V5Z"/>
+      <use href="#a" x="93"/>
+    </g>
+    <path id="star" d="M0-5h1v3h1v1h3v1H2v1H1v3H0V1h-1V0h-3v-1h3v-1h1Z"/>
+    <g id="wing">
+      <path d="M25 6h27v1H25zm7 3h22v1H32z" fill="#ffb452"/>
+      <path d="M13 6h9v1h-9zm41-1h2v3h-2z" fill="#ff637f"/>
+      <use href="#star" x="45" y="6" fill="#fff9cd"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(124) scale(-1 1)"/>
+  <use href="#star" transform="translate(61 7) scale(1.45)" fill="#ffce54"/>
+  <use href="#star" transform="translate(61.5 6.5) scale(.8)" fill="white"/>
+  <g transform="translate(5 15)">
+    <use href="#type" y="4" fill="#351055" stroke="#1b0939" stroke-width="2"/>
+    <use href="#type" y="3" fill="#db2865" stroke="#9e205b" stroke-width="1"/>
+    <use href="#type" y="1.5" fill="#ff6a44"/>
+    <use href="#type" fill="url(#gold)"/>
+    <path d="M6 0h9v1H6zm22 0h16v1H28zm18 0h21v1H46zm23 0h17v1H69zm30 0h9v1h-9z" fill="#fff"/>
+  </g>
+  <use href="#star" transform="translate(10 19) scale(.8)" fill="white"/>
+  <use href="#star" transform="translate(94 34) scale(.65)" fill="#fff"/>
+</svg>

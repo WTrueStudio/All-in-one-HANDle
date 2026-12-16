@@ -1,4 +1,10 @@
-# Miniverse del casino
+# Astra Casino · Miniverse
+
+[Ver portada](astra-portada.webp) · [Ver el plano en hora punta](astra-visor.webp)
+
+Ejecuta `iniciar-miniverse.cmd` desde la raíz del proyecto. En **Cargar jornada**, elige un plan y pulsa **Iniciar jornada**. Puedes consultar la **Guía del visor** en cualquier momento.
+
+El cielo del reloj cambia con la hora simulada. En el plano general, M identifica una mesa y G un grupo de máquinas. El número después del punto indica cuántos clientes están sentados. Desmarca **Etiquetas** para ver el mobiliario y los personajes sin esos indicadores. Abre **Horarios del personal** y pulsa la tarea de alguien de turno para seguirlo con la cámara.
 
 ## Qué me tenéis que pasar
 
@@ -42,7 +48,7 @@ El archivo generado es `miniverse/demo/public/worlds/casino/rutas-equipo.json`. 
 
 La [jornada de afluencia alta](../planes/Jornada%20de%20prueba%20-%20afluencia%20alta.json) simula 1.351 visitas con 75 empleados repartidos en tres turnos. Abre hasta 16 mesas y 25 grupos de máquinas durante el pico nocturno.
 
-En Windows, ejecuta `.\iniciar-miniverse.cmd` desde la raíz del proyecto para abrir el visor. Pulsa **Cargar jornada** y elige un JSON. Guarda nuevos planes en `miniverse/planes/` y aparecerán en el desplegable sin reiniciar. El reloj avanza por las franjas del JSON y cruza la medianoche. Usa **Pausar** para detener la reproducción, mueve la barra para ir a una hora concreta o pulsa **Reiniciar** para volver al inicio. A velocidad **1×**, una hora del casino dura 20 segundos en pantalla. El selector va de **0,25×** a **16×**.
+Guarda nuevos planes en `miniverse/planes/` y aparecerán en la lista sin reiniciar. El reloj avanza por las franjas del JSON y cruza la medianoche. Usa **Pausar** para detener la reproducción, mueve la ficha de la cronología para ir a una hora concreta o pulsa **Reiniciar** para volver al inicio. A velocidad **1×**, una hora del casino dura 20 segundos en pantalla. El selector va de **0,25×** a **16×**.
 
 La jornada de ejemplo incluye visitas de prueba repartidas durante el día. El reloj controla su entrada, el recorrido al asiento, el tiempo de juego y la salida.
 
