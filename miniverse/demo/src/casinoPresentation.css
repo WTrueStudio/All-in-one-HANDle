@@ -1,13 +1,13 @@
 @import './casinoEntry.css';
 @font-face {
   font-family: Space;
-  src: url('/astra/fonts/space-grotesk.woff2') format('woff2');
+  src: url('/casino/fonts/space-grotesk.woff2') format('woff2');
   font-weight: 300 700;
   font-display: swap;
 }
 @font-face {
   font-family: Silkscreen;
-  src: url('/astra/fonts/silkscreen.woff2') format('woff2');
+  src: url('/casino/fonts/silkscreen.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -211,7 +211,7 @@ canvas:active { cursor: grabbing; }
   width: var(--size, 17px);
   height: var(--size, 17px);
   flex: none;
-  background: url('/astra/icons.svg') var(--icon) / 400% 300% no-repeat;
+  background: url('/casino/icons.svg') var(--icon) / 400% 300% no-repeat;
 }
 
 /* Time, transport and live figures */
@@ -244,7 +244,7 @@ canvas:active { cursor: grabbing; }
 .sky::after {
   content: '';
   background: linear-gradient(90deg, #0d1434fa, #0d1434bd 40%, transparent 76%),
-    url('/astra/skyline.svg') bottom right / 100% auto no-repeat;
+    url('/casino/skyline.svg') bottom right / 100% auto no-repeat;
 }
 .sky::before {
   content: '';
@@ -275,7 +275,7 @@ canvas:active { cursor: grabbing; }
 .is-paused #casino-play-state { color: var(--gold); }
 .casino-playback-controls, .casino-actions { display: grid; gap: 12px; }
 .casino-console:has(.casino-playback[hidden]) {
-  background: linear-gradient(0deg,#101835 45%,transparent 100%), url('/astra/bahia.webp') 80% top / auto 64% no-repeat, var(--panel);
+  background: linear-gradient(0deg,#101835 45%,transparent 100%), url('/casino/bahia.webp') 80% top / auto 64% no-repeat, var(--panel);
 }
 .casino-console:has(.casino-playback[hidden]) .casino-actions { margin-top: 40%; }
 .casino-actions:empty, .status-bar:empty { display: none; }
@@ -341,13 +341,13 @@ canvas:active { cursor: grabbing; }
   width: 24px;
   height: 24px;
   margin-top: -9px;
-  background: url('/astra/mark.svg') center / contain;
+  background: url('/casino/mark.svg') center / contain;
 }
 #casino-seek::-moz-range-thumb {
   border: 0;
   width: 24px;
   height: 24px;
-  background: url('/astra/mark.svg') center / contain;
+  background: url('/casino/mark.svg') center / contain;
 }
 .casino-progress-times { position: relative; height: 16px; }
 .casino-progress-times > span { position: absolute; left: var(--posicion); transform: translateX(-50%); }

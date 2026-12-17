@@ -115,7 +115,7 @@ async function main() {
   const mode = preview ?? (params.has('personaje') ? 'asiento' : 'manana');
   const name = filename?.replace(/\.json$/i, '') ?? previews[mode] ?? 'Turno de mañana';
   document.getElementById('plan-name')!.textContent = name;
-  document.title = name + ' · Astra Casino';
+  document.title = name + ' · Casino';
   entry.removeAttribute('aria-busy');
   entry.hidden = true;
 }

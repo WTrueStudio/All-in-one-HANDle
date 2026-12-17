@@ -1,6 +1,6 @@
-# Astra Casino · Miniverse
+# Casino · Miniverse
 
-[Ver portada](astra-portada.webp) · [Ver el plano en hora punta](astra-visor.webp)
+[Ver portada](casino-portada.webp) · [Ver el plano en hora punta](casino-visor.webp)
 
 Ejecuta `iniciar-miniverse.cmd` desde la raíz del proyecto. En **Cargar jornada**, elige un plan y pulsa **Iniciar jornada**. Puedes consultar la **Guía del visor** en cualquier momento.
 
