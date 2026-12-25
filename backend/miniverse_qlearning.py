@@ -1,0 +1,148 @@
+"""Genera una jornada de Miniverse con una política Q-Learning entrenada."""
+
+import argparse
+import json
+from pathlib import Path
+
+from backend.algorithms.backtracking import assign_staff_blocks
+from backend.algorithms.reinforcement import GreedyPolicy
+from backend.evaluation.baselines import run_episode
+from backend.evaluation.evaluate import (
+    SHIFT_BLOCKS,
+    build_evaluation_env,
+    load_agent,
+    staff_workers,
+)
+from backend.miniverse_routes import MAP_FILE, export_routes, read_json
+
+
+ROLE_NAMES = {
+    "dealer": "Crupier",
+    "supervisor": "Supervisor",
+    "slot_attendant": "Atención de máquinas",
+    "security": "Seguridad",
+}
+
+
+def destinations_for_role(role, count, tables, groups, parameters):
+    """Elige destinos del plano para el personal que el simulador asigna a un rol."""
+    if role == "dealer":
+        return [f"taula_{number}" for number in range(1, count + 1)]
+    if role == "supervisor":
+        return [f"supervisor_{number % 2 + 1}" for number in range(count)]
+    if role == "slot_attendant":
+        return [
+            f"grup_{min(number * parameters.groups_per_attendant + 1, groups)}"
+            for number in range(count)
+        ]
+    if role == "security":
+        return [f"seguretat_{number % 2 + 1}" for number in range(count)]
+    raise ValueError(f"Rol de personal desconocido: {role}")
+
+
+def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
+    """Crea un plan Miniverse de cinco franjas usando una política greedy Q."""
+    if scenario not in ("low", "normal", "high"):
+        raise ValueError("El escenario debe ser low, normal o high.")
+    if partition not in (1, 2, 3):
+        raise ValueError("La partición debe ser 1, 2 o 3.")
+    fold = partition - 1
+    env, _, evaluation_days = build_evaluation_env(scenario, fold, incidents=True)
+    if day_number < 1 or day_number > len(evaluation_days):
+        raise ValueError(
+            f"El día debe estar entre 1 y {len(evaluation_days)} para la partición {partition}."
+        )
+
+    day = evaluation_days[day_number - 1]
+    agent = load_agent(scenario, fold)
+    _, infos = run_episode(env, day, seed, GreedyPolicy(agent))
+    if len(infos) != len(SHIFT_BLOCKS):
+        raise ValueError(f"El agente devolvió {len(infos)} franjas; se esperaban {len(SHIFT_BLOCKS)}.")
+
+    roster = staff_workers(env.parameters)
+    blocks = []
+    for shift, (start, end) in enumerate(SHIFT_BLOCKS):
+        blocks.append({
+            "id": shift,
+            "start": start,
+            "end": end,
+            "staff_by_role": infos[shift]["staff"],
+            "reserve_by_role": {},
+        })
+
+    staffing, reason = assign_staff_blocks(roster, blocks, return_reason=True)
+    if staffing is None:
+        raise ValueError(f"No se puede cubrir el horario del agente: {reason or 'sin detalle'}")
+
+    workers_by_id = {worker["id"]: worker for worker in roster}
+    used_ids = {
+        worker_id
+        for block in staffing.values()
+        for role_ids in block["staff_by_role"].values()
+        for worker_id in role_ids
+    }
+    if not used_ids and roster:
+        # Miniverse requiere una lista de empleados; deja una persona visible en descanso.
+        used_ids.add(roster[0]["id"])
+
+    employees = []
+    for worker_id, worker in workers_by_id.items():
+        if worker_id not in used_ids:
+            continue
+        role = worker["roles"][0]
+        number = int(worker_id.rsplit("-", 1)[1]) + 1
+        employees.append({
+            "id": worker_id,
+            "nombre": f"{ROLE_NAMES[role]} {number:02d}",
+            "inicio": "descanso",
+        })
+
+    frames = []
+    for shift, ((start, end), info) in enumerate(zip(SHIFT_BLOCKS, infos)):
+        tables, groups = info["tables"], info["groups"]
+        assignments = {worker_id: None for worker_id in used_ids}
+        for role, worker_ids in staffing[shift]["staff_by_role"].items():
+            destinations = destinations_for_role(
+                role, len(worker_ids), tables, groups, env.parameters
+            )
+            for worker_id, destination in zip(worker_ids, destinations):
+                assignments[worker_id] = destination
+        frames.append({
+            "id": f"{start}-{end}",
+            "taules": tables,
+            "grups": groups,
+            "asignaciones": assignments,
+        })
+
+    return {"version": 1, "mapa": "casino", "empleados": employees, "franjas": frames}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", choices=("low", "normal", "high"), default="normal")
+    parser.add_argument("--partition", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--day", type=int, default=1,
+                        help="día de evaluación de la partición, empezando en 1 (por defecto: 1)")
+    parser.add_argument("--seed", type=int, default=300000,
+                        help="semilla de la simulación (por defecto: 300000)")
+    parser.add_argument("--output", type=Path,
+                        default=MAP_FILE.with_name("rutas-equipo.json"),
+                        help="archivo de reproducción para Miniverse")
+    args = parser.parse_args()
+
+    try:
+        plan = generate_plan(args.scenario, args.partition, args.day, args.seed)
+        playback = export_routes(plan, read_json(MAP_FILE))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(playback, indent=2, ensure_ascii=False) + "\n",
+                               encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        parser.exit(2, f"Error: {exc}\n")
+
+    print(f"Reproducción Q-Learning guardada en {args.output}")
+    for frame in plan["franjas"]:
+        print(f"  {frame['id']}: {frame['taules']} mesas, {frame['grups']} grupos")
+
+
+if __name__ == "__main__":
+    main()

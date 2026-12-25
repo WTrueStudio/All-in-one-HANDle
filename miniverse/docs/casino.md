@@ -38,6 +38,24 @@ python -B -m backend.miniverse_routes "C:\planes\casino-plan.json" --equipo
 
 El archivo generado es `miniverse/demo/public/worlds/casino/rutas-equipo.json`. Se guarda localmente y las pruebas de mañana y tarde usan sus propios archivos. Repetid la conversión con el JSON de origen cuando cambie el plano o el horario.
 
+## Reproducir el agente Q-Learning
+
+Para generar una jornada con el agente entrenado y abrirla en Miniverse, ejecutad desde la raíz del proyecto:
+
+```powershell
+.\iniciar-miniverse.cmd --qlearning
+```
+
+Por defecto usa el agente `normal`, partición 3, el primer día de evaluación y una semilla fija. El generador aplica la política greedy, convierte las cinco acciones en aperturas de mesas y grupos, asigna el personal por rol y prepara las rutas para el visor. El archivo resultante es `miniverse/demo/public/worlds/casino/rutas-equipo.json`.
+
+También se puede generar la reproducción manualmente y elegir otro escenario, partición o día de evaluación:
+
+```powershell
+python -B -m backend.miniverse_qlearning --scenario high --partition 2 --day 3
+```
+
+`--day` empieza en 1 dentro de los días de evaluación de la partición. Para seleccionar una semilla concreta, añadid `--seed`; para guardar en otra ruta, añadid `--output`.
+
 ## Reproducir la jornada
 
 La [jornada de afluencia alta](../planes/Jornada%20de%20prueba%20-%20afluencia%20alta.json) simula 1.351 visitas con 75 empleados repartidos en tres turnos. Abre hasta 16 mesas y 25 grupos de máquinas durante el pico nocturno.
