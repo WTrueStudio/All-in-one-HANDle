@@ -1,0 +1,32 @@
+/' Extensio PLantuml y Pulsar Alt+D per visualitzar diagrama(cal tenir Java instalat) '/
+@startuml
+skinparam componentStyle uml2
+
+database "Datasets" as D
+artifact "Empleats i restriccions" as E
+
+component "Previsió d'afluència\n(notebook)" as F
+component "Simulador de clients" as S
+component "Agent Q-Learning" as Q
+component "Planificador\n(Backtracking)" as B
+component "Adaptador de pla i\nexportador JSON" as X
+component "Cercador de rutes\n(A*)" as A
+component "Miniverse" as M
+component "Política fixa" as P
+component "Avaluació" as V
+
+D --> F
+F --> S : previsió per franja
+S --> Q : estat i recompensa
+Q --> S : acció
+Q --> B : personal per rol i franja
+E --> B
+B ..> Q : pla inviable i motiu
+B --> X : assignacions
+Q --> X : unitats obertes/tancades
+X ..> A : demana rutes
+X --> M : reproducció (JSON)
+P --> S : accions
+S --> V : mètriques
+X --> V : desplaçaments
+@enduml
