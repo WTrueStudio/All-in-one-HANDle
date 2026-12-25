@@ -17,7 +17,7 @@ from backend.evaluation.evaluate import MAIN_CONDITION, count_passed
 
 
 def fake_check(mean, half_width):
-    """Un resultat de D2 inventat: passa si l'IC és tot per sobre de 0."""
+    """Un resultat inventat: passa si l'IC és tot per sobre de 0."""
     return {"reward_difference": {"mean": mean, "low": mean - half_width,
                                   "high": mean + half_width},
             "passed": mean - half_width > 0}
@@ -29,7 +29,7 @@ def fake_results():
     for scenario in SCENARIOS:
         for fold in range(3):
             cases.append({"scenario": scenario, "fold": fold,
-                          "d2": fake_check(300 * fold - 200, 250)})
+                          "success": fake_check(300 * fold - 200, 250)})
         by_scenario[scenario] = fake_check(100, 150)
     return {"conditions": {MAIN_CONDITION: {"cases": cases, "by_scenario": by_scenario}}}
 

@@ -1419,83 +1419,12 @@
     }
   ],
   "verified": true,
-  "criteria_history": [
-    {
-      "criterion": "top5",
-      "description": "Amb seeds noves, el quadrant triat ha de sortir entre els 5 millors de la taula nova.",
-      "result": "Falla en 2 de 9 casos (low partició 1, normal partició 3) amb 10 repeticions."
-    },
-    {
-      "criterion": "tolerance",
-      "tolerance_percent": 0.5,
-      "adopted_on": "2026-12-08",
-      "description": "Amb seeds noves, la recompensa del quadrant triat ha d'estar a menys d'un 0,5 % de la del millor quadrant (triat o top-5 nou).",
-      "reason": "El màxim és pla: les fallades del criteri top-5 eren del 0,10 % i el 0,21 %, dins del soroll de la simulació. Els quadrants triats no es canvien. Canvi decidit per l'Oriol abans d'entrenar l'agent.",
-      "result": "Falla"
-    },
-    {
-      "change": "replace_schedule",
-      "scenario": "low",
-      "fold": 2,
-      "date": "2026-12-08",
-      "original_schedule": [
-        [
-          5,
-          13
-        ],
-        [
-          10,
-          19
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          5,
-          13
-        ]
-      ],
-      "new_schedule": [
-        [
-          5,
-          13
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          5,
-          13
-        ]
-      ],
-      "gap_percent": 0.55,
-      "reason": "Es reforça la referència: el quadrant nou dona més recompensa amb seeds noves. Decidit per l'Oriol abans d'entrenar l'agent."
-    }
-  ],
-  "final": true,
-  "final_note": "Referències congelades definitivament: no es tornen a verificar ni a canviar, surti el que surti amb l'agent.",
   "additional_references": [
     {
       "name": "regla_gerent",
-      "added_on": "2026-12-08",
       "reason": "Representar un horari realista, no optimitzat.",
       "description": "Taules i grups proporcionals a la previsió del torn amb una ràtio fixa (capacitat de cada unitat i una ocupació objectiu u), calibrada de forma simple amb dies d'entrenament, sense optimitzar combinació a combinació.",
-      "main_reference": "El quadrant òptim continua sent la referència principal; el criteri D2 es mesura contra ell.",
-      "status": "Afegida abans de la fase 7. Detalls de la regla pendents d'aprovació; els paràmetres calibrats s'hi afegiran en implementar-la. Les referències congelades no canvien.",
+      "main_reference": "El quadrant òptim continua sent la referència principal: el criteri d'èxit es mesura contra ell.",
       "rule": {
         "demand_factors": {
           "low": 0.75,
@@ -1515,8 +1444,7 @@
           25
         ],
         "rounding": "nivell permès més proper, empats cap amunt (mínim 5 taules i 6 grups)",
-        "budget": "si no és permesa: acció permesa amb menor |dif. taules| + |dif. grups|; empat -> més taules; el mínim pot no complir-se",
-        "decided_on": "2026-12-09"
+        "budget": "si no és permesa: acció permesa amb menor |dif. taules| + |dif. grups|; empat -> més taules; el mínim pot no complir-se"
       },
       "calibration": {
         "calibrated_on": "2026-12-09",

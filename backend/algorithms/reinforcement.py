@@ -16,12 +16,12 @@ Després de cada pas (un torn) actualitza la taula amb la fórmula del Q-Learnin
 - Fer servir el màxim (i no l'acció que farà de veritat) és el que fa que el
   Q-Learning sigui "off-policy": aprèn la política bona mentre explora.
 
-Decisions (de l'Oriol):
-- D3: alfa = max(1 / N(s, a), 0,02), on N(s, a) és el nombre de vegades que
+Decisions de disseny:
+- Alfa = max(1 / N(s, a), 0,02), on N(s, a) és el nombre de vegades que
   s'ha actualitzat aquella parella. Al principi aprèn ràpid (fa la mitjana de
   les primeres mostres); després no baixa de 0,02 perquè l'objectiu canvia
   mentre les altres Q milloren.
-- D4: gamma = 1. El dia té només 5 torns i acaba sempre, així que no cal
+- Gamma = 1. El dia té només 5 torns i acaba sempre, així que no cal
   descomptar el futur. Ho volem així perquè gastar hores al matí deixa menys
   personal per a la tarda: l'agent ha de valorar el futur tant com el present.
 - Exploració epsilon-greedy: amb probabilitat epsilon tria una acció permesa
@@ -107,7 +107,7 @@ class QLearningAgent:
         key = (state, action)
         self.visits[key] = self.visits.get(key, 0) + 1
 
-        # D3: alfa = max(1/N, alpha_min)
+        # alfa = max(1/N, alpha_min)
         alpha = 1.0 / self.visits[key]
         if alpha < self.alpha_min:
             alpha = self.alpha_min

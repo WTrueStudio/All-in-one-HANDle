@@ -1,4 +1,4 @@
-"""Gràfics de la fase 7 per a la memòria (PNG, mode clar).
+"""Gràfics de l'avaluació final (PNG).
 
 1. corbes_aprenentatge.png: recompensa mitjana per episodi durant l'entrenament.
 2. benefici_per_escenari.png i espera_per_escenari.png: cada política amb l'IC
@@ -7,10 +7,10 @@
 3. politica_apresa.png: acció de l'agent a cada estat (torn x nivells).
 4. us_hores.png: hores fetes servir per rol respecte del pressupost diari.
 5. diferencia_agent_quadrant.png: diferència de recompensa per dia (agent -
-   quadrant) amb l'IC del 95 %. És el gràfic que mostra D2: al 2, els IC de cada
+   quadrant) amb l'IC del 95 %. És el gràfic del criteri d'èxit: al 2, els IC de cada
    política inclouen les diferències entre dies i no serveixen per comparar-les.
 
-Els gràfics 2, 4 i 5 necessiten resultats_fase7.json; l'1 i el 3, els agents.
+Els gràfics 2, 4 i 5 necessiten resultats_avaluacio.json; l'1 i el 3, els agents.
 
 Ús:  python -m backend.evaluation.plots [carpeta de sortida]
 """
@@ -258,12 +258,12 @@ def plot_hours_usage(results, output):
 
 
 # ----------------------------------------------------------------------
-# 5. Diferència agent - quadrant amb IC (D2)
+# 5. Diferència agent - quadrant amb IC (criteri d'èxit)
 # ----------------------------------------------------------------------
 def plot_difference(results, title, filename, output):
     """Diferència de recompensa per dia amb l'IC, per partició i amb els 30 dies junts.
 
-    Punt ple: compleix D2 (IC tot per sobre de 0 i espera que no empitjora més
+    Punt ple: compleix el criteri d'èxit (IC tot per sobre de 0 i espera que no empitjora més
     d'1 min). Punt buit: no el compleix.
     """
     condition = results["conditions"][MAIN_CONDITION]
@@ -276,7 +276,7 @@ def plot_difference(results, title, filename, output):
         checks = []
         for case in condition["cases"]:
             if case["scenario"] == scenario:
-                checks.append(case["d2"])
+                checks.append(case["success"])
         checks.append(condition["by_scenario"][scenario])
 
         axes.axhline(0, color=TEXT_SECONDARY, linewidth=1)
@@ -302,7 +302,7 @@ def plot_difference(results, title, filename, output):
         style_axes(axes)
     figure.suptitle(title, color=TEXT)
     figure.text(0.5, 0.01, "Per sobre de 0 guanya l'agent. Barres: IC del 95 %. "
-                "Punt ple: compleix D2. Punt buit: no el compleix.",
+                "Punt ple: compleix el criteri d'èxit. Punt buit: no el compleix.",
                 ha="center", fontsize=9, color=TEXT_SECONDARY)
     figure.tight_layout(rect=(0, 0.05, 1, 1))
     figure.savefig(output / filename, dpi=160)

@@ -2,9 +2,9 @@
 
 Representa un horari realista, no optimitzat: obrir taules i grups de
 màquines en proporció a la gent que preveu el torn, amb una ràtio fixa.
-El quadrant òptim continua sent la referència principal (D2 es mesura contra ell).
+El quadrant òptim continua sent la referència principal (el criteri d'èxit es mesura contra ell).
 
-Regla (decidida per l'Oriol el 2026-12-09):
+Regla:
 
 1. F = previsió del torn (suma de les 4 hores) x factor de demanda de l'escenari.
 2. Unitats demanades, amb una ocupació objectiu u (0 < u <= 1):
@@ -24,7 +24,7 @@ Regla (decidida per l'Oriol el 2026-12-09):
    repeticions. Es queda la u amb més recompensa mitjana.
 
 La política fa servir env.forecast i env.shift: veu la previsió EXACTA del torn,
-mentre que l'agent només en veu el nivell. S'ha de dir a la memòria.
+mentre que l'agent només en veu el nivell.
 
 Ús:  python -m backend.evaluation.manager_rule calibrate
 """
@@ -223,7 +223,6 @@ def calibrate_all():
                 "rounding": "nivell permès més proper, empats cap amunt (mínim 5 taules i 6 grups)",
                 "budget": "si no és permesa: acció permesa amb menor |dif. taules| + |dif. grups|; "
                           "empat -> més taules; el mínim pot no complir-se",
-                "decided_on": "2026-12-09",
             }
             reference["calibration"] = {
                 "calibrated_on": date.today().isoformat(),

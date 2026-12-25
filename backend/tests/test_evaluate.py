@@ -2,7 +2,7 @@
 
 No fan l'avaluació sencera: comproven que cap dia d'avaluació s'usa per
 entrenar, calibrar o fer llindars, que les comparacions són aparellades,
-l'estadística de D2 i la validació de plantilles.
+l'estadística del criteri d'èxit i la validació de plantilles.
 """
 
 import unittest
@@ -16,7 +16,7 @@ from backend.evaluation.baselines import (
 )
 from backend.evaluation.evaluate import (
     build_evaluation_env,
-    d2_check,
+    success_check,
     day_can_be_staffed,
     mean_and_ci,
     simulate_policies,
@@ -77,17 +77,17 @@ class StatisticsTest(unittest.TestCase):
         days = [{"wait": 100.0, "arrivals": 10.0}, {"wait": 0.0, "arrivals": 90.0}]
         self.assertAlmostEqual(wait_per_client(days), 1.0)
 
-    def test_d2_passes_only_with_both_conditions(self):
+    def test_criterion_passes_only_with_both_conditions(self):
         agent = [{"wait": 150.0, "arrivals": 100.0}]
         quadrant = [{"wait": 100.0, "arrivals": 100.0}]
         positive = [10.0, 12.0, 11.0, 9.0, 13.0]
-        self.assertTrue(d2_check(positive, agent, quadrant, 2.262)["passed"])
+        self.assertTrue(success_check(positive, agent, quadrant, 2.262)["passed"])
         # Espera +2 min per client: no passa encara que guanyi en recompensa.
         worse = [{"wait": 300.0, "arrivals": 100.0}]
-        self.assertFalse(d2_check(positive, worse, quadrant, 2.262)["passed"])
+        self.assertFalse(success_check(positive, worse, quadrant, 2.262)["passed"])
         # IC que toca el 0: no passa.
         mixed = [10.0, -12.0, 11.0, -9.0, 1.0]
-        self.assertFalse(d2_check(mixed, agent, quadrant, 2.262)["passed"])
+        self.assertFalse(success_check(mixed, agent, quadrant, 2.262)["passed"])
 
 
 class StaffingTest(unittest.TestCase):

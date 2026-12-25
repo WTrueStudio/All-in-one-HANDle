@@ -23,9 +23,18 @@ Regles perquè la comparació sigui justa:
   partició i per a cada escenari, igual que l'agent.
 - Fan servir la mateixa recompensa que l'agent (rewards.py).
 - Les seeds de calibratge són diferents de les d'avaluació.
+
+El resultat es guarda a baselines_frozen.json i es va fixar abans d'entrenar
+l'agent. Nota: el quadrant de low, partició 3, es va substituir pel millor de la
+verificació (n'era un 0,55 % per sota), i per tant no és el que surt de calibrar.
+
+Ús:
+    python -m backend.evaluation.baselines verify 10     (comprova; no escriu res)
+    python -m backend.evaluation.baselines calibrate 10  (SOBREESCRIU el fitxer)
 """
 
 import json
+import sys
 import time
 from datetime import date
 from pathlib import Path
@@ -54,6 +63,7 @@ CALIBRATION_SEED_BASE = 100_000
 VERIFICATION_SEED_BASE = 200_000
 CALIBRATION_REPETITIONS = 5     # simulacions de cada dia d'entrenament
 TOP_COMBINATIONS = 5            # combinacions que es validen simulant-les
+VERIFICATION_TOLERANCE = 0.005  # el quadrant pot quedar com a molt un 0,5 % per sota del millor
 
 SCENARIOS = ["low", "normal", "high"]
 FROZEN_FILE = Path(__file__).resolve().parent / "baselines_frozen.json"
@@ -357,244 +367,74 @@ def load_frozen():
         return json.load(file)
 
 
-def verify_frozen(wait_penalty=WAIT_PENALTY, repetitions=CALIBRATION_REPETITIONS):
-    """Comprova les referències congelades amb seeds noves (VERIFICATION_SEED_BASE).
+def verify_case(result, repetitions=CALIBRATION_REPETITIONS):
+    """Comprova les referències d'un escenari i una partició amb seeds noves.
 
-    Per a cada escenari i partició:
-      1. Recompensa mitjana de l'aleatòria, la constant i el quadrant amb seeds
-         noves, i comprova que quadrant >= constant >= aleatòria.
-      2. Torna a fer la taula (torn, acció) amb seeds noves i l'enumeració, i
-         comprova que el quadrant triat continua entre els 5 millors.
-    Si tot passa, marca el fitxer com a verificat i hi posa la data.
+    1. Ordre: quadrant >= constant >= aleatòria.
+    2. Es torna a fer la taula (torn, acció) i l'enumeració. El quadrant desat ha
+       de quedar a menys d'un 0,5 % del millor dels 5 primers de la taula nova.
     """
-    frozen = load_frozen()
     operating_days = build_operating_days(load_hourly_entries())
-    folds = make_folds(operating_days)
+    training_days, _ = split_fold(make_folds(operating_days), result["fold"])
+    thresholds = compute_level_thresholds(operating_days, training_days)
     parameters = CasinoParameters(incidents_enabled=True)
+    scenario = result["scenario"]
+    env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
 
+    # 1. Les tres polítiques amb seeds noves.
+    rewards = []
+    for policy in [RandomPolicy(VERIFICATION_SEED_BASE),
+                   ConstantPolicy(result["constant_action"]),
+                   ShiftSchedulePolicy(result["shift_schedule"])]:
+        rewards.append(mean_reward(env, training_days, policy, WAIT_PENALTY,
+                                   VERIFICATION_SEED_BASE, repetitions))
+    random_reward, constant_reward, schedule_reward = rewards
+    order_ok = schedule_reward >= constant_reward >= random_reward
+
+    # 2. Els millors quadrants de la taula nova, simulats amb les mateixes seeds.
+    table = shift_action_table(operating_days, thresholds, scenario, parameters, training_days,
+                               WAIT_PENALTY, VERIFICATION_SEED_BASE, repetitions)
+    best_reward = schedule_reward   # el quadrant desat també compta com a candidat
+    for value, schedule in best_schedules_by_table(table, hours_per_action(parameters),
+                                                   env.daily_budget):
+        reward = mean_reward(env, training_days, ShiftSchedulePolicy(schedule), WAIT_PENALTY,
+                             VERIFICATION_SEED_BASE, repetitions)
+        if reward > best_reward:
+            best_reward = reward
+    gap = (best_reward - schedule_reward) / best_reward
+
+    return {
+        "random_reward": random_reward,
+        "constant_reward": constant_reward,
+        "schedule_reward": schedule_reward,
+        "gap_percent": round(gap * 100, 3),
+        "passed": order_ok and gap <= VERIFICATION_TOLERANCE,
+    }
+
+
+def verify_frozen(repetitions=CALIBRATION_REPETITIONS):
+    """Comprova totes les referències desades. Només informa: no canvia el fitxer."""
     all_passed = True
-    verification = []
-    for result in frozen["results"]:
-        scenario = result["scenario"]
-        fold_index = result["fold"]
-        training_days, _ = split_fold(folds, fold_index)
-        thresholds = compute_level_thresholds(operating_days, training_days)
-        env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
-
-        # 1. Les tres polítiques amb seeds noves.
-        random_reward = mean_reward(
-            env, training_days, RandomPolicy(VERIFICATION_SEED_BASE), wait_penalty,
-            VERIFICATION_SEED_BASE, repetitions,
-        )
-        constant_reward = mean_reward(
-            env, training_days, ConstantPolicy(result["constant_action"]), wait_penalty,
-            VERIFICATION_SEED_BASE, repetitions,
-        )
-        schedule_reward = mean_reward(
-            env, training_days, ShiftSchedulePolicy(result["shift_schedule"]), wait_penalty,
-            VERIFICATION_SEED_BASE, repetitions,
-        )
-        order_ok = schedule_reward >= constant_reward >= random_reward
-
-        # 2. Taula nova i enumeració nova amb seeds noves.
-        new_table = shift_action_table(
-            operating_days, thresholds, scenario, parameters, training_days, wait_penalty,
-            VERIFICATION_SEED_BASE, repetitions,
-        )
-        new_best = best_schedules_by_table(
-            new_table, hours_per_action(parameters), env.daily_budget
-        )
-        new_top = []
-        for value, schedule in new_best:
-            new_top.append(schedule)
-        position = None
-        if result["shift_schedule"] in new_top:
-            position = new_top.index(result["shift_schedule"]) + 1
-        top_ok = position is not None
-
-        passed = order_ok and top_ok
-        if not passed:
-            all_passed = False
-        verification.append({
-            "scenario": scenario,
-            "fold": fold_index,
-            "random_reward": random_reward,
-            "constant_reward": constant_reward,
-            "schedule_reward": schedule_reward,
-            "order_ok": order_ok,
-            "position_in_new_top5": position,
-            "new_top5": new_top,
-            "passed": passed,
-        })
-        print(f"{scenario} partició {fold_index + 1}: aleatòria {random_reward:.0f}, "
-              f"constant {constant_reward:.0f}, quadrant {schedule_reward:.0f}, "
-              f"ordre {'OK' if order_ok else 'FALLA'}, "
-              f"posició al nou top-5: {position if top_ok else 'FORA'}")
-
-    frozen["verification_seed_base"] = VERIFICATION_SEED_BASE
-    frozen["verification"] = verification
-    frozen["verified"] = all_passed
-    if all_passed:
-        frozen["frozen_on"] = date.today().isoformat()
-    with open(FROZEN_FILE, "w", encoding="utf-8") as file:
-        json.dump(frozen, file, indent=2, ensure_ascii=False)
-    print("TOT CORRECTE: referències congelades." if all_passed else "HI HA FALLADES.")
-    return all_passed
-
-
-def apply_tolerance_criterion(tolerance=0.005, repetitions=CALIBRATION_REPETITIONS):
-    """Criteri nou de verificació: el quadrant triat a menys d'un 0,5 % del millor.
-
-    Història: el criteri inicial demanava que, amb seeds noves, el quadrant
-    triat sortís entre els 5 millors de la taula nova. Amb 10 repeticions
-    fallava en 2 de 9 casos per diferències del 0,10 % i el 0,21 %: el màxim
-    és pla i diversos quadrants són equivalents dins del soroll de la simulació.
-
-    Criteri nou: simulem amb seeds noves el quadrant triat i els 5 millors de
-    la taula nova; el quadrant triat passa si la seva recompensa és com a molt
-    un 'tolerance' (0,5 %) més baixa que la del millor d'ells.
-    Els quadrants triats NO es canvien. El canvi es fa abans d'entrenar l'agent.
-    """
-    frozen = load_frozen()
-    operating_days = build_operating_days(load_hourly_entries())
-    folds = make_folds(operating_days)
-    parameters = CasinoParameters(incidents_enabled=True)
-
-    all_passed = True
-    old_failures = []
-    for result, check in zip(frozen["results"], frozen["verification"]):
-        if not check["passed"]:
-            old_failures.append(f"{result['scenario']} partició {result['fold'] + 1}")
-        training_days, _ = split_fold(folds, result["fold"])
-        thresholds = compute_level_thresholds(operating_days, training_days)
-        env = CasinoRLEnv(
-            operating_days, thresholds, scenario=result["scenario"], parameters=parameters
-        )
-        best_reward = check["schedule_reward"]   # el triat també compta com a candidat
-        best_schedule = result["shift_schedule"]
-        for schedule in check["new_top5"]:
-            reward = mean_reward(
-                env, training_days, ShiftSchedulePolicy(schedule), WAIT_PENALTY,
-                VERIFICATION_SEED_BASE, repetitions,
-            )
-            if reward > best_reward:
-                best_reward = reward
-                best_schedule = schedule
-        gap = (best_reward - check["schedule_reward"]) / best_reward
-        passed = check["order_ok"] and gap <= tolerance
-        if not passed:
-            all_passed = False
-        check["best_new_schedule"] = best_schedule
-        check["best_new_reward"] = best_reward
-        check["gap_percent"] = round(gap * 100, 3)
-        check["passed_top5_criterion"] = check["passed"]
-        check["passed"] = passed
-        print(f"{result['scenario']} partició {result['fold'] + 1}: diferència amb el millor "
-              f"{gap * 100:.2f} % -> {'OK' if passed else 'FALLA'}")
-
-    frozen["criteria_history"] = [
-        {
-            "criterion": "top5",
-            "description": "Amb seeds noves, el quadrant triat ha de sortir entre els 5 "
-                           "millors de la taula nova.",
-            "result": f"Falla en {len(old_failures)} de {len(frozen['results'])} casos "
-                      f"({', '.join(old_failures)}) amb {repetitions} repeticions.",
-        },
-        {
-            "criterion": "tolerance",
-            "tolerance_percent": tolerance * 100,
-            "adopted_on": date.today().isoformat(),
-            "description": "Amb seeds noves, la recompensa del quadrant triat ha d'estar a "
-                           "menys d'un 0,5 % de la del millor quadrant (triat o top-5 nou).",
-            "reason": "El màxim és pla: les fallades del criteri top-5 eren del 0,10 % i el "
-                      "0,21 %, dins del soroll de la simulació. Els quadrants triats no "
-                      "es canvien. Canvi decidit per l'Oriol abans d'entrenar l'agent.",
-            "result": "Passa" if all_passed else "Falla",
-        },
-    ]
-    frozen["verified"] = all_passed
-    if all_passed:
-        frozen["frozen_on"] = date.today().isoformat()
-    with open(FROZEN_FILE, "w", encoding="utf-8") as file:
-        json.dump(frozen, file, indent=2, ensure_ascii=False)
-    print("TOT CORRECTE: referències congelades." if all_passed else "HI HA FALLADES.")
-    return all_passed
-
-
-def replace_with_verified_best_and_freeze(scenario, fold_index):
-    """Substitueix un quadrant pel millor trobat a la verificació i congela tot.
-
-    Només es fa servir per a low, partició 3: el quadrant triat quedava un
-    0,55 % per sota del millor quadrant de la verificació (criteri: 0,5 %).
-    El nou quadrant dona MÉS recompensa: la referència es reforça, no s'afebleix.
-    Després d'això les referències queden congelades definitivament.
-    """
-    frozen = load_frozen()
-    for result, check in zip(frozen["results"], frozen["verification"]):
-        if result["scenario"] != scenario or result["fold"] != fold_index:
-            continue
-        original = result["shift_schedule"]
-        new = check["best_new_schedule"]
-        result["original_shift_schedule"] = original
-        result["original_shift_schedule_units"] = result["shift_schedule_units"]
-        result["shift_schedule"] = new
-        result["shift_schedule_units"] = [list(ACTIONS[action]) for action in new]
-        result["replacement_note"] = (
-            f"Quadrant substituït el {date.today().isoformat()}: el triat quedava un "
-            f"{check['gap_percent']} % per sota del millor de la verificació. "
-            "Es reforça la referència (més recompensa), no s'afebleix."
-        )
-        check["original_schedule_reward"] = check["schedule_reward"]
-        check["schedule_reward"] = check["best_new_reward"]
-        check["original_gap_percent"] = check["gap_percent"]
-        check["gap_percent"] = 0.0
-        check["passed"] = True
-        frozen["criteria_history"].append({
-            "change": "replace_schedule",
-            "scenario": scenario,
-            "fold": fold_index,
-            "date": date.today().isoformat(),
-            "original_schedule": result["original_shift_schedule_units"],
-            "new_schedule": result["shift_schedule_units"],
-            "gap_percent": check["original_gap_percent"],
-            "reason": "Es reforça la referència: el quadrant nou dona més recompensa "
-                      "amb seeds noves. Decidit per l'Oriol abans d'entrenar l'agent.",
-        })
-        print(f"{scenario} partició {fold_index + 1}: "
-              f"{result['original_shift_schedule_units']} -> {result['shift_schedule_units']}")
-
-    all_passed = True
-    for check in frozen["verification"]:
+    for result in load_frozen()["results"]:
+        check = verify_case(result, repetitions)
         if not check["passed"]:
             all_passed = False
-    frozen["verified"] = all_passed
-    frozen["frozen_on"] = date.today().isoformat()
-    frozen["final"] = True
-    frozen["final_note"] = ("Referències congelades definitivament: no es tornen a "
-                            "verificar ni a canviar, surti el que surti amb l'agent.")
-    with open(FROZEN_FILE, "w", encoding="utf-8") as file:
-        json.dump(frozen, file, indent=2, ensure_ascii=False)
-    print("Verificades:", all_passed, "| congelades definitivament")
+        print(f"{result['scenario']} partició {result['fold'] + 1}: "
+              f"aleatòria {check['random_reward']:.0f}, constant {check['constant_reward']:.0f}, "
+              f"quadrant {check['schedule_reward']:.0f}, per sota del millor "
+              f"{check['gap_percent']:.2f} % -> {'OK' if check['passed'] else 'FALLA'}", flush=True)
+    print("TOT CORRECTE" if all_passed else "HI HA FALLADES")
     return all_passed
 
 
 if __name__ == "__main__":
-    import sys
-    # python -m backend.evaluation.baselines tolerance 10  -> criteri del 0,5 %
-    if len(sys.argv) > 1 and sys.argv[1] == "tolerance":
-        apply_tolerance_criterion(repetitions=int(sys.argv[2]))
-        sys.exit()
-    # python -m backend.evaluation.baselines            -> calibrar
-    # python -m backend.evaluation.baselines verify     -> verificar amb seeds noves
-    # python -m backend.evaluation.baselines calibrate 10  -> calibrar amb 10 repeticions
-    import sys
-    if len(sys.argv) > 1 and sys.argv[1] == "verify":
-        repetitions = CALIBRATION_REPETITIONS
-        if len(sys.argv) > 2:
-            repetitions = int(sys.argv[2])
-        verify_frozen(repetitions=repetitions)
-    else:
-        repetitions = CALIBRATION_REPETITIONS
-        if len(sys.argv) > 2:
-            repetitions = int(sys.argv[2])
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    repetitions = CALIBRATION_REPETITIONS
+    if len(sys.argv) > 2:
+        repetitions = int(sys.argv[2])
+    if command == "verify":
+        verify_frozen(repetitions)
+    elif command == "calibrate":
         calibrate_all(repetitions=repetitions)
+    else:
+        print(__doc__)

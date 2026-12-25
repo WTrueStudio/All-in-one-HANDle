@@ -1,22 +1,22 @@
-"""Fase 7: avaluació final de l'agent contra les quatre referències.
+"""Avaluació final de l'agent contra les quatre referències.
 
 Per a cada escenari (low, normal, high) i partició (1, 2, 3):
 1. Es carrega l'agent entrenat amb els 20 dies d'entrenament de la partició.
 2. Els llindars de nivell es calculen amb els 20 dies d'entrenament de la partició.
 3. Es mesuren 5 polítiques als 10 dies d'avaluació, amb les MATEIXES seeds
-   (300.000+, 30 repeticions per dia, D6) i soroll d'ingressos de 0,2:
+   (300.000+, 30 repeticions per dia) i soroll d'ingressos de 0,2:
    agent (greedy), quadrant òptim, constant, aleatòria i regla de gerent.
 4. Dues condicions: amb imprevistos (principal, la de l'entrenament) i sense
    imprevistos (secundària, mateixos agents i referències).
 
-Criteri d'èxit D2 (decidit per l'Oriol abans d'avaluar):
+Criteri d'èxit (fixat abans d'avaluar):
 - En un escenari i partició, l'agent és millor si l'IC del 95 % de la diferència
   de recompensa per dia (agent - quadrant òptim, n = 10 dies, t = 2,262) és tot
   per sobre de 0 I l'espera per client no empitjora més d'1 minut.
 - Globalment és millor si ho compleix en la majoria de casos: >= 5 de 9
   (condició amb imprevistos).
 - També s'informa per escenari amb els 30 dies junts (t = 2,045).
-D2 només es mesura contra el quadrant; contra les altres referències s'informa
+El criteri només es mesura contra el quadrant; contra les altres referències s'informa
 la diferència i el seu IC, sense criteri.
 
 A més, la validació de plantilles: l'acció de cada torn es converteix en
@@ -26,7 +26,7 @@ LIMITACIÓ: cada dia es comprova per separat, i el descans mínim d'11 h només
 actua entre dies diferents. Per tant, aquí el descans no queda comprovat.
 
 Ús:
-    python -m backend.evaluation.evaluate evaluate           (desa resultats_fase7.json)
+    python -m backend.evaluation.evaluate evaluate           (desa resultats_avaluacio.json)
 """
 
 import json
@@ -62,15 +62,15 @@ from backend.simulation.forecast import (
 from backend.simulation.rewards import WAIT_PENALTY
 
 EVALUATION_DIR = Path(__file__).resolve().parent
-RESULTS_FILE = EVALUATION_DIR / "resultats_fase7.json"
+RESULTS_FILE = EVALUATION_DIR / "resultats_avaluacio.json"
 
 EVALUATION_SEED_BASE = 300_000      # seeds reservades a l'avaluació final
-EVALUATION_REPETITIONS = 30         # D6: 30 seeds per dia d'avaluació
+EVALUATION_REPETITIONS = 30         # 30 seeds per dia d'avaluació
 REVENUE_VARIATION = 0.2
 T_PER_CASE = 2.262                  # t de Student, 9 graus de llibertat (10 dies)
 T_PER_SCENARIO = 2.045              # t de Student, 29 graus de llibertat (30 dies)
-MAX_WAIT_WORSENING = 1.0            # D2: l'espera per client pot empitjorar com a molt 1 min
-MAJORITY = 5                        # D2: majoria = 5 de 9 casos
+MAX_WAIT_WORSENING = 1.0            # l'espera per client pot empitjorar com a molt 1 min
+MAJORITY = 5                        # majoria: 5 de 9 casos
 WORKERS = 6                         # casos que se simulen alhora (6 nuclis físics)
 
 POLICIES = ["agent", "quadrant", "constant", "aleatoria", "regla_gerent"]
@@ -217,8 +217,8 @@ def day_differences(per_day, metric, policy, reference):
     return differences
 
 
-def d2_check(reward_differences, agent_days, quadrant_days, t_value):
-    """Aplica D2 a un conjunt de dies. Retorna l'IC, la diferència d'espera i si passa."""
+def success_check(reward_differences, agent_days, quadrant_days, t_value):
+    """Aplica el criteri d'èxit a un conjunt de dies. Retorna l'IC, l'espera i si passa."""
     interval = mean_and_ci(reward_differences, t_value)
     wait_difference = wait_per_client(agent_days) - wait_per_client(quadrant_days)
     passed = interval["low"] > 0 and wait_difference <= MAX_WAIT_WORSENING
@@ -312,7 +312,7 @@ def evaluate_case(scenario, fold, incidents, repetitions=EVALUATION_REPETITIONS)
         "per_day": per_day,
         "summary": summary,
         "comparisons": comparisons,
-        "d2": d2_check(day_differences(per_day, "reward", "agent", "quadrant"),
+        "success": success_check(day_differences(per_day, "reward", "agent", "quadrant"),
                        per_day["agent"], per_day["quadrant"], T_PER_CASE),
         "agent_actions": [[list(ACTIONS[a]) for a in day] for day in actions["agent"]],
         "staff_trimmed": trimmed,
@@ -323,7 +323,7 @@ def evaluate_case(scenario, fold, incidents, repetitions=EVALUATION_REPETITIONS)
 
 
 def aggregate_by_scenario(cases):
-    """D2 per escenari amb els 30 dies de les 3 particions (t = 2,045)."""
+    """Criteri d'èxit per escenari amb els 30 dies de les 3 particions (t = 2,045)."""
     aggregated = {}
     for scenario in SCENARIOS:
         differences = []
@@ -336,15 +336,15 @@ def aggregate_by_scenario(cases):
                                                         "agent", "quadrant")
             agent_days = agent_days + case["per_day"]["agent"]
             quadrant_days = quadrant_days + case["per_day"]["quadrant"]
-        aggregated[scenario] = d2_check(differences, agent_days, quadrant_days, T_PER_SCENARIO)
+        aggregated[scenario] = success_check(differences, agent_days, quadrant_days, T_PER_SCENARIO)
     return aggregated
 
 
 def count_passed(cases):
-    """Nombre de casos que compleixen D2."""
+    """Nombre de casos que compleixen el criteri d'èxit."""
     passed = 0
     for case in cases:
-        if case["d2"]["passed"]:
+        if case["success"]["passed"]:
             passed = passed + 1
     return passed
 
@@ -378,10 +378,10 @@ def evaluate_all(repetitions=EVALUATION_REPETITIONS):
             results["conditions"][condition] = {
                 "cases": cases,
                 "by_scenario": aggregate_by_scenario(cases),
-                "d2_cases_passed": passed,
-                "d2_majority": passed >= MAJORITY,
+                "cases_passed": passed,
+                "majority_passed": passed >= MAJORITY,
             }
-            print(f"[{condition}] D2: {passed}/9 casos", flush=True)
+            print(f"[{condition}] Criteri d'èxit: {passed}/9 casos", flush=True)
 
     with open(RESULTS_FILE, "w", encoding="utf-8") as file:
         json.dump(results, file, indent=1)
