@@ -1,0 +1,440 @@
+"""Polítiques de referència (sense aprenentatge) per comparar-les amb l'agent.
+
+En aquest fitxer hi ha tres referències, de menys a més exigent (la quarta, la
+regla de gerent, és a manager_rule.py):
+
+1. Aleatòria: a cada torn tria una acció permesa a l'atzar. És el control
+   mínim: si l'agent no la supera, hi ha un error.
+2. Fixa constant: la mateixa acció a tots els torns de tots els dies. Es tria
+   la millor de les accions que es poden mantenir els 5 torns sense passar-se
+   del pressupost d'hores.
+3. Fixa per torn: cada torn té la seva acció, la mateixa tots els dies (com
+   un quadrant de torns fet per un gerent). Es tria així:
+     a) Taula (torn, acció): recompensa mitjana de cada acció a cada torn,
+        simulant els dies d'entrenament SENSE pressupost d'hores (si no, les
+        accions grans es retallarien als últims torns i la taula mentiria).
+     b) Enumeració: es proven totes les combinacions de 5 accions (25^5) que
+        caben al pressupost d'hores i es queden les millors segons la taula.
+     c) Validació: les millors combinacions es simulen senceres, AMB
+        pressupost, i es tria la que dona més recompensa de veritat.
+
+Regles perquè la comparació sigui justa:
+- Les referències es calibren només amb els dies d'entrenament de cada
+  partició i per a cada escenari, igual que l'agent.
+- Fan servir la mateixa recompensa que l'agent (rewards.py).
+- Les seeds de calibratge són diferents de les d'avaluació.
+
+El resultat es guarda a baselines_frozen.json i es va fixar abans d'entrenar
+l'agent. Nota: el quadrant de low, partició 3, es va substituir pel millor de la
+verificació (n'era un 0,55 % per sota), i per tant no és el que surt de calibrar.
+
+Ús:
+    python -m backend.evaluation.baselines verify 10     (comprova; no escriu res)
+    python -m backend.evaluation.baselines calibrate 10  (SOBREESCRIU el fitxer)
+"""
+
+import json
+import sys
+import time
+from datetime import date
+from pathlib import Path
+from random import Random
+
+from backend.simulation.casino_rl_env import ACTIONS, ROLES, CasinoRLEnv, staff_for
+from backend.simulation.environment import CasinoParameters
+from backend.simulation.forecast import (
+    HOURS_PER_SHIFT,
+    SHIFTS_PER_DAY,
+    build_operating_days,
+    compute_level_thresholds,
+    load_hourly_entries,
+    make_folds,
+    split_fold,
+)
+from backend.simulation.rewards import WAIT_PENALTY, shift_reward
+
+
+# Rangs de seeds, separats perquè mai no coincideixin:
+#   0 - 99.999        entrenament de l'agent (una seed per episodi)
+#   100.000 - ...     calibratge de les referències
+#   200.000 - ...     verificació de les referències amb seeds noves
+#   300.000 - ...     avaluació final (evaluate.py)
+CALIBRATION_SEED_BASE = 100_000
+VERIFICATION_SEED_BASE = 200_000
+CALIBRATION_REPETITIONS = 5     # simulacions de cada dia d'entrenament
+TOP_COMBINATIONS = 5            # combinacions que es validen simulant-les
+VERIFICATION_TOLERANCE = 0.005  # el quadrant pot quedar com a molt un 0,5 % per sota del millor
+
+SCENARIOS = ["low", "normal", "high"]
+FROZEN_FILE = Path(__file__).resolve().parent / "baselines_frozen.json"
+
+
+# ----------------------------------------------------------------------
+# Les tres polítiques. Totes tenen el mateix mètode: choose(estat, permeses).
+# ----------------------------------------------------------------------
+class RandomPolicy:
+    """Tria una acció permesa a l'atzar."""
+
+    def __init__(self, seed):
+        self.rng = Random(seed)
+
+    def choose(self, state, allowed):
+        return self.rng.choice(allowed)
+
+
+class ConstantPolicy:
+    """Fa sempre la mateixa acció."""
+
+    def __init__(self, action):
+        self.action = action
+
+    def choose(self, state, allowed):
+        return self.action
+
+
+class ShiftSchedulePolicy:
+    """Fa l'acció del quadrant que toca segons el torn (state[0])."""
+
+    def __init__(self, schedule):
+        self.schedule = list(schedule)   # 5 accions, una per torn
+
+    def choose(self, state, allowed):
+        shift = state[0]
+        return self.schedule[shift]
+
+
+# ----------------------------------------------------------------------
+# Eines comunes
+# ----------------------------------------------------------------------
+def calibration_seed(day_index, repetition, seed_base=CALIBRATION_SEED_BASE):
+    """Seed única per a cada (dia d'entrenament, repetició) a partir d'una base."""
+    return seed_base + day_index * 100 + repetition
+
+
+def run_episode(env, day, seed, policy, wait_penalty=WAIT_PENALTY):
+    """Simula un dia sencer amb una política.
+
+    Retorna (recompensa total del dia, llista dels 5 'info' dels torns).
+    Si la política demana una acció no permesa (no hauria de passar), es
+    produeix un error: no la canviem en silenci.
+    """
+    state = env.reset(day, seed)
+    total_reward = 0.0
+    infos = []
+    done = False
+    while not done:
+        action = policy.choose(state, env.allowed_actions())
+        state, info, done = env.step(action)
+        total_reward = total_reward + shift_reward(info, wait_penalty)
+        infos.append(info)
+    return total_reward, infos
+
+
+def hours_per_action(parameters):
+    """Hores que gasta cada acció en un torn, per rol: {acció: {rol: hores}}."""
+    usage = {}
+    for action in range(len(ACTIONS)):
+        tables, groups = ACTIONS[action]
+        staff = staff_for(tables, groups, parameters)
+        usage[action] = {}
+        for role in ROLES:
+            usage[action][role] = staff[role] * HOURS_PER_SHIFT
+    return usage
+
+
+def fits_budget(schedule, usage, budget):
+    """Comprova si una llista d'accions (una per torn) cap al pressupost diari."""
+    for role in ROLES:
+        if budget[role] is None:
+            continue
+        total = 0
+        for action in schedule:
+            total = total + usage[action][role]
+        if total > budget[role]:
+            return False
+    return True
+
+
+def mean_reward(env, days, policy, wait_penalty=WAIT_PENALTY,
+                seed_base=CALIBRATION_SEED_BASE, repetitions=CALIBRATION_REPETITIONS):
+    """Recompensa mitjana per dia d'una política sobre els dies donats."""
+    total = 0.0
+    count = 0
+    for day_index in range(len(days)):
+        for repetition in range(repetitions):
+            seed = calibration_seed(day_index, repetition, seed_base)
+            reward, _ = run_episode(env, days[day_index], seed, policy, wait_penalty)
+            total = total + reward
+            count = count + 1
+    return total / count
+
+
+# ----------------------------------------------------------------------
+# 2. Fixa constant
+# ----------------------------------------------------------------------
+def best_constant_action(env, training_days, wait_penalty=WAIT_PENALTY,
+                         repetitions=CALIBRATION_REPETITIONS):
+    """Prova totes les accions que caben els 5 torns i retorna (millor acció, mitjanes)."""
+    usage = hours_per_action(env.parameters)
+    results = {}
+    for action in range(len(ACTIONS)):
+        schedule = [action] * SHIFTS_PER_DAY
+        if not fits_budget(schedule, usage, env.daily_budget):
+            continue   # no es pot mantenir tot el dia
+        results[action] = mean_reward(
+            env, training_days, ConstantPolicy(action), wait_penalty, repetitions=repetitions
+        )
+
+    best_action = None
+    for action in results:
+        if best_action is None or results[action] > results[best_action]:
+            best_action = action
+    return best_action, results
+
+
+# ----------------------------------------------------------------------
+# 3. Fixa per torn
+# ----------------------------------------------------------------------
+def shift_action_table(operating_days, thresholds, scenario, parameters, training_days,
+                       wait_penalty=WAIT_PENALTY, seed_base=CALIBRATION_SEED_BASE,
+                       repetitions=CALIBRATION_REPETITIONS):
+    """Pas a): recompensa mitjana de cada (torn, acció), SENSE pressupost d'hores.
+
+    Per a cada acció simulem els dies d'entrenament amb aquesta acció a tots
+    els torns i apuntem la recompensa de cada torn per separat.
+    Retorna table[torn][acció].
+    """
+    # Mateixos paràmetres però amb el pressupost diari desactivat (None).
+    unlimited = CasinoParameters(
+        incidents_enabled=parameters.incidents_enabled,
+        revenue_variation=parameters.revenue_variation,
+        max_daily_hours_per_worker=None,
+    )
+    env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=unlimited)
+
+    table = []
+    for shift in range(SHIFTS_PER_DAY):
+        table.append([0.0] * len(ACTIONS))
+
+    runs = len(training_days) * repetitions   # simulacions per acció
+    for action in range(len(ACTIONS)):
+        policy = ConstantPolicy(action)
+        for day_index in range(len(training_days)):
+            for repetition in range(repetitions):
+                seed = calibration_seed(day_index, repetition, seed_base)
+                _, infos = run_episode(env, training_days[day_index], seed, policy, wait_penalty)
+                for shift in range(SHIFTS_PER_DAY):
+                    table[shift][action] = table[shift][action] + shift_reward(
+                        infos[shift], wait_penalty
+                    )
+
+    # Passem de sumes a mitjanes.
+    for shift in range(SHIFTS_PER_DAY):
+        for action in range(len(ACTIONS)):
+            table[shift][action] = table[shift][action] / runs
+    return table
+
+
+def best_schedules_by_table(table, usage, budget, how_many=TOP_COMBINATIONS):
+    """Pas b): enumera totes les combinacions de 5 accions que caben al pressupost.
+
+    Fem 5 bucles niats (un per torn). Abans d'entrar al bucle següent comprovem
+    si les hores gastades fins ara ja superen el pressupost: si és així, no cal
+    provar cap continuació (poda). Retorna les 'how_many' millors combinacions
+    segons la taula, com a llista de (valor estimat, [a0, a1, a2, a3, a4]).
+    """
+    best = []   # llista ordenada de més a menys valor
+    actions = range(len(ACTIONS))
+
+    for a0 in actions:
+        if not fits_budget([a0], usage, budget):
+            continue
+        for a1 in actions:
+            if not fits_budget([a0, a1], usage, budget):
+                continue
+            for a2 in actions:
+                if not fits_budget([a0, a1, a2], usage, budget):
+                    continue
+                for a3 in actions:
+                    if not fits_budget([a0, a1, a2, a3], usage, budget):
+                        continue
+                    for a4 in actions:
+                        schedule = [a0, a1, a2, a3, a4]
+                        if not fits_budget(schedule, usage, budget):
+                            continue
+                        value = (table[0][a0] + table[1][a1] + table[2][a2]
+                                 + table[3][a3] + table[4][a4])
+                        insert_if_among_best(best, value, schedule, how_many)
+    return best
+
+
+def insert_if_among_best(best, value, schedule, how_many):
+    """Afegeix (valor, quadrant) a 'best' si és dels 'how_many' millors.
+
+    'best' està ordenada de més a menys valor. Busquem la posició on toca
+    i, si la llista es fa massa llarga, traiem l'últim (el pitjor).
+    """
+    if len(best) == how_many and value <= best[-1][0]:
+        return
+    position = 0
+    while position < len(best) and best[position][0] >= value:
+        position = position + 1
+    best.insert(position, (value, schedule))
+    if len(best) > how_many:
+        best.pop()
+
+
+def best_shift_schedule(env, operating_days, thresholds, scenario, training_days,
+                        wait_penalty=WAIT_PENALTY, repetitions=CALIBRATION_REPETITIONS):
+    """Passos a), b) i c). Retorna (millor quadrant, informació del calibratge)."""
+    table = shift_action_table(
+        operating_days, thresholds, scenario, env.parameters, training_days, wait_penalty,
+        repetitions=repetitions,
+    )
+    usage = hours_per_action(env.parameters)
+    candidates = best_schedules_by_table(table, usage, env.daily_budget)
+
+    # Pas c): simulem cada candidat sencer, amb pressupost, i triem el millor real.
+    validated = []
+    for estimated, schedule in candidates:
+        simulated = mean_reward(
+            env, training_days, ShiftSchedulePolicy(schedule), wait_penalty,
+            repetitions=repetitions,
+        )
+        validated.append({"schedule": schedule, "estimated": estimated, "simulated": simulated})
+
+    best = validated[0]
+    for candidate in validated:
+        if candidate["simulated"] > best["simulated"]:
+            best = candidate
+    return best["schedule"], {"table": table, "candidates": validated}
+
+
+# ----------------------------------------------------------------------
+# Calibratge complet i congelació
+# ----------------------------------------------------------------------
+def calibrate_all(wait_penalty=WAIT_PENALTY, repetitions=CALIBRATION_REPETITIONS):
+    """Calibra les referències per a cada escenari i partició i les desa congelades."""
+    operating_days = build_operating_days(load_hourly_entries())
+    folds = make_folds(operating_days)
+    # Mateixes condicions que l'entrenament final de l'agent:
+    # imprevistos activats i variació d'ingressos per defecte (20 %).
+    parameters = CasinoParameters(incidents_enabled=True)
+
+    frozen = {
+        "frozen_on": date.today().isoformat(),
+        "wait_penalty": wait_penalty,
+        "calibration_repetitions": repetitions,
+        "incidents_enabled": True,
+        "revenue_variation": parameters.revenue_variation,
+        "results": [],
+    }
+    for scenario in SCENARIOS:
+        for fold_index in range(len(folds)):
+            start = time.time()
+            training_days, _ = split_fold(folds, fold_index)
+            thresholds = compute_level_thresholds(operating_days, training_days)
+            env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
+
+            constant, constant_results = best_constant_action(
+                env, training_days, wait_penalty, repetitions
+            )
+            schedule, details = best_shift_schedule(
+                env, operating_days, thresholds, scenario, training_days, wait_penalty,
+                repetitions,
+            )
+            frozen["results"].append({
+                "scenario": scenario,
+                "fold": fold_index,
+                "constant_action": constant,
+                "constant_units": list(ACTIONS[constant]),
+                "constant_mean_reward": constant_results[constant],
+                "shift_schedule": schedule,
+                "shift_schedule_units": [list(ACTIONS[action]) for action in schedule],
+                "shift_candidates": details["candidates"],
+            })
+            print(f"{scenario} partició {fold_index + 1}: constant {ACTIONS[constant]}, "
+                  f"quadrant {[ACTIONS[a] for a in schedule]} ({time.time() - start:.0f} s)")
+
+    with open(FROZEN_FILE, "w", encoding="utf-8") as file:
+        json.dump(frozen, file, indent=2, ensure_ascii=False)
+    return frozen
+
+
+def load_frozen():
+    """Llegeix les referències congelades."""
+    with open(FROZEN_FILE, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def verify_case(result, repetitions=CALIBRATION_REPETITIONS):
+    """Comprova les referències d'un escenari i una partició amb seeds noves.
+
+    1. Ordre: quadrant >= constant >= aleatòria.
+    2. Es torna a fer la taula (torn, acció) i l'enumeració. El quadrant desat ha
+       de quedar a menys d'un 0,5 % del millor dels 5 primers de la taula nova.
+    """
+    operating_days = build_operating_days(load_hourly_entries())
+    training_days, _ = split_fold(make_folds(operating_days), result["fold"])
+    thresholds = compute_level_thresholds(operating_days, training_days)
+    parameters = CasinoParameters(incidents_enabled=True)
+    scenario = result["scenario"]
+    env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
+
+    # 1. Les tres polítiques amb seeds noves.
+    rewards = []
+    for policy in [RandomPolicy(VERIFICATION_SEED_BASE),
+                   ConstantPolicy(result["constant_action"]),
+                   ShiftSchedulePolicy(result["shift_schedule"])]:
+        rewards.append(mean_reward(env, training_days, policy, WAIT_PENALTY,
+                                   VERIFICATION_SEED_BASE, repetitions))
+    random_reward, constant_reward, schedule_reward = rewards
+    order_ok = schedule_reward >= constant_reward >= random_reward
+
+    # 2. Els millors quadrants de la taula nova, simulats amb les mateixes seeds.
+    table = shift_action_table(operating_days, thresholds, scenario, parameters, training_days,
+                               WAIT_PENALTY, VERIFICATION_SEED_BASE, repetitions)
+    best_reward = schedule_reward   # el quadrant desat també compta com a candidat
+    for value, schedule in best_schedules_by_table(table, hours_per_action(parameters),
+                                                   env.daily_budget):
+        reward = mean_reward(env, training_days, ShiftSchedulePolicy(schedule), WAIT_PENALTY,
+                             VERIFICATION_SEED_BASE, repetitions)
+        if reward > best_reward:
+            best_reward = reward
+    gap = (best_reward - schedule_reward) / best_reward
+
+    return {
+        "random_reward": random_reward,
+        "constant_reward": constant_reward,
+        "schedule_reward": schedule_reward,
+        "gap_percent": round(gap * 100, 3),
+        "passed": order_ok and gap <= VERIFICATION_TOLERANCE,
+    }
+
+
+def verify_frozen(repetitions=CALIBRATION_REPETITIONS):
+    """Comprova totes les referències desades. Només informa: no canvia el fitxer."""
+    all_passed = True
+    for result in load_frozen()["results"]:
+        check = verify_case(result, repetitions)
+        if not check["passed"]:
+            all_passed = False
+        print(f"{result['scenario']} partició {result['fold'] + 1}: "
+              f"aleatòria {check['random_reward']:.0f}, constant {check['constant_reward']:.0f}, "
+              f"quadrant {check['schedule_reward']:.0f}, per sota del millor "
+              f"{check['gap_percent']:.2f} % -> {'OK' if check['passed'] else 'FALLA'}", flush=True)
+    print("TOT CORRECTE" if all_passed else "HI HA FALLADES")
+    return all_passed
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    repetitions = CALIBRATION_REPETITIONS
+    if len(sys.argv) > 2:
+        repetitions = int(sys.argv[2])
+    if command == "verify":
+        verify_frozen(repetitions)
+    elif command == "calibrate":
+        calibrate_all(repetitions=repetitions)
+    else:
+        print(__doc__)
