@@ -46,7 +46,7 @@ Para generar una jornada con el agente entrenado y abrirla en Miniverse, ejecuta
 .\iniciar-miniverse.cmd --qlearning
 ```
 
-Por defecto usa el agente `normal`, partición 3, el primer día de evaluación y una semilla fija. El generador aplica la política greedy, convierte las cinco acciones en aperturas de mesas y grupos, asigna el personal por rol y prepara las rutas para el visor. El archivo resultante es `miniverse/demo/public/worlds/casino/rutas-equipo.json`.
+Por defecto usa el agente `normal`, partición 3, el primer día de evaluación y una semilla fija. El generador aplica la política greedy, convierte las cinco acciones en aperturas de mesas y grupos, asigna el personal por rol y usa las llegadas muestreadas por el simulador para animar a los clientes: entran, esperan un asiento disponible, juegan y salen. Las visitas que no encuentran una instalación abierta o asiento dentro de la espera máxima no aparecen en el visor. El archivo resultante es `miniverse/demo/public/worlds/casino/rutas-equipo.json`.
 
 También se puede generar la reproducción manualmente y elegir otro escenario, partición o día de evaluación:
 

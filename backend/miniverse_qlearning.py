@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from random import Random
 
 from backend.algorithms.backtracking import assign_staff_blocks
 from backend.algorithms.reinforcement import GreedyPolicy
@@ -22,6 +23,64 @@ ROLE_NAMES = {
     "slot_attendant": "Atención de máquinas",
     "security": "Seguridad",
 }
+DAY_END_MINUTE = 20 * 60
+MAX_VISITOR_WAIT_MINUTES = 30
+
+
+def visitors_from_arrivals(infos, world, parameters, seed):
+    """Convierte las llegadas muestreadas por el simulador en visitas animables."""
+    seats_by_installation = {}
+    for index, prop in enumerate(world["props"]):
+        installation = prop.get("instalacion")
+        if installation and prop["imagen"].startswith("taburete-"):
+            seats_by_installation.setdefault(installation, []).append(index)
+
+    random = Random(seed + 9107)
+    occupied_until = {}
+    visitors = []
+    arrivals = [customer for info in infos for customer in info["customer_arrivals"]]
+    for customer in sorted(arrivals, key=lambda item: item["minute"]):
+        arrival = round(float(customer["minute"]), 2)
+        if customer["type"] == "table":
+            installations = [f"taula_{number}" for number in range(1, customer["tables"] + 1)]
+            session_minutes = parameters.table_session_minutes
+        else:
+            installations = [f"grup_{number}" for number in customer["groups"]]
+            session_minutes = parameters.machine_session_minutes
+
+        seats = [
+            (installation, index)
+            for installation in installations
+            for index in seats_by_installation.get(installation, [])
+        ]
+        if not seats:
+            continue
+
+        walking_in = random.uniform(2, 7)
+        choices = [
+            (max(arrival + walking_in, occupied_until.get(index, 0)), index, installation)
+            for installation, index in seats
+        ]
+        seated, seat_index, installation = min(choices)
+        if seated - arrival > MAX_VISITOR_WAIT_MINUTES:
+            continue
+
+        seated = round(seated, 2)
+        stands = min(seated + session_minutes, DAY_END_MINUTE - 4)
+        leaves = min(stands + 4, DAY_END_MINUTE)
+        if not arrival < seated < stands < leaves:
+            continue
+
+        occupied_until[seat_index] = stands
+        visitors.append({
+            "id": f"cliente_{len(visitors) + 1:04d}",
+            "instalacion": installation,
+            "llegada": arrival,
+            "sentado": seated,
+            "seLevanta": stands,
+            "salida": leaves,
+        })
+    return visitors
 
 
 def destinations_for_role(role, count, tables, groups, parameters):
@@ -114,7 +173,15 @@ def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
             "asignaciones": assignments,
         })
 
-    return {"version": 1, "mapa": "casino", "empleados": employees, "franjas": frames}
+    world = read_json(MAP_FILE)
+    visitors = visitors_from_arrivals(infos, world, env.parameters, seed)
+    return {
+        "version": 1,
+        "mapa": "casino",
+        "empleados": employees,
+        "franjas": frames,
+        "clientes": visitors,
+    }
 
 
 def main():
@@ -140,6 +207,7 @@ def main():
         parser.exit(2, f"Error: {exc}\n")
 
     print(f"Reproducción Q-Learning guardada en {args.output}")
+    print(f"  {len(plan['clientes'])} visitantes con ruta de entrada, estancia y salida")
     for frame in plan["franjas"]:
         print(f"  {frame['id']}: {frame['taules']} mesas, {frame['grups']} grupos")
 
