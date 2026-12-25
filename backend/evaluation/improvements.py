@@ -62,6 +62,7 @@ from backend.evaluation.train import (
     LOG_COLUMNS,
     LOG_FILE,
     find_frozen,
+    state_coverage,
     train_one,
     visit_summary,
 )
@@ -201,12 +202,17 @@ def train_variant(scenario, variant, wait_penalty=WAIT_PENALTY):
     name = f"validacio_{scenario}_{variant['tag']}"
     agent.save(RESULTS_DIR / f"{name}.json")
     with open(RESULTS_DIR / f"{name}_curve.json", "w", encoding="utf-8") as file:
-        json.dump({"block": 500, "curve": curve}, file, indent=1)
+        # Com a train.py, desem quants nivells de previsió fa servir l'agent.
+        json.dump({"block": 500, "curve": curve, "number_of_levels": variant["levels"],
+                   "alpha_min": variant["alpha_min"], "episodes": variant["episodes"]},
+                  file, indent=1)
 
     states, pairs, few = visit_summary(agent)
     result["states_visited"] = states
     result["pairs_visited"] = pairs
     result["pairs_under_20_visits"] = few
+    # Cobertura: estats assolibles amb els 14 dies d'entrenament que l'agent no ha vist.
+    result["coverage"] = state_coverage(agent, env, inner_training)
     result["seconds"] = round(time.time() - start)
     return result
 
@@ -398,13 +404,16 @@ def log_scenario(results):
             "agent_recompensa": round(result["reward"], 1),
             "quadrant_recompensa": round(schedule["reward"], 1),
             "agent_benefici": round(result["profit"], 1),
-            "agent_espera_min_client": round(result["wait_customer_minutes"], 1),
+            "agent_espera_min_dia": round(result["wait_customer_minutes"], 1),
+            "agent_espera_per_client": round(result["wait_per_client"], 2),
             "quadrant_benefici": round(schedule["profit"], 1),
-            "quadrant_espera_min_client": round(schedule["wait_customer_minutes"], 1),
+            "quadrant_espera_min_dia": round(schedule["wait_customer_minutes"], 1),
+            "quadrant_espera_per_client": round(schedule["wait_per_client"], 2),
             "segons": result["seconds"],
             "nota": (f"Validacio interna particio 1: 14 dies entrenament, 6 validacio (25-30 ago), "
                      f"seeds 400000+, 30 rep. nivells_previsio={variant['levels']}. "
-                     f"Espera per client {result['wait_per_client']:.2f} min. "
+                     f"estats_assolibles={result['coverage']['reachable']}, "
+                     f"no_visitats={len(result['coverage']['missing'])}. "
                      f"Sostre {ceiling['reward']:.1f}. Quadrant nomes informatiu "
                      f"(calibrat amb dies que inclouen els de validacio)."),
         })

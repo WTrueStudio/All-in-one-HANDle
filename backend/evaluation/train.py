@@ -28,7 +28,7 @@ from backend.evaluation.baselines import (
     load_frozen,
     run_episode,
 )
-from backend.simulation.casino_rl_env import ACTIONS, CasinoRLEnv
+from backend.simulation.casino_rl_env import ACTIONS, CasinoRLEnv, reachable_states
 from backend.simulation.environment import CasinoParameters
 from backend.simulation.forecast import (
     NUMBER_OF_LEVELS,
@@ -48,10 +48,25 @@ LOG_COLUMNS = [
     "epsilon_inicial", "epsilon_final", "wait_penalty", "variacio_ingressos",
     "imprevistos", "estats_visitats", "parelles_visitades", "parelles_menys_20_visites",
     "agent_recompensa", "quadrant_recompensa", "constant_recompensa",
-    "aleatoria_recompensa", "agent_benefici", "agent_espera_min_client",
-    "quadrant_benefici", "quadrant_espera_min_client", "segons", "nota",
+    "aleatoria_recompensa", "agent_benefici", "agent_espera_min_dia", "agent_espera_per_client",
+    "quadrant_benefici", "quadrant_espera_min_dia", "quadrant_espera_per_client", "segons", "nota",
 ]
+# Columnes d'espera (canvi del 2026-12-09, decidit per l'Oriol):
+#   agent_espera_min_dia:    minuts-client d'espera per dia (suma de l'espera de tots
+#                            els clients). Abans es deia agent_espera_min_client, un
+#                            nom erroni: no era per client.
+#   agent_espera_per_client: espera mitjana per client en minuts (suma d'espera /
+#                            suma d'arribades), la que fa servir D2. Buida a les
+#                            files anteriors al canvi.
+#   quadrant_espera_min_dia i quadrant_espera_per_client: el mateix per al quadrant
+#                            (abans quadrant_espera_min_client, també per dia).
 QUICK_CHECK_REPETITIONS = 5
+
+# Els 9 agents de la fase 5 (commit 18747f1) es van desar abans que la corba
+# guardés 'number_of_levels'. Es van entrenar amb 3 nivells de previsió, i així
+# es tracten: si la corba no diu res, l'agent és de 3 nivells (decisió de l'Oriol,
+# 2026-12-09, registrada a registre_experiments.csv).
+LEGACY_NUMBER_OF_LEVELS = 3
 
 
 def build_env(scenario, fold, revenue_variation=0.2, incidents=True,
@@ -70,10 +85,15 @@ def build_env(scenario, fold, revenue_variation=0.2, incidents=True,
 
 def evaluate_policy(env, days, policy, wait_penalty=WAIT_PENALTY,
                     seed_base=VERIFICATION_SEED_BASE, repetitions=QUICK_CHECK_REPETITIONS):
-    """Mitjanes per dia de recompensa, benefici i espera d'una política."""
+    """Mitjanes per dia de recompensa, benefici i espera d'una política.
+
+    'wait' són minuts-client d'espera per dia; 'wait_per_client', minuts per client
+    (suma d'espera / suma d'arribades, com a D2).
+    """
     reward_total = 0.0
     profit_total = 0.0
     wait_total = 0.0
+    arrivals_total = 0
     count = 0
     for day_index in range(len(days)):
         for repetition in range(repetitions):
@@ -83,11 +103,16 @@ def evaluate_policy(env, days, policy, wait_penalty=WAIT_PENALTY,
             for info in infos:
                 profit_total = profit_total + info["profit"]
                 wait_total = wait_total + info["waiting_customer_minutes"]
+                arrivals_total = arrivals_total + info["arrivals"]
             count = count + 1
+    wait_per_client = 0.0
+    if arrivals_total > 0:
+        wait_per_client = wait_total / arrivals_total
     return {
         "reward": reward_total / count,
         "profit": profit_total / count,
         "wait": wait_total / count,
+        "wait_per_client": wait_per_client,
     }
 
 
@@ -100,6 +125,39 @@ def visit_summary(agent):
         if count < 20:
             few = few + 1
     return len(states), len(agent.visits), few
+
+
+def state_coverage(agent, env, days):
+    """Compara els estats visitats per l'agent amb els que es poden assolir.
+
+    days: els dies amb què s'ha entrenat (els llindars de l'entorn han de ser
+    els mateixos de l'entrenament). Retorna un diccionari amb el nombre d'estats
+    assolibles, quants n'ha visitat l'agent i la llista dels que no ha visitat.
+    """
+    reachable = reachable_states(env, days)
+    visited = set()
+    for (state, action) in agent.visits:
+        visited.add(state)
+    missing = []
+    for state in sorted(reachable):
+        if state not in visited:
+            missing.append(list(state))
+    return {
+        "reachable": len(reachable),
+        "visited_reachable": len(reachable) - len(missing),
+        "missing": missing,
+    }
+
+
+def agent_number_of_levels(curve_path):
+    """Nivells de previsió amb què es va entrenar un agent, segons el seu _curve.json.
+
+    Si el fitxer no té 'number_of_levels' (agents de la fase 5), retorna
+    LEGACY_NUMBER_OF_LEVELS (3).
+    """
+    with open(curve_path, encoding="utf-8") as file:
+        data = json.load(file)
+    return data.get("number_of_levels", LEGACY_NUMBER_OF_LEVELS)
 
 
 def describe_policy(agent):
@@ -153,6 +211,7 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
     random_result = evaluate_policy(
         env, training_days, RandomPolicy(VERIFICATION_SEED_BASE), wait_penalty
     )
+    coverage = state_coverage(agent, env, training_days)
     seconds = time.time() - start
 
     # Desem l'agent i la corba.
@@ -188,11 +247,14 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
         "constant_recompensa": round(constant_result["reward"], 1),
         "aleatoria_recompensa": round(random_result["reward"], 1),
         "agent_benefici": round(agent_result["profit"], 1),
-        "agent_espera_min_client": round(agent_result["wait"], 1),
+        "agent_espera_min_dia": round(agent_result["wait"], 1),
+        "agent_espera_per_client": round(agent_result["wait_per_client"], 2),
         "quadrant_benefici": round(schedule_result["profit"], 1),
-        "quadrant_espera_min_client": round(schedule_result["wait"], 1),
+        "quadrant_espera_min_dia": round(schedule_result["wait"], 1),
+        "quadrant_espera_per_client": round(schedule_result["wait_per_client"], 2),
         "segons": round(seconds),
-        "nota": f"nivells_previsio={number_of_levels}. {note}".strip(),
+        "nota": (f"nivells_previsio={number_of_levels}. estats_assolibles={coverage['reachable']}, "
+                 f"no_visitats={len(coverage['missing'])}. {note}").strip(),
     }
     new_file = not LOG_FILE.exists()
     with open(LOG_FILE, "a", encoding="utf-8", newline="") as file:
@@ -222,6 +284,7 @@ if __name__ == "__main__":
     for state, action, units, value, visits in describe_policy(agent):
         print(f"  {state} -> {units}  Q={value:.0f}  visites={visits}")
     for key in ["agent_recompensa", "quadrant_recompensa", "constant_recompensa",
-                "aleatoria_recompensa", "agent_espera_min_client", "quadrant_espera_min_client",
+                "aleatoria_recompensa", "agent_espera_min_dia", "agent_espera_per_client",
+                "quadrant_espera_min_dia", "quadrant_espera_per_client",
                 "estats_visitats", "parelles_menys_20_visites", "segons"]:
         print(f"{key}: {row[key]}")

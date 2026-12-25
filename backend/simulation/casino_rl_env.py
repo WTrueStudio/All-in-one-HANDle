@@ -91,6 +91,87 @@ def staff_for(tables, groups, parameters):
     return staff
 
 
+def hours_level_from(remaining, daily_budget):
+    """Nivell d'hores restants (0, 1 o 2) a partir de les hores que queden a cada rol.
+
+    remaining: {rol: hores que queden avui} (None = rol sense límit diari).
+    daily_budget: {rol: pressupost diari complet en hores} (None = sense límit).
+    El nivell el marca el rol més escàs (decisió D5, vegeu HOURS_LEVEL_LIMITS).
+    """
+    lowest_fraction = 1.0
+    for role in ROLES:
+        budget = daily_budget[role]
+        # Els rols sense límit (o sense pressupost) no compten.
+        if budget is None or budget == 0 or remaining[role] is None:
+            continue
+        fraction = remaining[role] / budget
+        if fraction < lowest_fraction:
+            lowest_fraction = fraction
+
+    # Cada límit superat puja un nivell: >30 % -> 1, >60 % -> 2.
+    level = 0
+    for limit in HOURS_LEVEL_LIMITS:
+        if lowest_fraction > limit:
+            level = level + 1
+    return level
+
+
+def action_fits(action, remaining, parameters):
+    """Comprova si una acció es pot pagar amb les hores que queden (màscara de pressupost).
+
+    Una acció hi cap si, per a cada rol, persones x 4 hores <= hores restants.
+    """
+    tables, groups = ACTIONS[action]
+    staff = staff_for(tables, groups, parameters)
+    for role in ROLES:
+        if remaining[role] is None:
+            continue   # rol sense límit diari
+        needed = staff[role] * HOURS_PER_SHIFT
+        if needed > remaining[role]:
+            return False
+    return True
+
+
+def reachable_states(env, days):
+    """Tots els estats que l'agent es pot trobar en aquests dies amb accions permeses.
+
+    Serveix per comprovar la cobertura de l'entrenament: un agent hauria d'haver
+    visitat tots aquests estats.
+
+    No cal simular: les hores que gasta un torn no depenen de l'atzar. Cada
+    acció gasta persones x 4 hores per rol (les absències també ocupen el bloc
+    i l'embolcall no crida reserves), i el nivell de previsió de cada torn surt
+    de la previsió del dia i dels llindars. Per a cada dia recorrem, torn a torn,
+    totes les combinacions d'hores restants que es poden assolir.
+    """
+    states = set()
+    for day in days:
+        totals = shift_totals(env.operating_days[day])
+        # Al començar el dia queda tot el pressupost.
+        frontier = [dict(env.daily_budget)]
+        for shift in range(SHIFTS_PER_DAY):
+            level = forecast_level(totals[shift], env.thresholds[shift])
+            # Hores restants possibles al torn següent; la clau evita repetits.
+            next_frontier = {}
+            for remaining in frontier:
+                states.add((shift, level, hours_level_from(remaining, env.daily_budget)))
+                for action in range(len(ACTIONS)):
+                    if not action_fits(action, remaining, env.parameters):
+                        continue
+                    tables, groups = ACTIONS[action]
+                    staff = staff_for(tables, groups, env.parameters)
+                    after = {}
+                    for role in ROLES:
+                        if remaining[role] is None:
+                            after[role] = None
+                        else:
+                            after[role] = remaining[role] - staff[role] * HOURS_PER_SHIFT
+                    key = tuple(after[role] for role in ROLES)
+                    next_frontier[key] = after
+            frontier = list(next_frontier.values())
+    return states
+
+
 class CasinoRLEnv:
     """Entorn per torns per a l'agent de Q-Learning.
 
@@ -159,21 +240,7 @@ class CasinoRLEnv:
 
     def hours_level(self):
         """Nivell d'hores restants segons el rol més escàs (0, 1 o 2)."""
-        remaining = self.hours_left()
-        lowest_fraction = 1.0
-        for role in ROLES:
-            budget = self.daily_budget[role]
-            if budget is None or budget == 0 or remaining[role] is None:
-                continue
-            fraction = remaining[role] / budget
-            if fraction < lowest_fraction:
-                lowest_fraction = fraction
-
-        level = 0
-        for limit in HOURS_LEVEL_LIMITS:
-            if lowest_fraction > limit:
-                level = level + 1
-        return level
+        return hours_level_from(self.hours_left(), self.daily_budget)
 
     def state(self):
         """Estat discret actual: (torn, nivell de previsió, nivell d'hores).
@@ -195,16 +262,7 @@ class CasinoRLEnv:
         remaining = self.hours_left()
         allowed = []
         for action in range(len(ACTIONS)):
-            tables, groups = ACTIONS[action]
-            staff = staff_for(tables, groups, self.parameters)
-            fits = True
-            for role in ROLES:
-                if remaining[role] is None:
-                    continue   # rol sense límit diari
-                needed = staff[role] * HOURS_PER_SHIFT
-                if needed > remaining[role]:
-                    fits = False
-            if fits:
+            if action_fits(action, remaining, self.parameters):
                 allowed.append(action)
         return allowed
 

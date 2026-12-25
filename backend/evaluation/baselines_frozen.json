@@ -1495,7 +1495,954 @@
       "reason": "Representar un horari realista, no optimitzat.",
       "description": "Taules i grups proporcionals a la previsió del torn amb una ràtio fixa (capacitat de cada unitat i una ocupació objectiu u), calibrada de forma simple amb dies d'entrenament, sense optimitzar combinació a combinació.",
       "main_reference": "El quadrant òptim continua sent la referència principal; el criteri D2 es mesura contra ell.",
-      "status": "Afegida abans de la fase 7. Detalls de la regla pendents d'aprovació; els paràmetres calibrats s'hi afegiran en implementar-la. Les referències congelades no canvien."
+      "status": "Afegida abans de la fase 7. Detalls de la regla pendents d'aprovació; els paràmetres calibrats s'hi afegiran en implementar-la. Les referències congelades no canvien.",
+      "rule": {
+        "demand_factors": {
+          "low": 0.75,
+          "normal": 1.0,
+          "high": 1.25
+        },
+        "open_table_levels": [
+          5,
+          10,
+          15,
+          20
+        ],
+        "open_group_levels": [
+          6,
+          13,
+          19,
+          25
+        ],
+        "rounding": "nivell permès més proper, empats cap amunt (mínim 5 taules i 6 grups)",
+        "budget": "si no és permesa: acció permesa amb menor |dif. taules| + |dif. grups|; empat -> més taules; el mínim pot no complir-se",
+        "decided_on": "2026-12-09"
+      },
+      "calibration": {
+        "calibrated_on": "2026-12-09",
+        "u_values": [
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8,
+          0.85,
+          0.9,
+          0.95,
+          1.0
+        ],
+        "repetitions": 10,
+        "seed_base": 100000,
+        "days": "dies d'entrenament de cada partició",
+        "results": [
+          {
+            "scenario": "low",
+            "fold": 0,
+            "u": 0.55,
+            "mean_reward": 18769.970821202103,
+            "adjusted_shifts": 0,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 14018.730288571938,
+                "adjusted": 120,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 15043.946586115808,
+                "adjusted": 70,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 16883.515109523185,
+                "adjusted": 40,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 17387.862916120055,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 18306.128411875783,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 18769.970821202103,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 18466.429079944166,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 17730.905136099867,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 15812.214520172349,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 13889.931854637416,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 13701.511821690989,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 12738.620145995485,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 12457.605328244226,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 11421.340028214743,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 10521.059776415817,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "low",
+            "fold": 1,
+            "u": 0.55,
+            "mean_reward": 19828.772143288825,
+            "adjusted_shifts": 0,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 14044.046617066464,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 15976.933415998075,
+                "adjusted": 100,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 18321.804762920543,
+                "adjusted": 30,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 19147.835991828415,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 19411.25677239595,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 19828.772143288825,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 19599.715057412744,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 18819.941173578092,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 16868.479576036007,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 15032.470219030463,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 13934.146146661418,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 10981.895298126734,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 9233.61540159627,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 8422.17424837114,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 7688.439051768144,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "low",
+            "fold": 2,
+            "u": 0.55,
+            "mean_reward": 21050.5146872832,
+            "adjusted_shifts": 0,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 14782.392945846654,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 16690.824252398565,
+                "adjusted": 130,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 19371.97996131574,
+                "adjusted": 70,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 19925.650827697897,
+                "adjusted": 30,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 20581.487111148923,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 21050.5146872832,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 20962.708183527502,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 19981.91146767802,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 18386.813543013825,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 16191.924556457147,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 14851.825672019679,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 11916.42904994271,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 10204.291215690233,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 8345.758714138736,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 6723.84600780667,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "normal",
+            "fold": 0,
+            "u": 0.6,
+            "mean_reward": 36989.12426808911,
+            "adjusted_shifts": 20,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 26819.005551875223,
+                "adjusted": 320,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 30610.279897213662,
+                "adjusted": 200,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 33831.85352435232,
+                "adjusted": 120,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 34867.502399453835,
+                "adjusted": 80,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 36290.005292956725,
+                "adjusted": 60,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 36908.7895726911,
+                "adjusted": 40,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 36989.12426808911,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 36627.98366570204,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 34209.003377164816,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 32029.279166254168,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 25324.488218310173,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 20952.014846417598,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 18103.665493517878,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 14528.807357960854,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 11418.385634708235,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "normal",
+            "fold": 1,
+            "u": 0.6,
+            "mean_reward": 39803.619954418806,
+            "adjusted_shifts": 10,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 27800.685632994937,
+                "adjusted": 340,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 32282.50793496917,
+                "adjusted": 260,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 34966.977368927386,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 36822.826569098426,
+                "adjusted": 130,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 38886.463416285726,
+                "adjusted": 60,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 39396.89882983263,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 39803.619954418806,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 38885.66608035017,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 36907.196036887326,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 34079.10485574072,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 28402.271010491935,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 24842.930968970446,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 21593.261834102348,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 17076.067194819276,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 14522.511042790478,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "normal",
+            "fold": 2,
+            "u": 0.6,
+            "mean_reward": 41668.62217685518,
+            "adjusted_shifts": 30,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 29985.3189301056,
+                "adjusted": 380,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 33300.023767436716,
+                "adjusted": 280,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 35870.431544337895,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 38048.471337895986,
+                "adjusted": 150,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 39978.118346492796,
+                "adjusted": 100,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 41452.827348364466,
+                "adjusted": 60,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 41668.62217685518,
+                "adjusted": 30,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 41301.16176071345,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 39236.802342886425,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 37435.67895005618,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 30910.796896551354,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 27054.65872887544,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 23072.67779493763,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 20466.01336577974,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 16491.66191592843,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "high",
+            "fold": 0,
+            "u": 0.65,
+            "mean_reward": 59606.77778074471,
+            "adjusted_shifts": 40,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 42977.98682678139,
+                "adjusted": 400,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 48761.6537366512,
+                "adjusted": 390,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 51571.24271002084,
+                "adjusted": 270,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 56261.970602873844,
+                "adjusted": 180,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 58218.730653408325,
+                "adjusted": 120,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 59307.50024126875,
+                "adjusted": 80,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 59501.68080434925,
+                "adjusted": 70,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 59606.77778074471,
+                "adjusted": 40,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 58787.59373660629,
+                "adjusted": 30,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 56871.5873971287,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 53448.708659133685,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 49886.25996472321,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 45603.86129087084,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 39426.2658267125,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 30869.646136981555,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "high",
+            "fold": 1,
+            "u": 0.6,
+            "mean_reward": 63954.16330076081,
+            "adjusted_shifts": 100,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 46684.51244633858,
+                "adjusted": 400,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 50827.48773522649,
+                "adjusted": 390,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 55107.424966575905,
+                "adjusted": 290,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 59001.39713820354,
+                "adjusted": 250,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 61233.448128785334,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 63025.3492111322,
+                "adjusted": 140,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 63954.16330076081,
+                "adjusted": 100,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 63817.462767677906,
+                "adjusted": 40,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 62409.89147405591,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 61015.03833007323,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 57558.117245085734,
+                "adjusted": 10,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 53946.476594115935,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 48298.55701948833,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 42038.43484122202,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 34437.76637198639,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          },
+          {
+            "scenario": "high",
+            "fold": 2,
+            "u": 0.7,
+            "mean_reward": 67115.59005704241,
+            "adjusted_shifts": 50,
+            "decisions": 1000,
+            "tried": [
+              {
+                "u": 0.3,
+                "reward": 48371.605538583404,
+                "adjusted": 400,
+                "decisions": 1000
+              },
+              {
+                "u": 0.35,
+                "reward": 52999.179294168054,
+                "adjusted": 400,
+                "decisions": 1000
+              },
+              {
+                "u": 0.4,
+                "reward": 57149.41850512888,
+                "adjusted": 340,
+                "decisions": 1000
+              },
+              {
+                "u": 0.45,
+                "reward": 61179.4996784061,
+                "adjusted": 270,
+                "decisions": 1000
+              },
+              {
+                "u": 0.5,
+                "reward": 63209.22793994957,
+                "adjusted": 210,
+                "decisions": 1000
+              },
+              {
+                "u": 0.55,
+                "reward": 65596.90983514416,
+                "adjusted": 160,
+                "decisions": 1000
+              },
+              {
+                "u": 0.6,
+                "reward": 66621.99941792997,
+                "adjusted": 130,
+                "decisions": 1000
+              },
+              {
+                "u": 0.65,
+                "reward": 67051.031050151,
+                "adjusted": 80,
+                "decisions": 1000
+              },
+              {
+                "u": 0.7,
+                "reward": 67115.59005704241,
+                "adjusted": 50,
+                "decisions": 1000
+              },
+              {
+                "u": 0.75,
+                "reward": 65857.1959477829,
+                "adjusted": 30,
+                "decisions": 1000
+              },
+              {
+                "u": 0.8,
+                "reward": 62582.27546752533,
+                "adjusted": 20,
+                "decisions": 1000
+              },
+              {
+                "u": 0.85,
+                "reward": 59600.480717312836,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.9,
+                "reward": 51824.73349186988,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 0.95,
+                "reward": 44734.46098932315,
+                "adjusted": 0,
+                "decisions": 1000
+              },
+              {
+                "u": 1.0,
+                "reward": 37276.8366730992,
+                "adjusted": 0,
+                "decisions": 1000
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
