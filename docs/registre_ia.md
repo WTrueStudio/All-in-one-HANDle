@@ -205,3 +205,14 @@ Estat: pendent de revisió per l’Oriol.
 - `docs/esborrany_resultats.md`. Claude ha escrit l’esborrany de resultats amb les dues versions, a partir dels JSON de la fase 7.
 - Integració: Claude ha preparat un missatge per a l’Alex i l’Ignacio i un exemple del JSON, generat amb un script temporal que no és al repositori. No s’ha implementat res.
 - Proporció aproximada de codi d’IA: molt (codi escrit per Claude).
+
+## Tasca 19. Retirada d’A+B del repositori (2026-12-25)
+
+Estat: pendent de revisió per l’Oriol.
+
+- Decisió de l’Oriol: treure del codi i dels resultats la variant A+B, descartada, i `registre_experiments.csv` sencer. Les tasques anteriors d’aquest registre no s’han retallat: descriuen fitxers que ja no hi són, però que continuen a l’historial de git (commit `ffd45e6`).
+- Claude ha tret els 18 fitxers d’agents A+B, `backend/evaluation/improvements.py`, `backend/evaluation/validacio_interna/`, `backend/tests/test_improvements.py`, els resultats i els gràfics d’A+B i el registre d’experiments.
+- `backend/simulation/forecast.py`, `backend/simulation/casino_rl_env.py`, `backend/algorithms/reinforcement.py`, `backend/evaluation/train.py`, `backend/evaluation/evaluate.py` i `backend/evaluation/plots.py`. Claude n’ha tret el suport de 5 nivells i d’altres variants. `train.py`, `evaluate.py` i `manager_rule.py` ja no escriuen al CSV.
+- Els resultats de l’agent inicial passen a `backend/evaluation/resultats_fase7.json`, sense canviar-ne el contingut, i els seus gràfics a `backend/evaluation/figures/`.
+- `test_train_log.py` passa a dir-se `test_train.py`. Es treuen 18 proves (12 de la validació interna, 5 del CSV i dels nivells i 1 dels 5 nivells); en queden 154.
+- Proporció aproximada de codi d’IA: molt (canvis fets per Claude).

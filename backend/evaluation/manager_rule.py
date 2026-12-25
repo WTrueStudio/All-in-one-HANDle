@@ -29,12 +29,10 @@ mentre que l'agent només en veu el nivell. S'ha de dir a la memòria.
 Ús:  python -m backend.evaluation.manager_rule calibrate
 """
 
-import csv
 import json
 import os
 import sys
-import time
-from datetime import date, datetime
+from datetime import date
 
 from backend.evaluation.baselines import (
     CALIBRATION_SEED_BASE,
@@ -44,7 +42,7 @@ from backend.evaluation.baselines import (
     run_episode,
     calibration_seed,
 )
-from backend.evaluation.train import LOG_COLUMNS, LOG_FILE, build_env
+from backend.evaluation.train import build_env
 from backend.simulation.casino_rl_env import ACTIONS, CLOSED_ACTION
 from backend.simulation.forecast import HOURS_PER_SHIFT, NUMBER_OF_FOLDS, shift_totals
 from backend.simulation.rewards import WAIT_PENALTY
@@ -198,7 +196,6 @@ def calibrate_all():
     NOMÉS afegeix informació a la referència 'regla_gerent': no toca 'results'
     ni 'verification' (les referències congelades).
     """
-    start = time.time()
     calibrated = []
     for scenario in SCENARIOS:
         for fold in range(NUMBER_OF_FOLDS):
@@ -237,30 +234,11 @@ def calibrate_all():
                 "results": calibrated,
             }
     # Escrivim primer a un fitxer temporal i després el canviem pel bo d'un sol cop:
-    # així ningú (p. ex. una validació en marxa) no pot llegir el JSON a mig escriure.
+    # així ningú (p. ex. una avaluació en marxa) no pot llegir el JSON a mig escriure.
     temporary = FROZEN_FILE.with_suffix(".tmp")
     with open(temporary, "w", encoding="utf-8") as file:
         json.dump(frozen, file, indent=2, ensure_ascii=False)
     os.replace(temporary, FROZEN_FILE)
-
-    # Fila al registre d'experiments.
-    summary = []
-    for case in calibrated:
-        summary.append(f"{case['scenario']} P{case['fold'] + 1} u={case['u']:.2f} "
-                       f"(ajustats {case['adjusted_shifts']}/{case['decisions']})")
-    row = {}
-    for column in LOG_COLUMNS:
-        row[column] = ""
-    row["data"] = datetime.now().isoformat(timespec="minutes")
-    row["etiqueta"] = "regla_gerent_calibratge"
-    row["wait_penalty"] = WAIT_PENALTY
-    row["variacio_ingressos"] = 0.2
-    row["imprevistos"] = True
-    row["segons"] = round(time.time() - start)
-    row["nota"] = ("Regla de gerent calibrada: u en 0,30..1,00 (pas 0,05), dies d'entrenament, "
-                   f"seeds 100000+, {MANAGER_REPETITIONS} rep. " + "; ".join(summary) + ".")
-    with open(LOG_FILE, "a", encoding="utf-8", newline="") as file:
-        csv.DictWriter(file, fieldnames=LOG_COLUMNS).writerow(row)
     return calibrated
 
 

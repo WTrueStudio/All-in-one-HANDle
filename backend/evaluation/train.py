@@ -1,21 +1,18 @@
-"""Entrenament de l'agent i registre d'experiments.
+"""Entrenament de l'agent.
 
 Cada crida a train_one():
 1. construeix l'entorn d'un escenari i una partició (només dies d'entrenament);
 2. entrena l'agent de Q-Learning;
 3. el compara ràpidament amb les referències congelades als dies
    d'entrenament (amb seeds de verificació, no les d'avaluació final);
-4. desa l'agent (taula Q) i la corba d'aprenentatge;
-5. afegeix una fila a registre_experiments.csv.
+4. desa l'agent (taula Q) i la corba d'aprenentatge, i retorna un resum.
 
-Ús:  python -m backend.evaluation.train low 0 30000 [variacio_ingressos] [nota]
+Ús:  python -m backend.evaluation.train low 0 30000 [variacio_ingressos]
 """
 
-import csv
 import json
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 from backend.algorithms.reinforcement import GreedyPolicy, QLearningAgent, train
@@ -31,7 +28,6 @@ from backend.evaluation.baselines import (
 from backend.simulation.casino_rl_env import ACTIONS, CasinoRLEnv, reachable_states
 from backend.simulation.environment import CasinoParameters
 from backend.simulation.forecast import (
-    NUMBER_OF_LEVELS,
     build_operating_days,
     compute_level_thresholds,
     load_hourly_entries,
@@ -42,42 +38,14 @@ from backend.simulation.rewards import WAIT_PENALTY, shift_reward
 
 EVALUATION_DIR = Path(__file__).resolve().parent
 AGENTS_DIR = EVALUATION_DIR / "agents"
-LOG_FILE = EVALUATION_DIR / "registre_experiments.csv"
-LOG_COLUMNS = [
-    "data", "etiqueta", "escenari", "particio", "episodis", "alpha_min", "gamma",
-    "epsilon_inicial", "epsilon_final", "wait_penalty", "variacio_ingressos",
-    "imprevistos", "estats_visitats", "parelles_visitades", "parelles_menys_20_visites",
-    "agent_recompensa", "quadrant_recompensa", "constant_recompensa",
-    "aleatoria_recompensa", "agent_benefici", "agent_espera_min_dia", "agent_espera_per_client",
-    "quadrant_benefici", "quadrant_espera_min_dia", "quadrant_espera_per_client", "segons", "nota",
-]
-# Columnes d'espera (canvi del 2026-12-09, decidit per l'Oriol):
-#   agent_espera_min_dia:    minuts-client d'espera per dia (suma de l'espera de tots
-#                            els clients). Abans es deia agent_espera_min_client, un
-#                            nom erroni: no era per client.
-#   agent_espera_per_client: espera mitjana per client en minuts (suma d'espera /
-#                            suma d'arribades), la que fa servir D2. Buida a les
-#                            files anteriors al canvi.
-#   quadrant_espera_min_dia i quadrant_espera_per_client: el mateix per al quadrant
-#                            (abans quadrant_espera_min_client, també per dia).
 QUICK_CHECK_REPETITIONS = 5
 
-# Els 9 agents de la fase 5 (commit 2566811; 18747f1 a l'historial antic) es van desar abans que la corba
-# guardés 'number_of_levels'. Es van entrenar amb 3 nivells de previsió, i així
-# es tracten: si la corba no diu res, l'agent és de 3 nivells (decisió de l'Oriol,
-# 2026-12-09, registrada a registre_experiments.csv).
-LEGACY_NUMBER_OF_LEVELS = 3
 
-
-def build_env(scenario, fold, revenue_variation=0.2, incidents=True,
-              number_of_levels=NUMBER_OF_LEVELS):
-    """Entorn d'un escenari i una partició. Retorna (entorn, dies d'entrenament).
-
-    number_of_levels: nivells de previsió de l'estat (3 l'agent actual, 5 la variant A).
-    """
+def build_env(scenario, fold, revenue_variation=0.2, incidents=True):
+    """Entorn d'un escenari i una partició. Retorna (entorn, dies d'entrenament)."""
     operating_days = build_operating_days(load_hourly_entries())
     training_days, _ = split_fold(make_folds(operating_days), fold)
-    thresholds = compute_level_thresholds(operating_days, training_days, number_of_levels)
+    thresholds = compute_level_thresholds(operating_days, training_days)
     parameters = CasinoParameters(incidents_enabled=incidents, revenue_variation=revenue_variation)
     env = CasinoRLEnv(operating_days, thresholds, scenario=scenario, parameters=parameters)
     return env, training_days
@@ -149,17 +117,6 @@ def state_coverage(agent, env, days):
     }
 
 
-def agent_number_of_levels(curve_path):
-    """Nivells de previsió amb què es va entrenar un agent, segons el seu _curve.json.
-
-    Si el fitxer no té 'number_of_levels' (agents de la fase 5), retorna
-    LEGACY_NUMBER_OF_LEVELS (3).
-    """
-    with open(curve_path, encoding="utf-8") as file:
-        data = json.load(file)
-    return data.get("number_of_levels", LEGACY_NUMBER_OF_LEVELS)
-
-
 def describe_policy(agent):
     """Retorna una llista (estat, acció preferida, unitats, Q, visites) per a cada estat vist.
 
@@ -187,11 +144,10 @@ def find_frozen(scenario, fold):
 
 def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
               revenue_variation=0.2, incidents=True, wait_penalty=WAIT_PENALTY,
-              note="", tag="", seed=0, number_of_levels=NUMBER_OF_LEVELS):
-    """Entrena un agent, el compara amb les referències i ho registra tot."""
+              tag="", seed=0):
+    """Entrena un agent, el compara amb les referències i ho desa tot."""
     start = time.time()
-    env, training_days = build_env(scenario, fold, revenue_variation, incidents,
-                                   number_of_levels)
+    env, training_days = build_env(scenario, fold, revenue_variation, incidents)
     agent = QLearningAgent(alpha_min=alpha_min, gamma=gamma, seed=seed)
 
     def reward_function(info):
@@ -219,16 +175,14 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
     name = f"q_{scenario}_p{fold + 1}{('_' + tag) if tag else ''}"
     agent.save(AGENTS_DIR / f"{name}.json")
     with open(AGENTS_DIR / f"{name}_curve.json", "w", encoding="utf-8") as file:
-        # Guardem també la configuració: a l'avaluació cal saber quants nivells
-        # de previsió feia servir l'agent per tornar a calcular els mateixos llindars.
-        json.dump({"block": 500, "curve": curve, "number_of_levels": number_of_levels,
-                   "alpha_min": alpha_min, "episodes": episodes}, file, indent=1)
+        json.dump({"block": 500, "curve": curve, "alpha_min": alpha_min,
+                   "episodes": episodes}, file, indent=1)
 
-    # Fila al registre d'experiments.
+    # Resum de l'entrenament (minuts d'espera: 'min_dia' és la suma de tots els
+    # clients en un dia; 'per_client', la mitjana per client, la que fa servir D2).
     states, pairs, few = visit_summary(agent)
     row = {
-        "data": datetime.now().isoformat(timespec="minutes"),
-        "etiqueta": name,
+        "nom": name,
         "escenari": scenario,
         "particio": fold + 1,
         "episodis": episodes,
@@ -252,16 +206,10 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
         "quadrant_benefici": round(schedule_result["profit"], 1),
         "quadrant_espera_min_dia": round(schedule_result["wait"], 1),
         "quadrant_espera_per_client": round(schedule_result["wait_per_client"], 2),
+        "estats_assolibles": coverage["reachable"],
+        "estats_no_visitats": len(coverage["missing"]),
         "segons": round(seconds),
-        "nota": (f"nivells_previsio={number_of_levels}. estats_assolibles={coverage['reachable']}, "
-                 f"no_visitats={len(coverage['missing'])}. {note}").strip(),
     }
-    new_file = not LOG_FILE.exists()
-    with open(LOG_FILE, "a", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=LOG_COLUMNS)
-        if new_file:
-            writer.writeheader()
-        writer.writerow(row)
     return agent, curve, row
 
 
@@ -272,12 +220,9 @@ if __name__ == "__main__":
     revenue_variation = 0.2
     if len(sys.argv) > 4:
         revenue_variation = float(sys.argv[4])
-    note = ""
-    if len(sys.argv) > 5:
-        note = sys.argv[5]
     tag = "" if revenue_variation == 0.2 else "sense_soroll"
     agent, curve, row = train_one(scenario, fold, episodes, revenue_variation=revenue_variation,
-                                  note=note, tag=tag)
+                                  tag=tag)
     print("Corba (recompensa mitjana cada 500 episodis):")
     print([round(value) for value in curve])
     print("Política apresa (estat -> acció):")
@@ -286,5 +231,5 @@ if __name__ == "__main__":
     for key in ["agent_recompensa", "quadrant_recompensa", "constant_recompensa",
                 "aleatoria_recompensa", "agent_espera_min_dia", "agent_espera_per_client",
                 "quadrant_espera_min_dia", "quadrant_espera_per_client",
-                "estats_visitats", "parelles_menys_20_visites", "segons"]:
+                "estats_visitats", "estats_no_visitats", "parelles_menys_20_visites", "segons"]:
         print(f"{key}: {row[key]}")

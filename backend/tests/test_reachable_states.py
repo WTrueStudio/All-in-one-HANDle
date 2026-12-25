@@ -20,11 +20,11 @@ from backend.simulation.forecast import (
 )
 
 
-def make_env(number_of_levels=3):
+def make_env():
     """Entorn amb els dies d'entrenament de la partició 1 i imprevistos activats."""
     days = build_operating_days(load_hourly_entries())
     training, _ = split_fold(make_folds(days), 0)
-    thresholds = compute_level_thresholds(days, training, number_of_levels)
+    thresholds = compute_level_thresholds(days, training)
     parameters = CasinoParameters(incidents_enabled=True)
     return CasinoRLEnv(days, thresholds, scenario="normal", parameters=parameters), training
 
@@ -59,13 +59,6 @@ class ReachableStatesTest(unittest.TestCase):
                 seen.add(state)
                 state, info, done = self.env.step(rng.choice(self.env.allowed_actions()))
         self.assertTrue(seen <= self.reachable, seen - self.reachable)
-
-    def test_five_levels_give_more_states(self):
-        env5, training = make_env(5)
-        reachable5 = reachable_states(env5, training)
-        self.assertGreater(len(reachable5), len(self.reachable))
-        for (shift, level, hours) in reachable5:
-            self.assertIn(level, range(5))
 
 
 class CoverageTest(unittest.TestCase):

@@ -17,11 +17,10 @@ Després de cada pas (un torn) actualitza la taula amb la fórmula del Q-Learnin
   Q-Learning sigui "off-policy": aprèn la política bona mentre explora.
 
 Decisions (de l'Oriol):
-- D3: alfa = max(1 / N(s, a), alpha_min), on N(s, a) és el nombre de vegades
-  que s'ha actualitzat aquella parella. Al principi aprèn ràpid (fa la mitjana
-  de les primeres mostres); després no baixa d'alpha_min perquè l'objectiu
-  canvia mentre les altres Q milloren. alpha_min val 0,01 a l'agent adoptat
-  (A+B, 60.000 episodis) i 0,02 (el valor per defecte) als agents de la fase 5.
+- D3: alfa = max(1 / N(s, a), 0,02), on N(s, a) és el nombre de vegades que
+  s'ha actualitzat aquella parella. Al principi aprèn ràpid (fa la mitjana de
+  les primeres mostres); després no baixa de 0,02 perquè l'objectiu canvia
+  mentre les altres Q milloren.
 - D4: gamma = 1. El dia té només 5 torns i acaba sempre, així que no cal
   descomptar el futur. Ho volem així perquè gastar hores al matí deixa menys
   personal per a la tarda: l'agent ha de valorar el futur tant com el present.

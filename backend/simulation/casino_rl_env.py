@@ -179,9 +179,7 @@ class CasinoRLEnv:
 
     Estat: tupla (torn, nivell de previsió, nivell d'hores)
       - torn: 0..4
-      - nivell de previsió del torn (forecast.py): 0..4 a l'agent adoptat
-        (A+B, 5 nivells) i 0..2 als agents de la fase 5 (3 nivells). El nombre
-        de nivells el decideixen els llindars que es passen a l'entorn.
+      - nivell de previsió del torn: 0 baix, 1 mitjà, 2 alt (forecast.py)
       - nivell d'hores restants: 0 poques, 1 mitjanes, 2 moltes
     Acció: número de 0 a 24 (vegeu ACTIONS).
     """

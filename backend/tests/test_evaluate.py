@@ -36,14 +36,12 @@ class NoLeakTest(unittest.TestCase):
     def test_evaluation_days_never_used_before_evaluation(self):
         operating_days = build_operating_days(load_hourly_entries())
         for fold in range(3):
-            for levels in [3, 5]:
-                env, training, evaluation = build_evaluation_env("normal", fold, levels, True)
-                # Cap dia d'avaluació a l'entrenament (ni, per tant, als llindars).
-                self.assertEqual(set(training) & set(evaluation), set())
-                self.assertEqual(len(training), 20)
-                self.assertEqual(len(evaluation), 10)
-                self.assertEqual(env.thresholds,
-                                 compute_level_thresholds(operating_days, training, levels))
+            env, training, evaluation = build_evaluation_env("normal", fold, True)
+            # Cap dia d'avaluació a l'entrenament (ni, per tant, als llindars).
+            self.assertEqual(set(training) & set(evaluation), set())
+            self.assertEqual(len(training), 20)
+            self.assertEqual(len(evaluation), 10)
+            self.assertEqual(env.thresholds, compute_level_thresholds(operating_days, training))
             # L'entrenament de l'agent i el calibratge de la regla de gerent
             # (train.build_env) fan servir els mateixos 20 dies.
             _, train_days = build_env("normal", fold)
@@ -52,7 +50,7 @@ class NoLeakTest(unittest.TestCase):
 
 class PairedSeedsTest(unittest.TestCase):
     def test_same_seed_same_arrivals_for_every_policy(self):
-        env, _, evaluation = build_evaluation_env("high", 0, 3, True)
+        env, _, evaluation = build_evaluation_env("high", 0, True)
         full = len(ACTIONS) - 1   # (20, 25): cap 2 torns dins del pressupost
         policies = [ConstantPolicy(0), ShiftSchedulePolicy([full, full, 0, 0, 0]), RandomPolicy(5),
                     GreedyPolicy(QLearningAgent(seed=1))]
@@ -107,7 +105,7 @@ class StaffingTest(unittest.TestCase):
 
 class SimulateTest(unittest.TestCase):
     def test_simulate_policies_no_trimming(self):
-        env, _, evaluation = build_evaluation_env("normal", 1, 3, True)
+        env, _, evaluation = build_evaluation_env("normal", 1, True)
         policies = {"constant": lambda seed: ConstantPolicy(ACTIONS.index((10, 13))),
                     "aleatoria": lambda seed: RandomPolicy(seed)}
         per_day, actions, trimmed = simulate_policies(env, evaluation[:2], policies,
