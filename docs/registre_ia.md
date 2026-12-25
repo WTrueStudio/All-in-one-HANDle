@@ -98,6 +98,59 @@ Línies de la revisió `78886b2`, abans dels canvis. S’han comptat les claus d
 
 Les crides detectades són dels notebooks i de les proves d’Ignacio. Les que demanen zero taules poden continuar ometent el rol. També s’omet expressament a les proves que verifiquen el tancament de taules i el mode sense ràtio.
 
+## Agent RL (Oriol). Fase 1. Dades de previsió (2026-12-07)
+
+- `backend/simulation/forecast.py` · `load_hourly_entries`, `build_operating_days`, `shift_totals`, `make_folds`, `split_fold`, `compute_level_thresholds` i `forecast_level`. Claude ha escrit el mòdul sencer a partir de les decisions de l'Oriol: dia operatiu de 06:00 a 02:00 (les hores 0 i 1 compten al dia anterior), exclusió del 31 d'agost perquè el CSV no té dades d'aquell dia operatiu, 3 particions de 10 dies seguits per a la validació creuada i 3 nivells de previsió amb llindars per torn calculats només amb els dies d'entrenament.
+- `backend/tests/test_forecast.py`. Claude ha escrit les proves: 30 dies de 20 hores, assignació de les hores posteriors a mitjanit, coincidència del total amb el CSV, particions disjuntes, llindars independents dels dies d'avaluació i límits de cada nivell.
+- Objectiu: preparar les dades que farà servir l'embolcall de l'entorn de l'agent.
+- Decisions preses per l'Oriol: particions de dies seguits (en lloc d'intercalats) i 3 nivells per torn. Claude ha explicat el codi; pendent de revisió per l'Oriol.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude).
+
+## Agent RL (Oriol). Fase 2. Embolcall de l'entorn (2026-12-08)
+
+- `backend/simulation/casino_rl_env.py` · `ACTIONS`, `staff_for`, `divide_rounding_up` i la classe `CasinoRLEnv` (`reset`, `state`, `hours_left`, `hours_level`, `allowed_actions` i `step`). Claude ha escrit el mòdul sencer: un episodi és un dia operatiu de 5 torns, l'estat és (torn, nivell de previsió, nivell d'hores restants), hi ha 25 accions (0/25/50/75/100 % de taules i de grups), la plantilla es calcula amb les ràtios del simulador i el supervisor s'inclou sempre. Una màscara només ofereix les accions que caben al pressupost diari d'hores, de manera que el simulador no retalla mai la plantilla. L'embolcall mesura el resultat del torn però no calcula la recompensa, que va a `rewards.py`.
+- `backend/tests/test_casino_rl_env.py`. Claude ha escrit les proves: ràtios de plantilla, 5 passos per dia, rebuig d'accions no permeses, reproducció amb la mateixa seed, mateixes arribades amb accions diferents, unitats obertes sense imprevistos i 200 dies aleatoris sense retalls i amb estats dins de rang. Fora de les proves s'han comprovat 1.000 dies aleatoris: cap retall, cap màscara buida i 30 estats assolibles de 45.
+- Objectiu: preparar l'entorn per torns que faran servir el Q-Learning i les polítiques de referència.
+- Decisions preses per l'Oriol: 25 accions amb nivell 0, màscara d'accions, decisió per torn i llindars d'hores de 30 % i 60 % (D5, proposta de Claude acceptada per defecte). Claude ha explicat el codi; pendent de revisió per l'Oriol.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude).
+
+## Agent RL (Oriol). Fase 3. Recompensa (2026-12-08)
+
+- `backend/simulation/rewards.py` · `WAIT_PENALTY`, `SENSITIVITY_PENALTIES` i `shift_reward`. Claude ha escrit la funció de recompensa: benefici del torn menys 0,42 $ per minut-client d'espera. El valor 0,42 és la decisió D1 de l'Oriol (el que un client hauria jugat a màquina en un minut, 25 $/h / 60) i es declara com a supòsit. Els valors 0 i 1 només serveixen per a l'anàlisi de sensibilitat.
+- `backend/simulation/casino_rl_env.py`. Claude ha aclarit el comentari dels nivells de grups: valors posats a mà amb les meitats arrodonides cap amunt (6, 13, 19), sense `round()`.
+- `backend/tests/test_rewards.py`. Claude ha escrit les proves amb càlculs fets a mà.
+- Objectiu: fixar l'objectiu comú de l'agent i de les polítiques de referència abans d'entrenar.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude). Pendent de revisió per l'Oriol.
+
+## Agent RL (Oriol). Fase 4. Polítiques de referència (2026-12-08)
+
+- `backend/evaluation/baselines.py` · `RandomPolicy`, `ConstantPolicy`, `ShiftSchedulePolicy`, `run_episode`, `best_constant_action`, `shift_action_table`, `best_schedules_by_table`, `insert_if_among_best`, `best_shift_schedule` i `calibrate_all`. Claude ha escrit les tres referències: aleatòria, millor acció constant que cap els 5 torns i quadrant fix per torn. El quadrant es tria amb una taula de recompensa mitjana per (torn, acció) simulada sense pressupost d'hores, una enumeració de les 25^5 combinacions amb bucles niats i poda pel pressupost, i la validació de les 5 millors combinacions simulant-les senceres amb pressupost. Es calibren per escenari i per partició, només amb dies d'entrenament, amb la mateixa recompensa que l'agent i amb seeds pròpies. El resultat es desa congelat a `backend/evaluation/baselines_frozen.json`.
+- `backend/tests/test_baselines.py`. Claude ha escrit les proves del pressupost, de l'enumeració i de les polítiques.
+- Objectiu: definir i congelar les referències abans d'entrenar l'agent, perquè ningú pugui dir que són fluixes a propòsit.
+- Pendent: revisió de les referències per part d'un altre membre de l'equip i revisió del codi per part de l'Oriol.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude).
+
+## Agent RL (Oriol). Verificació i congelació de les referències (2026-12-08)
+
+- `backend/evaluation/baselines.py` · `verify_frozen`, `apply_tolerance_criterion` i `replace_with_verified_best_and_freeze`; seeds i repeticions parametritzables. Claude ha escrit la verificació amb seeds noves (només dies d'entrenament): ordre quadrant ≥ constant ≥ aleatòria (passa 9/9) i quadrant triat entre els 5 millors d'una taula nova (falla 2/9 per 0,10 % i 0,21 %). Per decisió de l'Oriol, abans d'entrenar l'agent, el criteri passa a ser "a menys del 0,5 % del millor"; low P3 hi queda a 0,55 % i, per decisió de l'Oriol, se substitueix pel quadrant millor de la verificació (la referència es reforça). Les referències queden congelades definitivament a `baselines_frozen.json` i el canvi queda anotat al JSON i a `registre_experiments.csv`.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude).
+
+## Agent RL (Oriol). Fase 5. Q-Learning (2026-12-08)
+
+- `backend/algorithms/reinforcement.py` · `QLearningAgent` (`get_q`, `best_action`, `best_value`, `choose`, `set_epsilon_for_episode`, `update`, `save`, `load`), `GreedyPolicy` i `train`. Claude ha escrit el Q-Learning tabular amb les decisions de l'Oriol: alfa = max(1/N, 0,02) (D3), gamma = 1 (D4), epsilon-greedy de 1,0 a 0,05 només sobre accions permeses i empats desfets a l'atzar.
+- `backend/evaluation/train.py` · `build_env`, `evaluate_policy`, `visit_summary`, `describe_policy`, `find_frozen` i `train_one`. Claude ha escrit l'entrenament, la comparació ràpida amb les referències congelades als dies d'entrenament i el registre automàtic a `registre_experiments.csv`.
+- `backend/tests/test_reinforcement.py`. Claude ha escrit les proves de la fórmula d'actualització, alfa, epsilon, elecció i desat.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude). Pendent de revisió per l'Oriol.
+
+## Agent RL (Oriol). Millores de l'agent: validació interna i sostre (2026-12-08)
+
+- `backend/simulation/forecast.py` · `compute_level_thresholds`. Claude hi ha afegit el paràmetre `number_of_levels` (per defecte 3), que permet la variant A amb 5 nivells de previsió.
+- `backend/evaluation/train.py` · `build_env` i `train_one`. Claude hi ha afegit el nombre de nivells i el desa amb la corba de cada agent, perquè a l'avaluació es puguin recalcular els mateixos llindars.
+- `backend/evaluation/improvements.py` · `inner_split`, `build_inner_env`, `evaluate_by_day`, `train_variant`, `compute_ceiling`, `frozen_schedule_on_validation`, `validate_scenario`, `relative_improvement`, `decide_variant`, `decide` i `train_adopted`. Claude ha escrit la validació interna de les variants actual, A (5 nivells) i A+B (5 nivells, alfa mínima 0,01, 60.000 episodis), decidides per l'Oriol. Es fa només amb la partició 1: 14 dies per entrenar i 6 per comparar, seeds 400.000+. També ha escrit la regla d'adopció del +1 % fixada abans d'executar i el sostre: el millor horari fix de cada dia, coneixent-ne la previsió.
+- `backend/tests/test_improvements.py`. Claude ha escrit les proves de la partició interna, els 5 nivells i la regla d'adopció, i una execució curta.
+- Registre: decisions D2 i D6, preregistre de les millores i alta de la regla de gerent a `registre_experiments.csv` i a `baselines_frozen.json`, totes abans d'executar res.
+- Proporció aproximada de codi d'IA: molt (codi escrit per Claude). Pendent de revisió per l'Oriol.
+
 ## Tasca 14. Cobertura d’estats, columnes d’espera i regla de gerent
 
 Estat: pendent de revisió per l’Oriol.
@@ -127,3 +180,28 @@ Estat: pendent de revisió per l’Oriol.
 - `backend/evaluation/manager_rule.py` · `calibrate_all`. S’ha preregistrat la regla al registre d’experiments abans de calibrar i s’ha executat el calibratge: u = 0,55 a `low` (les tres particions), 0,60 a `normal` i 0,65, 0,60 i 0,70 a `high`. El pressupost obliga a ajustar entre 0 i 100 de cada 1.000 torns. A `baselines_frozen.json` només s’hi han afegit `rule` i `calibration` dins de `additional_references`; `results` i `verification` són idèntics, comprovat comparant el JSON amb el del commit.
 - `backend/evaluation/train.py`, `backend/evaluation/improvements.py` i `backend/evaluation/registre_experiments.csv`. Per decisió de l’Oriol, `quadrant_espera_min_client` passa a dir-se `quadrant_espera_min_dia` i s’afegeix `quadrant_espera_per_client`. El CSV es va migrar després que acabessin les validacions, perquè els processos en marxa escrivien amb les columnes antigues; els valors existents no canvien i la columna nova queda buida a les files anteriors.
 - No s’ha executat `train_adopted` (agents definitius A+B amb 20 dies) ni l’avaluació final (`evaluate.py`): queden pendents.
+
+## Tasca 17. Agents definitius, avaluació final i gràfic de la diferència (2026-12-25)
+
+Estat: pendent de revisió per l’Oriol.
+
+- `docs/registre_ia.md`. Claude ha fusionat les 7 entrades originals de les fases 1–5 i les millores, que eren en un altre clon, amb les actuals.
+- `backend/evaluation/registre_experiments.csv`. Claude hi ha escrit, abans d’entrenar i amb les decisions de l’Oriol, la limitació de la tria d’A+B (només la partició 1 és neta) i el preregistre de la fase 7. Les files dels 9 entrenaments i de les 2 avaluacions les ha escrit el codi.
+- `backend/evaluation/evaluate.py` · `evaluate_all`, `count_passed` i l’ordre `evaluate_old`. Claude hi ha afegit l’avaluació secundària dels agents de la fase 5, el recompte a part de la partició 1 i l’execució de 6 casos alhora. No ha canviat D2, les seeds ni les referències. El docstring declara que el descans d’11 h entre dies no es comprova.
+- `backend/evaluation/plots.py` · `plot_difference`. Claude ha escrit el gràfic de la diferència agent − quadrant amb l’IC i ha corregit etiquetes que s’encavalcaven.
+- `backend/tests/test_plots.py`. Claude ha escrit 2 proves amb dades inventades.
+- `backend/simulation/forecast.py`, `backend/simulation/casino_rl_env.py`, `backend/algorithms/reinforcement.py`, `backend/evaluation/baselines.py`, `backend/evaluation/train.py` i `backend/evaluation/improvements.py`. Claude només hi ha corregit comentaris desfasats.
+- Execució: Claude ha llançat els 9 entrenaments A+B i les dues avaluacions, i ha fet l’anàlisi dels resultats (resum a `docs/traspas.md`). La comprovació del descans d’11 h es va fer amb un script temporal que no és al repositori.
+- Proporció aproximada de codi d’IA: molt (codi escrit per Claude).
+
+## Tasca 18. Versió final: agent inicial (2026-12-25)
+
+Estat: pendent de revisió per l’Oriol.
+
+- Decisió de l’Oriol, presa després de veure els resultats de la fase 7: la versió final torna a ser l’agent inicial de 3 nivells i A+B queda com a millora provada i descartada. El motiu és que la millora no s’ha confirmat (D2 en 3 de 9 casos, contra 6 de 9 de l’inicial). No s’ha reentrenat, ajustat ni esborrat res.
+- `backend/evaluation/registre_experiments.csv` i `docs/traspas.md`. Claude hi ha escrit la decisió, la data, el motiu i que s’aparta del preregistre.
+- `backend/evaluation/plots.py` · `plot_group` i `plot_all`. Claude hi ha afegit els mateixos gràfics per a l’agent inicial, a `backend/evaluation/figures/agent_inicial/`. Els gràfics d’A+B no canvien.
+- `backend/evaluation/evaluate.py`. Claude només hi ha afegit una nota al docstring.
+- `docs/esborrany_resultats.md`. Claude ha escrit l’esborrany de resultats amb les dues versions, a partir dels JSON de la fase 7.
+- Integració: Claude ha preparat un missatge per a l’Alex i l’Ignacio i un exemple del JSON, generat amb un script temporal que no és al repositori. No s’ha implementat res.
+- Proporció aproximada de codi d’IA: molt (codi escrit per Claude).

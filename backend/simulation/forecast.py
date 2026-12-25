@@ -6,7 +6,8 @@ converteix en el format que farà servir l'agent:
 1. Dies operatius de 20 hores (de 06:00 a 02:00 del dia següent).
 2. Totals de previsió per torn (5 torns de 4 hores).
 3. Particions per a la validació creuada (3 blocs de 10 dies seguits).
-4. Llindars per passar el total d'un torn a un nivell (0, 1 o 2).
+4. Llindars per passar el total d'un torn a un nivell (0, 1, 2...). L'agent
+   adoptat (A+B) fa servir 5 nivells; els agents de la fase 5, 3.
 
 Tot és determinista: no hi ha cap atzar en aquest fitxer.
 """
@@ -31,7 +32,9 @@ HOURS_PER_DAY = 20          # de 06:00 a 02:00
 HOURS_PER_SHIFT = 4         # igual que staff_shift_slots del simulador
 SHIFTS_PER_DAY = 5          # 20 hores / 4 hores
 NUMBER_OF_FOLDS = 3         # validació creuada amb 3 particions
-NUMBER_OF_LEVELS = 3        # nivells de previsió: 0 baix, 1 mitjà, 2 alt
+# Nivells de previsió per defecte: 0 baix, 1 mitjà, 2 alt (agents de la fase 5).
+# L'agent adoptat (A+B) en fa servir 5 i ho indica amb el paràmetre number_of_levels.
+NUMBER_OF_LEVELS = 3
 
 
 def load_hourly_entries(path=CSV_PATH):

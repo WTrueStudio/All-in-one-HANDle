@@ -22,9 +22,21 @@ la diferència i el seu IC, sense criteri.
 A més, la validació de plantilles: l'acció de cada torn es converteix en
 personal (staff_for) i cada dia es passa al backtracking (assign_staff_blocks)
 amb la plantilla màxima. Els dies que no es poden cobrir han de ser 0.
+LIMITACIÓ: cada dia es comprova per separat, i el descans mínim d'11 h només
+actua entre dies diferents. Per tant, aquí el descans no queda comprovat.
+
+Resultat principal i secundari (preregistrat el 2026-12-25):
+- Principal: la variant adoptada (A+B), amb D2 sobre els 9 casos.
+- La partició 1 s'informa també a part: és l'única neta respecte de la tria
+  de la variant (vegeu improvements.py).
+- Secundari: els 9 agents de la fase 5, amb els mateixos dies i seeds. No serveix
+  per canviar de variant.
+- Decisió posterior (2026-12-25, després de veure els resultats): la versió final
+  del projecte és l'agent de la fase 5. Vegeu decisio_versio_final al registre.
 
 Ús:
-    python -m backend.evaluation.evaluate evaluate           (tot, desa resultats_fase7.json)
+    python -m backend.evaluation.evaluate evaluate           (principal: resultats_fase7.json)
+    python -m backend.evaluation.evaluate evaluate_old       (secundari: resultats_fase7_agents_fase5.json)
     python -m backend.evaluation.evaluate train low 0        (entrena la variant adoptada)
 """
 
@@ -33,6 +45,7 @@ import json
 import math
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -70,6 +83,7 @@ from backend.simulation.rewards import WAIT_PENALTY
 
 EVALUATION_DIR = Path(__file__).resolve().parent
 RESULTS_FILE = EVALUATION_DIR / "resultats_fase7.json"
+OLD_RESULTS_FILE = EVALUATION_DIR / "resultats_fase7_agents_fase5.json"
 DECISION_FILE = EVALUATION_DIR / "validacio_interna" / "decisio.json"
 
 EVALUATION_SEED_BASE = 300_000      # seeds reservades a l'avaluació final
@@ -79,6 +93,8 @@ T_PER_CASE = 2.262                  # t de Student, 9 graus de llibertat (10 die
 T_PER_SCENARIO = 2.045              # t de Student, 29 graus de llibertat (30 dies)
 MAX_WAIT_WORSENING = 1.0            # D2: l'espera per client pot empitjorar com a molt 1 min
 MAJORITY = 5                        # D2: majoria = 5 de 9 casos
+CLEAN_FOLD = 0                      # partició 1: l'única neta respecte de la tria de la variant
+WORKERS = 6                         # casos que se simulen alhora (6 nuclis físics)
 
 POLICIES = ["agent", "quadrant", "constant", "aleatoria", "regla_gerent"]
 REFERENCES = ["quadrant", "constant", "aleatoria", "regla_gerent"]
@@ -89,7 +105,7 @@ MAIN_CONDITION = "amb_imprevistos"
 SHIFT_BLOCKS = [("06:00", "10:00"), ("10:00", "14:00"), ("14:00", "18:00"),
                 ("18:00", "22:00"), ("22:00", "02:00")]
 MAX_HOURS_PER_WORKER = 8
-MIN_REST_HOURS = 11
+MIN_REST_HOURS = 11                 # només actua entre dies; aquí es valida dia a dia
 
 
 # ----------------------------------------------------------------------
@@ -360,31 +376,56 @@ def aggregate_by_scenario(cases):
     return aggregated
 
 
-def evaluate_all(repetitions=EVALUATION_REPETITIONS):
-    """Avaluació final completa. Desa resultats_fase7.json i una fila al registre."""
+def count_passed(cases):
+    """Nombre de casos que compleixen D2."""
+    passed = 0
+    for case in cases:
+        if case["d2"]["passed"]:
+            passed = passed + 1
+    return passed
+
+
+def evaluate_all(tag, results_file, label, repetitions=EVALUATION_REPETITIONS):
+    """Avaluació completa d'un grup de 9 agents. Desa el JSON i una fila al registre.
+
+    tag: sufix dels agents ('AB' els adoptats, '' els de la fase 5).
+    Els casos se simulen en paral·lel. Això no canvia cap resultat: cada cas té
+    el seu entorn i les seeds només depenen del dia i de la repetició.
+    """
     start = time.time()
-    tag = adopted_tag()
     results = {"date": datetime.now().isoformat(timespec="minutes"), "agent_tag": tag,
                "seed_base": EVALUATION_SEED_BASE, "repetitions": repetitions,
                "conditions": {}}
-    for condition, incidents in CONDITIONS:
-        cases = []
-        for scenario in SCENARIOS:
-            for fold in range(NUMBER_OF_FOLDS):
-                print(f"[{condition}] {scenario} partició {fold + 1} ...", flush=True)
-                cases.append(evaluate_case(scenario, fold, incidents, tag, repetitions))
-        passed = 0
-        for case in cases:
-            if case["d2"]["passed"]:
-                passed = passed + 1
-        results["conditions"][condition] = {
-            "cases": cases,
-            "by_scenario": aggregate_by_scenario(cases),
-            "d2_cases_passed": passed,
-            "d2_majority": passed >= MAJORITY,
-        }
+    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
+        # Primer demanem tots els casos; després en recollim els resultats en ordre.
+        jobs = {}
+        for condition, incidents in CONDITIONS:
+            jobs[condition] = []
+            for scenario in SCENARIOS:
+                for fold in range(NUMBER_OF_FOLDS):
+                    jobs[condition].append(pool.submit(evaluate_case, scenario, fold,
+                                                       incidents, tag, repetitions))
+        for condition, incidents in CONDITIONS:
+            cases = []
+            for job in jobs[condition]:
+                case = job.result()
+                print(f"[{condition}] {case['scenario']} partició {case['fold'] + 1} fet",
+                      flush=True)
+                cases.append(case)
+            clean_cases = []
+            for case in cases:
+                if case["fold"] == CLEAN_FOLD:
+                    clean_cases.append(case)
+            passed = count_passed(cases)
+            results["conditions"][condition] = {
+                "cases": cases,
+                "by_scenario": aggregate_by_scenario(cases),
+                "d2_cases_passed": passed,
+                "d2_majority": passed >= MAJORITY,
+                "d2_clean_fold_passed": count_passed(clean_cases),   # de 3 (només informatiu)
+            }
 
-    with open(RESULTS_FILE, "w", encoding="utf-8") as file:
+    with open(results_file, "w", encoding="utf-8") as file:
         json.dump(results, file, indent=1)
 
     main = results["conditions"][MAIN_CONDITION]
@@ -393,16 +434,17 @@ def evaluate_all(repetitions=EVALUATION_REPETITIONS):
     for column in LOG_COLUMNS:
         row[column] = ""
     row["data"] = datetime.now().isoformat(timespec="minutes")
-    row["etiqueta"] = "avaluacio_final_fase7"
+    row["etiqueta"] = label
     row["wait_penalty"] = WAIT_PENALTY
     row["variacio_ingressos"] = REVENUE_VARIATION
     row["imprevistos"] = True
     row["segons"] = round(time.time() - start)
-    row["nota"] = (f"Avaluacio final: agent '{tag or 'actual'}', 10 dies d'avaluacio per particio, "
+    row["nota"] = (f"Avaluacio final: agents '{tag or 'fase 5'}', 10 dies d'avaluacio per particio, "
                    f"seeds 300000+, {repetitions} rep. D2 amb imprevistos: "
                    f"{main['d2_cases_passed']}/9 casos (majoria: {main['d2_majority']}). "
+                   f"Particio 1 (neta): {main['d2_clean_fold_passed']}/3. "
                    f"Sense imprevistos: {secondary['d2_cases_passed']}/9. "
-                   f"Detall a resultats_fase7.json.")
+                   f"Detall a {results_file.name}.")
     with open(LOG_FILE, "a", encoding="utf-8", newline="") as file:
         csv.DictWriter(file, fieldnames=LOG_COLUMNS).writerow(row)
     return results
@@ -429,7 +471,9 @@ def train_adopted_case(scenario, fold):
 if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "evaluate":
-        evaluate_all()
+        evaluate_all(adopted_tag(), RESULTS_FILE, "avaluacio_final_fase7")
+    elif command == "evaluate_old":
+        evaluate_all("", OLD_RESULTS_FILE, "avaluacio_secundaria_agents_fase5")
     elif command == "train":
         train_adopted_case(sys.argv[2], int(sys.argv[3]))
     else:

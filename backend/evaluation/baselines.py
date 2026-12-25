@@ -1,6 +1,7 @@
 """Polítiques de referència (sense aprenentatge) per comparar-les amb l'agent.
 
-Hi ha tres referències, de menys a més exigent:
+En aquest fitxer hi ha tres referències, de menys a més exigent (la quarta, la
+regla de gerent, és a manager_rule.py):
 
 1. Aleatòria: a cada torn tria una acció permesa a l'atzar. És el control
    mínim: si l'agent no la supera, hi ha un error.
@@ -19,7 +20,7 @@ Hi ha tres referències, de menys a més exigent:
 
 Regles perquè la comparació sigui justa:
 - Les referències es calibren només amb els dies d'entrenament de cada
-  partició i per a cada escenario, igual que l'agent.
+  partició i per a cada escenari, igual que l'agent.
 - Fan servir la mateixa recompensa que l'agent (rewards.py).
 - Les seeds de calibratge són diferents de les d'avaluació.
 """

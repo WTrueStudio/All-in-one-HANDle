@@ -2,6 +2,16 @@
 
 Actualitzat el 2026-12-25. Substitueix el traspàs anterior i les seves correccions, que ja hi són integrades.
 
+## Versió final del projecte
+
+**L'agent inicial (fase 5: 3 nivells, α mínima 0,02, 30.000 episodis).** Fitxers: `backend/evaluation/agents/q_<escenari>_p<n>.json`, sense sufix. L'Oriol ho va decidir el 2026-12-25, **després de veure els resultats de la fase 7**.
+
+- **Motiu:** la millora A+B no s'ha confirmat (D2 en 3 de 9 casos, contra 6 de 9 de l'inicial), deixa un torn sense taules en 4 de 90 dies i és més complexa.
+- **Què implica:** s'aparta del preregistre, que deia que no es canviaria de variant. El resultat preregistrat continua sent el d'A+B (no compleix D2). El 6 de 9 de l'agent inicial és exploratori, perquè s'ha triat amb els mateixos dies amb què s'avalua. A la memòria s'ha de dir així.
+- A+B queda com a millora provada i descartada. **No s'esborren ni els seus agents ni els seus resultats.**
+- `decisio.json` continua dient A+B perquè és el resultat de la fase 6a. Per això `evaluate` avalua A+B i `evaluate_old`, l'agent inicial.
+- Esborrany de resultats per a la memòria: `docs/esborrany_resultats.md`.
+
 ## Normes de treball (obligatòries)
 
 - Parla amb l'Oriol en **català**. Sigues crític i realista. **Les decisions les pren l'Oriol:** abans de cada decisió de disseny, proposa-li opcions amb una recomanació i espera la resposta.
@@ -10,8 +20,8 @@ Actualitzat el 2026-12-25. Substitueix el traspàs anterior i les seves correcci
 - **No creïs ni modifiquis `backend/main.py`** sense consultar-ho: és un fitxer compartit amb l'equip. Les ordres de la fase 7 són a `backend/evaluation/evaluate.py`.
 - Codi simple, amb bucles explícits i comentaris línia a línia en català. Els noms de variables i funcions, en anglès. Tests amb `unittest` a `backend/tests/`. S'executen **des de l'arrel del repositori**:
   `PYTHONIOENCODING=utf-8 python -B -m unittest discover -s backend/tests`
-  Ara n'hi ha 170 i tots passen. Han d'estar en verd abans de cada commit.
-- Cada aportació s'afegeix a `docs/registre_ia.md`, amb el mateix format que les tasques existents i el text "pendent de revisió per l'Oriol". **Aquest fitxer s'inclou als commits de la branca cada vegada.** Les entrades de la feina d'RL de les fases 1–5 es van escriure en un altre clon i no hi són: l'Oriol les buscarà; si no les troba, s'han de reconstruir a partir de `registre_experiments.csv` i dels commits, marcant-les com a "reconstruït".
+  Ara n'hi ha 172 i tots passen. Han d'estar en verd abans de cada commit.
+- Cada aportació s'afegeix a `docs/registre_ia.md`, amb el mateix format que les tasques existents i el text "pendent de revisió per l'Oriol". **Aquest fitxer s'inclou als commits de la branca cada vegada.** Les entrades originals de les fases 1–5, que estaven en un altre clon, es van recuperar i fusionar el 2026-12-25.
 - Cada decisió o experiment queda registrat a `backend/evaluation/registre_experiments.csv`, amb data i motiu, **abans** de veure'n els resultats.
 - **Prohibit** canviar les accions (25), la recompensa (benefici − 0,42 × minuts-client d'espera) i les referències congelades de `backend/evaluation/baselines_frozen.json` (`final: true`; no es poden tocar `results` ni `verification`). Tampoc es pot ajustar res mirant dies d'avaluació, ni manipular cap referència perquè l'agent guanyi: si te'l demanen, refusa-ho.
 - **Rangs de seeds**, que no es poden barrejar:
@@ -29,15 +39,15 @@ Actualitzat el 2026-12-25. Substitueix el traspàs anterior i les seves correcci
 
 ## Entorn
 
-- Python 3.13.9 (Anaconda).
-- Llibreries externes: només **matplotlib 3.10.6** (per a `backend/evaluation/plots.py`), que porta **numpy 2.3.5**. La resta del codi d'RL fa servir només la biblioteca estàndard.
+- Des del 2026-12-25 (agents A+B i fase 7): **Python 3.12.10**, **matplotlib 3.10.6** i **numpy 2.5.5**, en un Ryzen 5 9600X (6 nuclis físics). Abans: Python 3.13.9 (Anaconda) i numpy 2.3.5. S'ha comprovat que amb 3.12 surten els mateixos números del registre en 3 agents de la fase 5 i els seus quadrants (low P1, normal P2 i high P3).
+- Llibreries externes: només matplotlib (per a `backend/evaluation/plots.py`), que porta numpy. La resta del codi d'RL fa servir només la biblioteca estàndard.
 - Els tests són `unittest`; `pytest` (8.4.2) és opcional.
 
 ## Branques
 
 | Branca | Commit | Contingut |
 |---|---|---|
-| `agent-rl-final` | aquesta | Tot l'estat actual: fases 6a (validació i decisió) i 6b fetes, codi de la fase 7 preparat. **Treballa aquí.** |
+| `agent-rl-final` | aquesta | Tot l'estat actual: fases 6a, 6b i 7 fetes. Inclou els agents inicials (versió final), els A+B i els resultats. **Treballa aquí.** |
 | `agent-rl-millores` | `2e21273` a GitHub | Codi de la validació interna sense executar. L'Ignacio hi va fer un merge el 2026-12-10 que torna a portar a l'historial els commits antics (`cfdf056`, `18747f1`, `3ec85c6`, amb la línia de coautoria). El codi és idèntic al de `b42d39d`. No s'ha tocat. |
 | `agent-rl` | `2566811` | Fases 1–5 i els 9 agents de 3 nivells. |
 
@@ -52,8 +62,8 @@ Actualitzat el 2026-12-25. Substitueix el traspàs anterior i les seves correcci
 - `backend/evaluation/train.py`: entrenament i registre. `agent_number_of_levels()` retorna 3 per als agents de la fase 5 (la seva corba no té `number_of_levels`). `state_coverage()` compara estats visitats i assolibles.
 - `backend/evaluation/improvements.py`: validació interna de les millores (fase 6a).
 - `backend/evaluation/manager_rule.py`: regla de gerent (fase 6b).
-- `backend/evaluation/evaluate.py`: avaluació final (fase 7). **Escrit i provat amb tests, no executat.**
-- `backend/evaluation/plots.py`: gràfics de la fase 7. Les corbes i la política apresa s'han provat amb els agents antics; la resta necessita `resultats_fase7.json`.
+- `backend/evaluation/evaluate.py`: avaluació final (fase 7), executada el 2026-12-25. `evaluate` és el resultat principal (`resultats_fase7.json`) i `evaluate_old`, el secundari (`resultats_fase7_agents_fase5.json`).
+- `backend/evaluation/plots.py`: gràfics de la fase 7. Els d'A+B són a `backend/evaluation/figures/` i els de l'agent inicial, a `backend/evaluation/figures/agent_inicial/`. Necessita els dos JSON de resultats.
 - `backend/evaluation/validacio_interna/`: agents, corbes i resultats de la fase 6a, i `decisio.json`.
 
 **Columnes d'espera del CSV:** `agent_espera_min_dia` i `quadrant_espera_min_dia` són minuts-client d'espera **per dia** (abans es deien `..._min_client`, un nom erroni). `agent_espera_per_client` i `quadrant_espera_per_client` són l'espera per client real (suma d'espera / suma d'arribades); queden buides a les files anteriors al canvi.
@@ -110,38 +120,49 @@ Les u són a `additional_references` de `baselines_frozen.json` (claus `rule` i 
 - Els 9 agents de la fase 5 visiten els 30 estats assolibles.
 - Ordres de la fase 7 a `evaluate.py` (no a `main.py`), amb els tests de la fase 7 ja escrits (cap dia d'avaluació a l'entrenament, calibratge ni llindars; seeds aparellades; D2; validació de plantilles; personal no retallat).
 
+### Fase 7: avaluació final (executada el 2026-12-25)
+
+Els 9 agents A+B visiten els 50 estats assolibles. Preregistre al CSV abans d'entrenar. Diferència de recompensa per dia agent − quadrant, amb imprevistos i IC del 95 %:
+
+| Cas | A+B (principal) | D2 | Fase 5 (secundari) | D2 |
+|---|---|---|---|---|
+| low P1 | +664 [−281, 1.609] | no | +1.008 [312, 1.704] | sí |
+| low P2 | +1.299 [642, 1.957] | sí | +919 [359, 1.478] | sí |
+| low P3 | +1.285 [569, 2.002] | sí | +1.220 [541, 1.898] | sí |
+| normal P1 | +15 [−507, 538] | no | +380 [−245, 1.005] | no |
+| normal P2 | +1.538 [−115, 3.192] | no | +956 [442, 1.470] | sí |
+| normal P3 | +985 [394, 1.575] | sí | +511 [−220, 1.242] | no |
+| high P1 | −2.014 [−4.794, 766] | no | −612 [−1.398, 174] | no |
+| high P2 | +183 [−1.827, 2.194] | no | +1.468 [633, 2.304] | sí |
+| high P3 | +928 [−1.710, 3.565] | no | +1.415 [610, 2.219] | sí |
+| **Total** | | **3/9: no compleix D2** | | 6/9 |
+| Partició 1 | | 0/3 | | 1/3 |
+| low, 30 dies | +1.083 [673, 1.493] | sí | +1.049 [719, 1.378] | sí |
+| normal, 30 dies | +846 [262, 1.430] | sí | +616 [285, 946] | sí |
+| high, 30 dies | −301 [−1.646, 1.044] | no | +757 [208, 1.306] | sí |
+
+- Sense imprevistos: 3/9 (A+B) i 6/9 (fase 5). L'espera mai incompleix D2 (com a molt +0,86 min per client).
+- Contra les altres referències, A+B té tot l'IC per sobre de 0 en 9/9 casos contra l'aleatòria, 6/9 contra la constant i 6/9 contra la regla de gerent (cap a low).
+- **Conclusió preregistrada: l'agent A+B no és globalment millor que el quadrant segons D2.** Els agents de la fase 5 eren el resultat secundari. Després de veure aquests resultats, l'Oriol els va triar com a versió final (vegeu l'inici del document).
+- Per què falla A+B (anàlisi feta després de veure els resultats, només explicativa): en 4 dels 90 dies deixa un torn sense cap taula. A high són el 7 d'agost (−12.117), el 17 (−3.098) i el 29 (−8.936); a normal, el 17 (−1.577). El 7 i el 29 gasta massa hores al principi i arriba al torn de 22 a 2 h sense pressupost per obrir taules. L'estat només té 3 nivells d'hores restants, i no li permet veure bé que s'acaben. Els agents de la fase 5 no ho fan cap dia. Diferència A+B − fase 5 amb 30 dies: low +34 ± 264, normal +230 ± 437, high −1.058 ± 1.017.
+- Comprovacions: personal retallat 0, dies sense plantilla 0, `baselines_frozen.json` sense canvis, 172 tests correctes. La regla de gerent s'ajusta pel pressupost en 360 de 13.500 torns.
+
+**Descans d'11 h:** l'avaluació valida cada dia per separat, i per tant no el comprova. Un script temporal (fora del repositori) ha mirat els 10 dies seguits de cada partició, rol per rol, i en els 9 casos hi ha un repartiment possible amb 11 h de descans i 8 h al dia. No té en compte dies lliures ni baixes, i a la majoria de casos cal tota la plantilla de seguretat (8 de 8).
+
 ## Pendent, per ordre
 
-### 1. Tancar la fase 6a: entrenar els agents definitius A+B
-
-No s'ha llançat. Cal l'aprovació de l'Oriol abans de començar.
-
-- Per escenari (3 particions seguides): `python -m backend.evaluation.improvements train_adopted <low|normal|high>`
-- O per partició, per llançar-les en paral·lel: `python -m backend.evaluation.evaluate train <escenari> <0|1|2>`
-- Es desen com a `backend/evaluation/agents/q_<escenari>_p<n>_AB.json`, sense sobreescriure els antics.
-- Durada orientativa a l'ordinador anterior (6 nuclis físics): cada entrenament A+B de la validació va trigar 70–115 min amb 4 processos alhora. Amb 20 dies, una mica més.
-- En acabar, comprova: cada agent visita tots els estats assolibles (fins a 65 amb 5 nivells; la nota del CSV ho diu), la seva `_curve.json` té `number_of_levels: 5`, i el CSV no té files barrejades (escriptures en paral·lel).
-
-### 2. Fase 7: avaluació final
-
-1. `python -m backend.evaluation.evaluate evaluate` (llegeix `decisio.json` i carrega els agents `_AB`). Desa `backend/evaluation/resultats_fase7.json` i afegeix una fila resum al CSV.
-2. `python -m backend.evaluation.plots` (desa els gràfics a `backend/evaluation/figures/`).
-3. Comprovacions:
-   - `staff_trimmed` és 0 a totes les polítiques;
-   - `days_not_staffable` és 0 a tots els casos;
-   - `baselines_frozen.json` no té canvis a `results` ni a `verification`;
-   - es compta quantes vegades la regla de gerent s'ajusta pel pressupost.
-4. Explica els resultats tal com surten, inclosos D2 per cas i per escenari i la diferència amb les quatre referències. Si l'agent no compleix D2, s'explica sense canviar el criteri. El quadrant és òptim **només entre els horaris fixos** i s'ha d'anomenar així; a `low` la regla de gerent probablement el superarà.
-5. Sensibilitat a l'espera (0 / 0,42 / 1, només a `normal`): opcional. Si es fa, resultats a part; no substitueix les referències congelades.
-
-### 3. Fase 8: tancament
+### Fase 8: tancament
 
 - Secció de resultats per a la memòria, amb les limitacions:
   - la durada de les sessions (45 i 30 min) és un supòsit;
   - el màxim és pla i els marges són petits;
   - el quadrant és òptim només entre els horaris fixos;
   - la regla de gerent veu la previsió exacta i l'agent només en veu nivells;
-  - l'adopció d'A+B és per un marge petit i barreja dos canvis.
+  - l'adopció d'A+B és per un marge petit i barreja dos canvis;
+  - la tria d'A+B només és neta per a la partició 1;
+  - cada combinació s'ha entrenat una sola vegada (una seed), i per tant no se sap quanta diferència ve de l'atzar de l'entrenament;
+  - 9 casos amb 10 dies d'un sol mes; els dies seguits no són del tot independents;
+  - el descans d'11 h entre dies no es comprova dins de l'avaluació.
 - Temes per a l'equip:
   - el canvi d'abast respecte de l'informe parcial (l'agent ja no decideix la plantilla; reserves i guàrdies queden fora);
   - la revisió de les referències per part d'un altre membre;
@@ -153,5 +174,6 @@ No s'ha llançat. Cal l'aprovació de l'Oriol abans de començar.
 ## Decisions obertes de l'Oriol
 
 - Si s'omple `quadrant_espera_per_client` a les 9 files `validacio_*` del 2026-12-09 amb el valor de `validacio_interna/resultats_<escenari>.json` (`frozen_schedule.wait_per_client`), o es deixen buides com ara.
-- El calendari anterior (lliurament intern el 22 de desembre) ja ha passat: cal confirmar el termini nou.
+- Calendari: lliurament previst el 31/12/2026 (límit 1/1/2027) i examen el 8/1/2027.
+- Integració: exportar un dia de l'agent al format JSON de l'Alex (branca `casino/reproductor-jornada-json`). Es farà amb l'agent inicial, escenari normal, partició 1. Missatge per a l'Alex i l'Ignacio preparat; no s'implementa fins que l'Oriol ho confirmi.
 - Què fer amb `agent-rl-millores` a GitHub, ara que `agent-rl-final` en conté tot l'estat.

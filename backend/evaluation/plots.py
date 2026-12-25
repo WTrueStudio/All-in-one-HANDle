@@ -6,8 +6,17 @@
    gràfics separats: tenen escales diferents (mai dos eixos Y).
 3. politica_apresa.png: acció de l'agent a cada estat (torn x nivells).
 4. us_hores.png: hores fetes servir per rol respecte del pressupost diari.
+5. diferencia_agent_quadrant.png: diferència de recompensa per dia (agent -
+   quadrant) amb l'IC del 95 %. És el gràfic que mostra D2: al 2, els IC de cada
+   política inclouen les diferències entre dies i no serveixen per comparar-les.
+6. diferencia_agents_fase5.png: el mateix per als agents antics (secundari).
 
-Els gràfics 2 i 4 necessiten resultats_fase7.json; l'1 i el 3, els agents.
+La carpeta figures/ té els gràfics dels agents A+B (resultat preregistrat) i
+figures/agent_inicial/, els mateixos per als agents de la fase 5 (3 nivells), la
+versió final del projecte des del 2026-12-25 (decidit després de veure la fase 7).
+
+Els gràfics 2, 4 i 5 necessiten resultats_fase7.json; el 6,
+resultats_fase7_agents_fase5.json; l'1 i el 3, els agents.
 
 Ús:  python -m backend.evaluation.plots [carpeta de sortida]
 """
@@ -23,6 +32,7 @@ import matplotlib.pyplot as plt
 
 from backend.evaluation.evaluate import (
     MAIN_CONDITION,
+    OLD_RESULTS_FILE,
     POLICIES,
     RESULTS_FILE,
     T_PER_SCENARIO,
@@ -38,12 +48,14 @@ from backend.simulation.environment import CasinoParameters
 from backend.simulation.forecast import HOURS_PER_SHIFT, NUMBER_OF_FOLDS, SHIFTS_PER_DAY
 
 FIGURES_DIR = Path(__file__).resolve().parent / "figures"
+INITIAL_FOLDER = "agent_inicial"                 # gràfics dels agents de 3 nivells
+INITIAL_SUFFIX = " · agent inicial (3 nivells)"   # s'afegeix als títols
 
 # Paleta categòrica validada (validate_palette.js, mode clar): sempre el mateix
 # color per a la mateixa política, en aquest ordre.
 POLICY_COLORS = {"agent": "#257de0", "quadrant": "#f47230", "constant": "#00b894",
                  "aleatoria": "#f2a600", "regla_gerent": "#ee7fac"}
-POLICY_LABELS = {"agent": "Agent", "quadrant": "Quadrant òptim\n(fix)", "constant": "Constant",
+POLICY_LABELS = {"agent": "Agent", "quadrant": "Quadrant\nòptim (fix)", "constant": "Constant",
                  "aleatoria": "Aleatòria", "regla_gerent": "Regla de\ngerent"}
 FOLD_COLORS = ["#257de0", "#f47230", "#00b894"]
 SCENARIO_LABELS = {"low": "Baix", "normal": "Normal", "high": "Alt"}
@@ -74,7 +86,7 @@ def agent_name(scenario, fold, tag):
 # ----------------------------------------------------------------------
 # 1. Corbes d'aprenentatge
 # ----------------------------------------------------------------------
-def plot_learning_curves(tag, output):
+def plot_learning_curves(tag, output, suffix=""):
     figure, axes_list = plt.subplots(1, 3, figsize=(13, 3.8))
     for index in range(len(SCENARIOS)):
         scenario = SCENARIOS[index]
@@ -94,7 +106,7 @@ def plot_learning_curves(tag, output):
             axes.set_ylabel("Recompensa mitjana per episodi ($)", color=TEXT_SECONDARY)
         style_axes(axes)
     axes_list[0].legend(frameon=False, labelcolor=TEXT)
-    figure.suptitle("Corbes d'aprenentatge (mitjana cada 500 episodis, amb exploració)",
+    figure.suptitle("Corbes d'aprenentatge (mitjana cada 500 episodis, amb exploració)" + suffix,
                     color=TEXT)
     figure.tight_layout()
     figure.savefig(output / "corbes_aprenentatge.png", dpi=160)
@@ -153,7 +165,7 @@ def wait_of_day(day):
 # ----------------------------------------------------------------------
 # 3. Política apresa
 # ----------------------------------------------------------------------
-def plot_learned_policy(tag, output, fold=0):
+def plot_learned_policy(tag, output, fold=0, suffix=""):
     """Per a cada escenari: files = (nivell de previsió, nivell d'hores), columnes = torn.
 
     Cada cel·la diu l'acció greedy (taules/grups) i el color en marca la mida
@@ -200,7 +212,8 @@ def plot_learned_policy(tag, output, fold=0):
         for spine in axes.spines.values():
             spine.set_visible(False)
         axes.tick_params(length=0, labelcolor=TEXT)
-    figure.suptitle("Política apresa: taules/grups per estat (blanc = estat no assolible)",
+    figure.suptitle("Política apresa: taules/grups per estat (blanc = estat no assolible)"
+                    + suffix,
                     color=TEXT)
     figure.tight_layout()
     figure.savefig(output / "politica_apresa.png", dpi=160)
@@ -210,7 +223,7 @@ def plot_learned_policy(tag, output, fold=0):
 # ----------------------------------------------------------------------
 # 4. Ús d'hores per rol
 # ----------------------------------------------------------------------
-def plot_hours_usage(results, output):
+def plot_hours_usage(results, output, suffix=""):
     """Percentatge mitjà del pressupost diari de cada rol que gasta l'agent."""
     parameters = CasinoParameters()
     figure, axes_list = plt.subplots(1, 3, figsize=(13, 3.8), sharey=True)
@@ -231,7 +244,10 @@ def plot_hours_usage(results, output):
                     percentages.append(100 * used / budget)
             mean = sum(percentages) / len(percentages)
             axes.bar(position, mean, width=0.7, color="#257de0", edgecolor="white", linewidth=2)
-            axes.text(position, mean + 2, f"{mean:.0f} %", ha="center", fontsize=8, color=TEXT)
+            # Si la barra gairebé toca la línia del pressupost, el número va a dins.
+            inside = mean > 95
+            axes.text(position, mean - 6 if inside else mean + 2, f"{mean:.0f} %", ha="center",
+                      fontsize=8, color="white" if inside else TEXT)
         axes.axhline(100, color=TEXT_SECONDARY, linewidth=1, linestyle="--")
         axes.text(len(ROLES) - 0.5, 101, "pressupost", ha="right", va="bottom", fontsize=8,
                   color=TEXT_SECONDARY)
@@ -242,29 +258,104 @@ def plot_hours_usage(results, output):
         if index == 0:
             axes.set_ylabel("% de les hores diàries disponibles", color=TEXT_SECONDARY)
         style_axes(axes)
-    figure.suptitle("Ús d'hores de l'agent per rol (mitjana dels 30 dies d'avaluació)",
+    figure.suptitle("Ús d'hores de l'agent per rol (mitjana dels 30 dies d'avaluació)"
+                    + suffix,
                     color=TEXT)
     figure.tight_layout()
     figure.savefig(output / "us_hores.png", dpi=160)
     plt.close(figure)
 
 
-def plot_all(output=FIGURES_DIR):
-    output = Path(output)
-    output.mkdir(parents=True, exist_ok=True)
-    tag = adopted_tag()
-    plot_learning_curves(tag, output)
-    plot_learned_policy(tag, output)
-    with open(RESULTS_FILE, encoding="utf-8") as file:
-        results = json.load(file)
+# ----------------------------------------------------------------------
+# 5. Diferència agent - quadrant amb IC (D2)
+# ----------------------------------------------------------------------
+def plot_difference(results, title, filename, output, first_label="Partició 1\n(neta)"):
+    """Diferència de recompensa per dia amb l'IC, per partició i amb els 30 dies junts.
+
+    Punt ple: compleix D2 (IC tot per sobre de 0 i espera que no empitjora més
+    d'1 min). Punt buit: no el compleix.
+    first_label: etiqueta de la partició 1. «Neta» només té sentit per a A+B, perquè
+    es refereix a la tria d'aquesta variant.
+    """
+    condition = results["conditions"][MAIN_CONDITION]
+    color = POLICY_COLORS["agent"]
+    figure, axes_list = plt.subplots(1, 3, figsize=(13, 4.4), sharey=True)
+    for index in range(len(SCENARIOS)):
+        scenario = SCENARIOS[index]
+        axes = axes_list[index]
+        # Tres punts (un per partició) i un quart amb els 30 dies de l'escenari.
+        checks = []
+        for case in condition["cases"]:
+            if case["scenario"] == scenario:
+                checks.append(case["d2"])
+        checks.append(condition["by_scenario"][scenario])
+
+        axes.axhline(0, color=TEXT_SECONDARY, linewidth=1)
+        for position in range(len(checks)):
+            interval = checks[position]["reward_difference"]
+            face = color if checks[position]["passed"] else "white"
+            axes.errorbar(position, interval["mean"],
+                          yerr=[[interval["mean"] - interval["low"]],
+                                [interval["high"] - interval["mean"]]],
+                          fmt="o", markersize=9, color=color, markerfacecolor=face,
+                          markeredgewidth=2, linewidth=2, capsize=4)
+            axes.annotate(f"{interval['mean']:+.0f}", (position, interval["mean"]),
+                          xytext=(10, 0), textcoords="offset points", va="center",
+                          fontsize=9, color=TEXT)
+        axes.axvline(2.5, color=GRID, linewidth=1)   # separa els casos del total
+        axes.set_xlim(-0.5, 3.7)
+        axes.set_xticks(range(4))
+        axes.set_xticklabels([first_label, "Partició 2", "Partició 3",
+                              "30 dies\njunts"], fontsize=8)
+        axes.set_title(f"Escenari {SCENARIO_LABELS[scenario].lower()}", color=TEXT, fontsize=11)
+        if index == 0:
+            axes.set_ylabel("Agent − quadrant ($ de recompensa per dia)", color=TEXT_SECONDARY)
+        style_axes(axes)
+    figure.suptitle(title, color=TEXT)
+    figure.text(0.5, 0.01, "Per sobre de 0 guanya l'agent. Barres: IC del 95 %. "
+                "Punt ple: compleix D2. Punt buit: no el compleix.",
+                ha="center", fontsize=9, color=TEXT_SECONDARY)
+    figure.tight_layout(rect=(0, 0.05, 1, 1))
+    figure.savefig(output / filename, dpi=160)
+    plt.close(figure)
+
+
+def plot_group(tag, results, output, suffix=""):
+    """Els gràfics comuns (1 a 4) d'un grup de 9 agents, desats a output."""
+    plot_learning_curves(tag, output, suffix)
+    plot_learned_policy(tag, output, suffix=suffix)
     plot_metric_by_scenario(results, "profit", lambda day: day["profit"],
                             "Benefici mitjà per dia ($)",
-                            "Benefici per dia amb IC del 95 % (condició amb imprevistos)",
+                            "Benefici per dia amb IC del 95 % (condició amb imprevistos)" + suffix,
                             "benefici_per_escenari.png", output)
     plot_metric_by_scenario(results, "wait", wait_of_day, "Espera per client (min)",
-                            "Espera per client amb IC del 95 % (condició amb imprevistos)",
+                            "Espera per client amb IC del 95 % (condició amb imprevistos)" + suffix,
                             "espera_per_escenari.png", output)
-    plot_hours_usage(results, output)
+    plot_hours_usage(results, output, suffix)
+
+
+def plot_all(output=FIGURES_DIR):
+    output = Path(output)
+    initial_output = output / INITIAL_FOLDER
+    initial_output.mkdir(parents=True, exist_ok=True)   # crea també la carpeta de fora
+    with open(RESULTS_FILE, encoding="utf-8") as file:
+        results = json.load(file)
+    with open(OLD_RESULTS_FILE, encoding="utf-8") as file:
+        old_results = json.load(file)
+
+    # Agents A+B: el resultat preregistrat.
+    plot_group(adopted_tag(), results, output)
+    plot_difference(results, "Diferència amb el quadrant òptim: agents A+B "
+                    "(condició amb imprevistos)", "diferencia_agent_quadrant.png", output)
+    plot_difference(old_results, "Resultat secundari: agents de la fase 5 (3 nivells) "
+                    "contra el quadrant òptim", "diferencia_agents_fase5.png", output,
+                    first_label="Partició 1")
+
+    # Agents inicials: la versió final del projecte.
+    plot_group("", old_results, initial_output, INITIAL_SUFFIX)
+    plot_difference(old_results, "Diferència amb el quadrant òptim: agent inicial (3 nivells) "
+                    "(condició amb imprevistos)", "diferencia_agent_quadrant.png", initial_output,
+                    first_label="Partició 1")
 
 
 if __name__ == "__main__":

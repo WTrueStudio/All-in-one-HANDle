@@ -13,6 +13,8 @@ res i de veure cap resultat (queda registrat a registre_experiments.csv):
    (11-30 d'agost) es parteixen en 14 per entrenar (11-24) i 6 per comparar
    (25-30). Els dies d'avaluació de la partició 1 (1-10 d'agost) NO es fan
    servir per a res. Els llindars de nivell es calculen només amb els 14 dies.
+   LIMITACIÓ: aquests 20 dies són els d'avaluació de les particions 2 (11-20)
+   i 3 (21-30). Per això la tria de la variant només és neta a la partició 1.
 
 3. Regla d'adopció (fixada abans de veure resultats): una variant s'adopta
    només si millora en més d'un 1 % la que hi ha adoptada als 6 dies de

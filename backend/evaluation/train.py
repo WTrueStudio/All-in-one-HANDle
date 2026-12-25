@@ -62,7 +62,7 @@ LOG_COLUMNS = [
 #                            (abans quadrant_espera_min_client, també per dia).
 QUICK_CHECK_REPETITIONS = 5
 
-# Els 9 agents de la fase 5 (commit 18747f1) es van desar abans que la corba
+# Els 9 agents de la fase 5 (commit 2566811; 18747f1 a l'historial antic) es van desar abans que la corba
 # guardés 'number_of_levels'. Es van entrenar amb 3 nivells de previsió, i així
 # es tracten: si la corba no diu res, l'agent és de 3 nivells (decisió de l'Oriol,
 # 2026-12-09, registrada a registre_experiments.csv).
