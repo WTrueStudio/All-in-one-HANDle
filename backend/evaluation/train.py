@@ -7,7 +7,7 @@ Cada crida a train_one():
    d'entrenament (amb seeds de verificació, no les d'avaluació final);
 4. desa l'agent (taula Q) i la corba d'aprenentatge, i retorna un resum.
 
-Ús:  python -m backend.evaluation.train low 0 30000 [variacio_ingressos]
+Ús:  python -m backend.evaluation.train low 0 30000
 """
 
 import json
@@ -56,7 +56,7 @@ def evaluate_policy(env, days, policy, wait_penalty=WAIT_PENALTY,
     """Mitjanes per dia de recompensa, benefici i espera d'una política.
 
     'wait' són minuts-client d'espera per dia; 'wait_per_client', minuts per client
-    (suma d'espera / suma d'arribades, com a D2).
+    (suma d'espera / suma d'arribades, com al criteri d'èxit).
     """
     reward_total = 0.0
     profit_total = 0.0
@@ -144,7 +144,7 @@ def find_frozen(scenario, fold):
 
 def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
               revenue_variation=0.2, incidents=True, wait_penalty=WAIT_PENALTY,
-              tag="", seed=0):
+              seed=0):
     """Entrena un agent, el compara amb les referències i ho desa tot."""
     start = time.time()
     env, training_days = build_env(scenario, fold, revenue_variation, incidents)
@@ -172,14 +172,14 @@ def train_one(scenario, fold, episodes=30000, alpha_min=0.02, gamma=1.0,
 
     # Desem l'agent i la corba.
     AGENTS_DIR.mkdir(exist_ok=True)
-    name = f"q_{scenario}_p{fold + 1}{('_' + tag) if tag else ''}"
+    name = f"q_{scenario}_p{fold + 1}"
     agent.save(AGENTS_DIR / f"{name}.json")
     with open(AGENTS_DIR / f"{name}_curve.json", "w", encoding="utf-8") as file:
         json.dump({"block": 500, "curve": curve, "alpha_min": alpha_min,
                    "episodes": episodes}, file, indent=1)
 
     # Resum de l'entrenament (minuts d'espera: 'min_dia' és la suma de tots els
-    # clients en un dia; 'per_client', la mitjana per client, la que fa servir D2).
+    # clients en un dia; 'per_client', la mitjana per client, la del criteri d'èxit).
     states, pairs, few = visit_summary(agent)
     row = {
         "nom": name,
@@ -217,12 +217,7 @@ if __name__ == "__main__":
     scenario = sys.argv[1]
     fold = int(sys.argv[2])
     episodes = int(sys.argv[3])
-    revenue_variation = 0.2
-    if len(sys.argv) > 4:
-        revenue_variation = float(sys.argv[4])
-    tag = "" if revenue_variation == 0.2 else "sense_soroll"
-    agent, curve, row = train_one(scenario, fold, episodes, revenue_variation=revenue_variation,
-                                  tag=tag)
+    agent, curve, row = train_one(scenario, fold, episodes)
     print("Corba (recompensa mitjana cada 500 episodis):")
     print([round(value) for value in curve])
     print("Política apresa (estat -> acció):")

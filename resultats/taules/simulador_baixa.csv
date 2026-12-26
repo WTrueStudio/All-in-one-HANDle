@@ -1,0 +1,3 @@
+﻿condition,seed,absence_probability,expected_arrivals,arrivals,served,abandoned,avg_wait_min,waiting_customer_minutes,queue_end,absences_first_shift,open_tables_by_slot,open_groups_by_slot,reserves_activated,revenue_usd,labor_cost_usd,operating_cost_usd,profit_usd
+control,3,0.0,190,178,178,0,0.08820719806148135,15.700881254943681,0,{},"[6, 6]","[14, 14]",0,3162.7504143393635,615.5000000000002,215.99999999999994,2331.2504143393635
+baixa,3,0.1,190,178,178,0,0.7214661555372991,128.42097568563923,0,{'dealer': 1},"[5, 6]","[14, 14]",1,3163.5678386650075,652.75,210.00000000000006,2300.8178386650075

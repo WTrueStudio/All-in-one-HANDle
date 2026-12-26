@@ -14,15 +14,11 @@ un supòsit que es fixa abans d'entrenar i s'aplica igual a totes les polítique
   resten benefici, però sí que tenen un cost d'imatge per al casino.
 """
 
-# Decisió D1: 1 minut d'espera d'un client val 0,42 $.
+# 1 minut d'espera d'un client val 0,42 $.
 # Criteri: és el que aquell client hauria jugat en un minut a una màquina
 # (25 $/h / 60 min = 0,4167 $/min). Fem servir el valor de màquines perquè
-# 3 de cada 4 clients van a màquines. És un supòsit i s'ha de declarar.
+# 3 de cada 4 clients van a màquines. És un supòsit.
 WAIT_PENALTY = 0.42
-
-# Valors per a l'anàlisi de sensibilitat (només per mostrar com canvien els
-# resultats, NO per triar el "millor").
-SENSITIVITY_PENALTIES = [0.0, 0.42, 1.0]
 
 
 def shift_reward(info, wait_penalty=WAIT_PENALTY):

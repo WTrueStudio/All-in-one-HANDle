@@ -51,7 +51,7 @@ for tables in TABLE_LEVELS:
 # cap hora, per tant sempre està permesa i la llista d'accions mai queda buida.
 CLOSED_ACTION = 0
 
-# Nivell d'hores restants (decisió D5). Fracció del pressupost diari que queda
+# Nivell d'hores restants. Fracció del pressupost diari que queda
 # al rol més escàs:
 #   més del 60 %       -> nivell 2 (en queden moltes)
 #   entre 30 % i 60 %  -> nivell 1
@@ -96,7 +96,7 @@ def hours_level_from(remaining, daily_budget):
 
     remaining: {rol: hores que queden avui} (None = rol sense límit diari).
     daily_budget: {rol: pressupost diari complet en hores} (None = sense límit).
-    El nivell el marca el rol més escàs (decisió D5, vegeu HOURS_LEVEL_LIMITS).
+    El nivell el marca el rol més escàs (vegeu HOURS_LEVEL_LIMITS).
     """
     lowest_fraction = 1.0
     for role in ROLES:
@@ -299,6 +299,7 @@ class CasinoRLEnv:
             "hourly_arrivals": [],
             "hourly_open_tables": [],
             "hourly_open_groups": [],
+            "customer_arrivals": [],
         }
 
         # 4 hores amb la mateixa plantilla i les mateixes unitats.
@@ -326,6 +327,12 @@ class CasinoRLEnv:
             info["hourly_arrivals"].append(result["arrivals"])
             info["hourly_open_tables"].append(result["open_tables"])
             info["hourly_open_groups"].append(result["open_machine_groups"])
+            info["customer_arrivals"].extend({
+                "minute": customer["minute"] - FIRST_SLOT * 60,
+                "type": customer["type"],
+                "tables": result["open_tables"],
+                "groups": result["open_machine_group_ids"],
+            } for customer in result["customer_arrivals"])
 
         # Passem al torn següent.
         self.shift = self.shift + 1

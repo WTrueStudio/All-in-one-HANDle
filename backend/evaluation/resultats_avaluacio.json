@@ -1,6 +1,5 @@
 {
  "date": "2026-12-25T17:34",
- "agent_tag": "",
  "seed_base": 300000,
  "repetitions": 30,
  "conditions": {
@@ -10,7 +9,6 @@
      "scenario": "low",
      "fold": 0,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -544,7 +542,7 @@
        "wait_per_client": -0.5068588242071055
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1008.3171547394177,
@@ -791,7 +789,6 @@
      "scenario": "low",
      "fold": 1,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -1325,7 +1322,7 @@
        "wait_per_client": -0.017962467871454724
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 918.5674826045795,
@@ -1572,7 +1569,6 @@
      "scenario": "low",
      "fold": 2,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -2106,7 +2102,7 @@
        "wait_per_client": -0.16559557774213773
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1219.7371117946657,
@@ -2353,7 +2349,6 @@
      "scenario": "normal",
      "fold": 0,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -2887,7 +2882,7 @@
        "wait_per_client": -1.883453404532753
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 380.4833400303869,
@@ -3134,7 +3129,6 @@
      "scenario": "normal",
      "fold": 1,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -3668,7 +3662,7 @@
        "wait_per_client": 0.1568041973884382
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 955.969071583809,
@@ -3915,7 +3909,6 @@
      "scenario": "normal",
      "fold": 2,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -4449,7 +4442,7 @@
        "wait_per_client": -2.2968013244182472
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 511.19894029874524,
@@ -4696,7 +4689,6 @@
      "scenario": "high",
      "fold": 0,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -5230,7 +5222,7 @@
        "wait_per_client": -2.113543409736815
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": -612.2534480298891,
@@ -5477,7 +5469,6 @@
      "scenario": "high",
      "fold": 1,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -6011,7 +6002,7 @@
        "wait_per_client": -1.4313890496393
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1468.4084854478738,
@@ -6258,7 +6249,6 @@
      "scenario": "high",
      "fold": 2,
      "incidents": true,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -6792,7 +6782,7 @@
        "wait_per_client": -4.5296743520864995
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1414.6412863186329,
@@ -7068,9 +7058,8 @@
      "passed": true
     }
    },
-   "d2_cases_passed": 6,
-   "d2_majority": true,
-   "d2_clean_fold_passed": 1
+   "cases_passed": 6,
+   "majority_passed": true
   },
   "sense_imprevistos": {
    "cases": [
@@ -7078,7 +7067,6 @@
      "scenario": "low",
      "fold": 0,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -7612,7 +7600,7 @@
        "wait_per_client": -0.4258864066971356
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 777.8625689752535,
@@ -7859,7 +7847,6 @@
      "scenario": "low",
      "fold": 1,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -8393,7 +8380,7 @@
        "wait_per_client": -0.15825359690598506
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1118.4883056561691,
@@ -8640,7 +8627,6 @@
      "scenario": "low",
      "fold": 2,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -9174,7 +9160,7 @@
        "wait_per_client": -0.20940825438656424
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1687.0014454832071,
@@ -9421,7 +9407,6 @@
      "scenario": "normal",
      "fold": 0,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -9955,7 +9940,7 @@
        "wait_per_client": -1.539879023475893
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": -6.884324907550763,
@@ -10202,7 +10187,6 @@
      "scenario": "normal",
      "fold": 1,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -10736,7 +10720,7 @@
        "wait_per_client": -0.2574099156584615
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1078.9961374530408,
@@ -10983,7 +10967,6 @@
      "scenario": "normal",
      "fold": 2,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -11517,7 +11500,7 @@
        "wait_per_client": -1.8124658324669598
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 567.4553097737531,
@@ -11764,7 +11747,6 @@
      "scenario": "high",
      "fold": 0,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-01",
       "2026-08-02",
@@ -12298,7 +12280,7 @@
        "wait_per_client": -1.9951550842187076
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": -427.8303755853449,
@@ -12545,7 +12527,6 @@
      "scenario": "high",
      "fold": 1,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-11",
       "2026-08-12",
@@ -13079,7 +13060,7 @@
        "wait_per_client": -1.3794965865280646
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1571.4068658708923,
@@ -13326,7 +13307,6 @@
      "scenario": "high",
      "fold": 2,
      "incidents": false,
-     "number_of_levels": 3,
      "evaluation_days": [
       "2026-08-21",
       "2026-08-22",
@@ -13860,7 +13840,7 @@
        "wait_per_client": -3.958452176750324
       }
      },
-     "d2": {
+     "success": {
       "reward_difference": {
        "n": 10,
        "mean": 1617.5101741640224,
@@ -14136,9 +14116,8 @@
      "passed": true
     }
    },
-   "d2_cases_passed": 6,
-   "d2_majority": true,
-   "d2_clean_fold_passed": 1
+   "cases_passed": 6,
+   "majority_passed": true
   }
  }
 }

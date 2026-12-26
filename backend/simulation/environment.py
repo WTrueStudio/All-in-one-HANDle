@@ -394,7 +394,8 @@ class CasinoEnvironment:
         *,
         reserve_by_role: Mapping[str, int] | None = None,
         use_actual_arrivals: bool = False,
-    ) -> dict[str, int | float | tuple[int, ...] | tuple[str, ...] | dict[str, int]]:
+    ) -> dict[str, int | float | tuple[int, ...] | tuple[str, ...] | dict[str, int]
+                | list[dict[str, float | str]]]:
         """Apply one decision for the entire slot and return its results.
 
         Treat `arrivals` as a forecast. Use `use_actual_arrivals=True` to
@@ -469,6 +470,12 @@ class CasinoEnvironment:
             arrivals, start_minute, use_actual_arrivals, spike_periods
         )
         actual_arrivals = len(table_arrivals) + len(machine_arrivals)
+        customer_arrivals = [
+            {"minute": minute, "type": "table"} for minute in table_arrivals
+        ] + [
+            {"minute": minute, "type": "machine"} for minute in machine_arrivals
+        ]
+        customer_arrivals.sort(key=lambda customer: customer["minute"])
         areas = (
             (self._tables, table_arrivals),
             (self._machines, machine_arrivals),
@@ -549,6 +556,7 @@ class CasinoEnvironment:
             "time_slot": self._time_slot - 1,
             "expected_arrivals": arrivals,
             "arrivals": actual_arrivals,
+            "customer_arrivals": customer_arrivals,
             "served_customers": served,
             "abandoned_customers": abandoned,
             "queued_customers": len(self._tables.queue) + len(self._machines.queue),
