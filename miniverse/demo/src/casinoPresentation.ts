@@ -1,33 +1,39 @@
-import './casinoPresentation.css';
-
 type Furniture = { left: number; bottom: number; px: number; height: number; imagen: string };
 
 export function drawInstallationState(
   ctx: CanvasRenderingContext2D, x: number, y: number, id: string,
-  isOpen: boolean, staffed: boolean, players: number, machine: boolean,
+  isOpen: boolean, staffed: boolean, players: number, machine: boolean, zoom: number,
 ) {
   const tone = players ? (machine ? '#66efcf' : '#ffc972') : staffed ? '#caacff' : isOpen ? '#a7e499' : '#aaa3b6';
   const active = players > 0 || staffed;
-  const label = players ? `${id}  ·  ${players}` : id;
-  ctx.font = 'bold 19px monospace';
+  const number = id.split('_').pop();
+  const compact = zoom < .55;
+  const name = compact ? (machine ? 'G' : 'M') + number : (machine ? 'Grupo ' : 'Mesa ') + number;
+  const label = players ? `${name}  ·  ${players}` : name;
+  ctx.save();
+  ctx.translate(x, y);
+  const scale = Math.min(1.48, Math.max(.74, .55 / zoom));
+  ctx.scale(scale, scale);
+  ctx.font = '700 19px Space, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   const width = Math.ceil(ctx.measureText(label).width) + 35;
-  const left = Math.round(x - width / 2);
-  const top = Math.round(y - 14);
+  const left = Math.round(-width / 2);
+  const top = -14;
   ctx.beginPath();
   ctx.roundRect(left, top, width, 28, 5);
-  ctx.fillStyle = active ? '#191220' : 'rgba(24, 19, 28, .9)';
+  ctx.fillStyle = active ? '#070e29' : '#0b132def';
   ctx.fill();
   ctx.lineWidth = active ? 2 : 1;
-  ctx.strokeStyle = active ? tone : '#5c4c61';
+  ctx.strokeStyle = active || isOpen ? tone : '#4a5276';
   ctx.stroke();
   ctx.fillStyle = tone;
   ctx.beginPath();
-  if (active) ctx.roundRect(left + 8, y - 5, 10, 10, 2);
-  else ctx.arc(left + 13, y, 4, 0, Math.PI * 2);
+  if (active) ctx.roundRect(left + 8, -5, 10, 10, 2);
+  else ctx.arc(left + 13, 0, 4, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillText(label, left + 25, y + 1);
+  ctx.fillText(label, left + 25, 1);
+  ctx.restore();
 }
 
 export function drawActiveMachine(ctx: CanvasRenderingContext2D,

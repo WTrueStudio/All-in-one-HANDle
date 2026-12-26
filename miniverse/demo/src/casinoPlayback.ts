@@ -101,8 +101,12 @@ export function startDayPlayback(
   const intervals = Math.min(5, frames.length);
   for (let index = 0; index <= intervals; index++) {
     const tick = document.createElement('span');
-    const fraction = index / intervals;
-    tick.textContent = timeLabel(Math.round(duration * fraction));
+    const offset = duration * index / intervals;
+    // Keep long shifts on readable hour marks, preserving both endpoints.
+    const minute = duration / intervals >= 120 && index > 0 && index < intervals
+      ? Math.round(offset / 60) * 60 : Math.round(offset);
+    const fraction = minute / duration;
+    tick.textContent = timeLabel(minute);
     tick.style.setProperty('--posicion', `${fraction * 100}%`);
     timeTicks.append(tick);
   }
@@ -190,18 +194,23 @@ export function startDayPlayback(
     if (clock.textContent !== time) {
       clock.textContent = time;
       seek.setAttribute('aria-valuetext', time);
+      if (startMinute !== undefined) {
+        const hour = Math.floor((startMinute + elapsed) / 60) % 24;
+        dial.dataset.sky = hour < 6 || hour >= 21 ? 'night' : hour < 9 ? 'dawn' : hour < 18 ? 'day' : 'dusk';
+      }
     }
     const minute = Math.floor(elapsed);
     seek.value = String(minute);
     const progress = `${minute / duration * 100}%`;
     seek.style.setProperty('--progreso', progress);
-    dial.style.setProperty('--progreso', progress);
+
     if (finished) playing = false;
     const buttonLabel = finished ? 'Volver a reproducir' : playing ? 'Pausar' : 'Reproducir';
     if (playLabel.textContent !== buttonLabel) {
       playLabel.textContent = buttonLabel;
     }
     playPause.classList.toggle('is-playing', playing);
+    dial.classList.toggle('is-paused', !playing);
     restart.disabled = elapsed === 0;
     const stateLabel = finished ? 'Terminada' : playing ? 'En curso' : 'En pausa';
     if (playState.textContent !== stateLabel) playState.textContent = stateLabel;

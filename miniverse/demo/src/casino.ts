@@ -3,7 +3,7 @@ import { planArrivals, prepareArrivals } from './arrivalPreview';
 import { SEATED_HIP_Y, seatView } from './seatedPreview';
 import type { SeatView } from './seatedPreview';
 import { drawActiveMachine, drawActiveRoulette, drawInstallationState } from './casinoPresentation';
-import { addCasinoFloor, loadCasinoProp, makeCasinoCounter } from './casinoDecor';
+import { addCasinoFloor, loadCasinoProp, makeCasinoCounter, makeFloorLight } from './casinoDecor';
 import { addEmployeeSchedules } from './casinoStaff';
 import { MINUTES_PER_SECOND, startDayPlayback } from './casinoPlayback';
 import { prepareDayVisitors } from './casinoVisitors';
@@ -64,19 +64,22 @@ function filterSprite(sprite: HTMLImageElement | HTMLCanvasElement, filter: stri
 
 function drawPlaque(ctx: CanvasRenderingContext2D, x: number, y: number, text: string) {
   const height = 23;
-  ctx.font = 'bold 16px Georgia, serif';
+  ctx.font = '17px Silkscreen, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const width = Math.ceil(ctx.measureText(text).width) + 18;
   const left = Math.round(x - width / 2);
   const top = Math.round(y - height / 2);
-  ctx.fillStyle = 'rgba(32, 19, 20, 0.94)';
+  ctx.fillStyle = '#1c1036';
   ctx.fillRect(left, top, width, height);
-  ctx.strokeStyle = '#ba9059';
+  ctx.strokeStyle = '#ff639a';
   ctx.lineWidth = 1;
   ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
-  ctx.fillStyle = '#f5daa6';
-  ctx.fillText(text, x, y + 0.5);
+  ctx.fillStyle = '#ffe2a6';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#ff74a4';
+  ctx.fillRect(left - 3, top + 8, 6, 6);
+  ctx.fillRect(left + width - 3, top + 8, 6, 6);
 }
 
 async function loadPlayback(basePath: string, routeFile: string, world: CasinoWorld): Promise<Playback> {
@@ -104,6 +107,7 @@ export async function startCasino(
 ) {
   const actions = document.querySelector<HTMLElement>('.casino-actions')!;
   const camera = document.querySelector<HTMLElement>('.casino-camera-navigation')!;
+  const labels = document.querySelector<HTMLInputElement>('#show-labels')!;
   const rooms = document.querySelector<HTMLElement>('.casino-camera-rooms')!;
   const hud = document.querySelector<HTMLElement>('.casino-hud')!;
   const url = new URL(window.location.href);
@@ -151,7 +155,7 @@ export async function startCasino(
   const imageNames = new Set(world.props.map(prop => prop.imagen).filter(name => !counters.has(name)));
   const installationImages = new Set(world.props.filter(prop => prop.instalacion).map(prop => prop.imagen));
   const seatImages = new Set(world.props.filter(isInstallationSeat).map(prop => prop.imagen));
-  const closedFilter = 'grayscale(1) brightness(0.53)';
+  const closedFilter = 'grayscale(1) brightness(0.64) sepia(0.35) hue-rotate(184deg) saturate(2)';
   const images = new Map(await Promise.all(
     [...imageNames].map(async name => {
       const sprite = await loadCasinoProp(name, basePath);
@@ -245,11 +249,24 @@ export async function startCasino(
       cabinetBySeat.set(seat, cabinet);
     }
   }
+  const cabinetGlow = makeFloorLight(true);
+  const tableGlow = makeFloorLight(false);
+  const floorLights = destinationEntries.filter(([, loc]) => loc.instalacion).map(([id]) => {
+    const pieces = furniture.filter(p => p.instalacion === id && !isInstallationSeat(p));
+    const left = Math.min(...pieces.map(p => p.left));
+    const top = Math.min(...pieces.map(p => p.bottom - p.height));
+    const right = Math.max(...pieces.map(p => p.left + p.px));
+    const bottom = Math.max(...pieces.map(p => p.bottom));
+    // Align the luminous outline to the furniture, leaving the halo outside.
+    const outline = id.startsWith('grup_') ? cabinetGlow : tableGlow;
+    return { id, ...outline(left, top, right - left, bottom - top) };
+  });
   const viewSeatTest = document.createElement('button');
   const installationPlaques = destinationEntries.filter(([, loc]) => loc.instalacion).map(([id, loc]) => ({
     id,
     machine: id.startsWith('grup_'),
-    x: (loc.placa?.x ?? loc.x + 0.5) * TILE_SIZE,
+    // Keep table numbers clear of the dealers in the next row.
+    x: ((loc.placa?.x ?? loc.x + 0.5) + (id.startsWith('taula_') ? 3 : 0)) * TILE_SIZE,
     y: (loc.placa?.y ?? loc.y) * TILE_SIZE,
   }));
   let opened = new Set(arrivalPlan?.guests.flatMap(({ seat }) => seat.instalacion ? [seat.instalacion] : []));
@@ -327,6 +344,11 @@ export async function startCasino(
       const { x, y, zoom } = mv.getCamera();
       const right = x + viewport.width / zoom;
       const lower = y + viewport.height / zoom;
+      for (const light of floorLights) {
+        if (openedAtTime.has(light.id)) {
+          ctx.drawImage(light.glow, light.x, light.y, light.width, light.height);
+        }
+      }
       for (const prop of furniture) {
         drawWalkersBefore(prop.bottom);
         const visitor = seatedVisitors.get(prop);
@@ -358,12 +380,13 @@ export async function startCasino(
       for (const sign of world.rotulos ?? []) {
         drawPlaque(ctx, sign.x * TILE_SIZE, sign.y * TILE_SIZE, sign.texto);
       }
+      if (!labels.checked) return;
       for (const { id, x: plaqueX, y: labelY, machine } of installationPlaques) {
         const plaqueY = showSeatTest && !previewCharacter && id === testGroup && seatedVisitors.size
           ? labelY - 38 : labelY;
         if (plaqueX < x - 100 || plaqueX > right + 100 || plaqueY < y - 16 || plaqueY > lower + 16) continue;
         drawInstallationState(ctx, plaqueX, plaqueY, id, openedAtTime.has(id), staffed?.has(id) ?? false,
-          occupiedInstallations.get(id) ?? 0, machine);
+          occupiedInstallations.get(id) ?? 0, machine, zoom);
       }
     },
   });
@@ -387,13 +410,13 @@ export async function startCasino(
   followEmployee = id => {
     const employee = mv.getCitizen(id);
     if (employee) follow(() => employee.visible ? {
-      x: employee.x + employee.spriteSheet.renderWidth / 2,
-      y: employee.y + employee.spriteSheet.renderHeight / 2,
+      x: employee.x + TILE_SIZE / 2,
+      y: employee.y + TILE_SIZE - employee.spriteSheet.renderHeight / 2,
     } : undefined);
   };
   const initialView = url.searchParams.get('vista');
   for (const [id, label] of [
-    ['descanso', 'Sala de descanso'], ['camaras', 'Sala de cámaras'], ['control_personal', 'Control de torns'],
+    ['descanso', 'Descanso'], ['camaras', 'Cámaras'], ['control_personal', 'Turnos'],
   ]) {
     const cells = world.destinos[id]?.celdas;
     if (!cells?.length) continue;
@@ -411,6 +434,7 @@ export async function startCasino(
     button.type = 'button';
     button.dataset.casinoIcon = id;
     button.textContent = label;
+    button.title = world.destinos[id].nombre;
     button.addEventListener('click', () => focus(room, true));
     rooms.append(button);
     if (initialView === id) focus(room, true);
@@ -602,20 +626,20 @@ function setupCamera(
   if (document.fullscreenEnabled) {
     const fullscreen = document.createElement('button');
     fullscreen.dataset.casinoIcon = 'pantalla';
-    fullscreen.textContent = 'Pantalla completa';
+    fullscreen.title = fullscreen.textContent = 'Pantalla completa';
     fullscreen.addEventListener('click', () => {
       const change = document.fullscreenElement
         ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       void change.catch(error => console.warn('Pantalla completa:', error));
     });
     document.addEventListener('fullscreenchange', () => {
-      fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+      fullscreen.title = fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
     });
     controls.append(fullscreen);
   }
   new ResizeObserver(resize).observe(container);
   resize();
-  if (view === null && initialFocus) focus(initialFocus);
+  if (view === null && initialFocus) focus(initialFocus, true);
 
   const arrows: Record<string, Point> = {
     ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },

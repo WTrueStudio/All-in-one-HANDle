@@ -36,22 +36,23 @@ function pattern(ctx: CanvasRenderingContext2D, width: number, height: number,
 
 function carpet(ctx: CanvasRenderingContext2D, lounge: boolean) {
   return pattern(ctx, 64, 64, tile => {
-    tile.fillStyle = lounge ? '#39303c' : '#263943';
+    tile.fillStyle = lounge ? '#39204b' : '#192249';
     tile.fillRect(0, 0, 64, 64);
-    tile.strokeStyle = lounge ? '#443748' : '#2f4650';
+    tile.strokeStyle = lounge ? '#542c59' : '#293765';
     tile.lineWidth = 1.5;
     for (const [x, y] of [[16, 16], [48, 48]]) {
+      // Four-pointed stars woven into the casino carpet.
       tile.beginPath();
-      tile.moveTo(x, y - 11);
-      tile.lineTo(x + 7, y);
-      tile.lineTo(x, y + 11);
-      tile.lineTo(x - 7, y);
+      for (let i = 0; i < 8; i++) {
+        const radius = i % 2 ? 3.5 : 11;
+        tile.lineTo(x + Math.cos(i * Math.PI / 4) * radius, y + Math.sin(i * Math.PI / 4) * radius);
+      }
       tile.closePath();
       tile.stroke();
-      tile.fillStyle = lounge ? '#574457' : '#39565d';
+      tile.fillStyle = lounge ? '#b76078' : '#4a628f';
       tile.fillRect(x - 1, y - 1, 2, 2);
     }
-    tile.fillStyle = lounge ? '#423746' : '#2b4149';
+    tile.fillStyle = lounge ? '#844268' : '#45537f';
     tile.fillRect(47, 15, 2, 2);
     tile.fillRect(15, 47, 2, 2);
   });
@@ -59,18 +60,18 @@ function carpet(ctx: CanvasRenderingContext2D, lounge: boolean) {
 
 function walnut(ctx: CanvasRenderingContext2D) {
   return pattern(ctx, 128, 48, tile => {
-    const colors = ['#49382f', '#523e33', '#4b3930', '#564136'];
+    const colors = ['#462338', '#552439', '#4a2336', '#4f2139'];
     colors.forEach((color, row) => {
       const y = row * 12;
       const seam = (row * 32 + 29) % 128;
       tile.fillStyle = color;
       tile.fillRect(0, y, 128, 12);
-      tile.fillStyle = '#362921';
+      tile.fillStyle = '#321b35';
       tile.fillRect(0, y, 128, 1);
       tile.fillRect(seam, y, 1, 12);
-      tile.fillStyle = '#675043';
+      tile.fillStyle = '#702e45';
       tile.fillRect(0, y + 1, 128, 1);
-      tile.fillStyle = '#76584866';
+      tile.fillStyle = '#99556866';
       tile.fillRect(seam + 4, y + 8, 24, 1);
       tile.fillRect(6, y + 4, 17, 1);
     });
@@ -98,14 +99,18 @@ function stone(ctx: CanvasRenderingContext2D, size: number) {
 
 function wall(ctx: CanvasRenderingContext2D, size: number) {
   return pattern(ctx, size, size, tile => {
-    tile.fillStyle = '#211e27';
+    tile.fillStyle = '#100e29';
     tile.fillRect(0, 0, size, size);
-    tile.fillStyle = '#312831';
+    tile.fillStyle = '#271945';
     tile.fillRect(1, 5, size - 2, size - 13);
-    tile.fillStyle = '#46373b';
+    tile.fillStyle = '#50306c';
     tile.fillRect(1, 5, size - 2, 2);
-    tile.fillStyle = '#8b6648';
+    tile.fillStyle = '#f89188';
     tile.fillRect(0, size - 8, size, 1);
+    tile.fillStyle = '#ff4e97';
+    tile.fillRect(1, 10, size - 2, 4);
+    tile.fillStyle = '#ffbfc7';
+    tile.fillRect(1, 11, size - 2, 1);
     tile.fillStyle = '#17141c';
     tile.fillRect(0, size - 5, size, 5);
   });
@@ -132,17 +137,17 @@ function drawRug(ctx: CanvasRenderingContext2D, rug: Footprint, weave: CanvasPat
   ctx.roundRect(x, y, width, depth, 15);
   ctx.fillStyle = weave;
   ctx.fill();
-  ctx.fillStyle = '#612d3555';
+  ctx.fillStyle = '#a8165055';
   ctx.fill();
   ctx.strokeStyle = '#271c26';
   ctx.lineWidth = 6;
   ctx.stroke();
-  ctx.strokeStyle = '#a47a55';
+  ctx.strokeStyle = '#ffb874';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.beginPath();
   ctx.roundRect(x + 7, y + 7, width - 14, depth - 14, 9);
-  ctx.strokeStyle = '#805663';
+  ctx.strokeStyle = '#db679b';
   ctx.lineWidth = 1;
   ctx.stroke();
 }
@@ -192,15 +197,25 @@ function drawEntrance(ctx: CanvasRenderingContext2D, entrance: Entrance, size: n
 
   const centerX = left + width / 2;
   const centerY = end - size * 1.4;
-  ctx.beginPath();
-  ctx.moveTo(centerX, centerY - 23);
-  ctx.lineTo(centerX + 18, centerY);
-  ctx.lineTo(centerX, centerY + 23);
-  ctx.lineTo(centerX - 18, centerY);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fillStyle = '#385453';
-  ctx.fillRect(centerX - 3, centerY - 3, 6, 6);
+  ctx.fillStyle = '#7e1942';
+  ctx.fillRect(centerX - 40, 0, 80, end);
+  ctx.strokeStyle = '#ffbd71';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(centerX - 36, -4, 72, end - 3);
+  ctx.strokeStyle = '#d34862';
+  ctx.strokeRect(centerX - 31, -2, 62, end - 10);
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  for (let side = 0; side < 4; side++) {
+    ctx.fillStyle = '#ffdf91';
+    ctx.fillRect(-2, -24, 4, 24);
+    ctx.fillRect(-5, -12, 10, 12);
+    ctx.fillRect(-8, -8, 16, 8);
+    ctx.fillStyle = '#f7796d';
+    ctx.fillRect(12, -14, 3, 3);
+    ctx.rotate(Math.PI / 2);
+  }
+  ctx.restore();
 }
 
 function drawBarFloor(ctx: CanvasRenderingContext2D, plan: FloorPlan, wood: CanvasPattern, size: number) {
@@ -260,9 +275,15 @@ export function addCasinoFloor(mv: Miniverse, plan: FloorPlan, size: number) {
     ctx.fillStyle = material;
     ctx.fill(zones.get(key)!);
   }
-  ctx.strokeStyle = '#a88159';
+  ctx.strokeStyle = '#181028';
+  ctx.lineWidth = 9;
+  ctx.stroke(trim);
+  ctx.shadowColor = '#ff4484';
+  ctx.shadowBlur = 10;
+  ctx.strokeStyle = '#fcb068';
   ctx.lineWidth = 2;
   ctx.stroke(trim);
+  ctx.shadowBlur = 0;
   drawEntrance(ctx, plan.destinos.entrada, size);
   drawBarFloor(ctx, plan, wood, size);
   for (const rug of plan.alfombras ?? []) drawRug(ctx, rug, loungeCarpet, size);
@@ -272,9 +293,10 @@ export function addCasinoFloor(mv: Miniverse, plan: FloorPlan, size: number) {
     const centerY = y * size;
     const radius = radio * size;
     const pool = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
-    pool.addColorStop(0, 'rgba(255, 195, 115, .14)');
-    pool.addColorStop(0.55, 'rgba(235, 159, 99, .05)');
-    pool.addColorStop(1, 'rgba(235, 159, 99, 0)');
+    const light = radio >= 5.4 ? '49, 175, 255' : radio < 4 ? '255, 108, 141' : '255, 181, 91';
+    pool.addColorStop(0, `rgba(${light}, .32)`);
+    pool.addColorStop(0.55, `rgba(${light}, .12)`);
+    pool.addColorStop(1, `rgba(${light}, 0)`);
     ctx.fillStyle = pool;
     ctx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
   }
@@ -299,9 +321,33 @@ export function addCasinoFloor(mv: Miniverse, plan: FloorPlan, size: number) {
     }
   }));
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(230, 238, 255, .09)';
+  ctx.strokeStyle = 'rgba(230, 238, 255, .055)';
   ctx.stroke(navigationLines);
   mv.addLayer({ order: 1, render: context => context.drawImage(floor, 0, 0) });
+}
+
+// Bake the neon spill once for each shape. Only open installations light the floor.
+export function makeFloorLight(machine: boolean) {
+  const width = 308, height = 210, margin = 56;
+  const sprite = makeCanvas(width + margin * 2, height + margin * 2);
+  const ctx = sprite.getContext('2d')!;
+  const color = machine ? '#1eead9' : '#ff588f';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 32;
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(margin, margin, width, height, machine ? 19 : height / 2);
+  ctx.stroke();
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = machine ? '#a3fff7' : '#ffc688';
+  ctx.stroke();
+  return (left: number, top: number, w: number, h: number) => ({
+    glow: sprite,
+    x: left - margin * w / width, y: top - margin * h / height,
+    width: sprite.width * w / width, height: sprite.height * h / height,
+  });
 }
 
 export function makeCasinoCounter(width: number, height: number, side: boolean) {
