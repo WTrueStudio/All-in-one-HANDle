@@ -1,5 +1,6 @@
 import { Pathfinder, SpriteSheet } from './engine';
 import { casinoSeatedCharacter, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS } from './casinoCharacters';
+import timing from './casinoTiming.json';
 
 type Point = { x: number; y: number };
 type Seat = Point & { instalacion?: string; left: number; bottom: number; px: number };
@@ -29,7 +30,7 @@ const SCHEDULE = [
   { time: 19.3, id: 'grup_10', seat: [47, 19], approach: [47, 18] },
   { time: 21.4, id: 'taula_1', seat: [60, 13], approach: [60, 14] },
   { time: 23.1, id: 'grup_5', seat: [43, 10], approach: [43, 9] },
-  { time: 25.8, id: 'grup_5', seat: [47, 10], approach: [47, 9] },
+  { time: 25.5, id: 'grup_5', seat: [47, 10], approach: [47, 9] },
 ] as const;
 
 export function walkingSteps(points: Point[]): Step[] {
@@ -63,7 +64,7 @@ export function planArrivals<T extends Seat>(
   seats: T[], grid: boolean[][], entrance: Point, tileWidth: number, tileHeight: number,
 ) {
   const pathfinder = new Pathfinder(grid);
-  const speed = 4.5 * tileWidth;
+  const speed = timing.stepsPerSecond * tileWidth;
   const lobbyExit = entrance.y + 3;
   const reserved = new Set<T>();
   const guests: Arrival<T>[] = SCHEDULE.map(spec => {

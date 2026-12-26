@@ -1,5 +1,7 @@
 import type { Miniverse } from './engine';
+import type { Workstation } from './engine/Citizen';
 import type { VisitorTimeline } from './casinoVisitors';
+import timing from './casinoTiming.json';
 
 type Point = { x: number; y: number };
 type Route = { empleado: string; destino: string | null; ruta: Point[]; distancia: number | null };
@@ -13,7 +15,7 @@ export type Playback = {
   franjas: Frame[];
 } & Partial<VisitorTimeline>;
 
-export const MINUTES_PER_SECOND = 3;
+export const MINUTES_PER_SECOND = timing.minutesPerSecond;
 const MINUTES_PER_DAY = 24 * 60;
 
 function readHours(label: string) {
@@ -58,26 +60,36 @@ function formatTime(minute: number) {
 
 export function startDayPlayback(
   plan: Playback, mv: Miniverse, hud: HTMLElement, statusBar: HTMLElement,
+  workstations: ReadonlyMap<string, Workstation>,
   updateEmployeeSchedules: (index: number) => void,
 ) {
   const { startMinute, ranges } = getSchedule(plan.franjas);
   const initialPositions = new Map(plan.empleados.map(({ id, inicio }) => [id, inicio]));
   const lastPositions = new Map(initialPositions);
+  const lastStations = new Map<string, Workstation | undefined>();
   const citizens = new Map(mv.getCitizens().map(citizen => [citizen.id, citizen]));
   const frames = plan.franjas.map((frame, index) => {
     const { start, end } = ranges[index];
     const routes = frame.rutas.map(route => {
       const current = lastPositions.get(route.empleado)!;
       const path = route.ruta.length ? route.ruta : [current];
+      const previous = lastStations.get(route.empleado);
+      const station = route.destino === null ? undefined
+        : route.distancia === null ? previous : workstations.get(route.destino);
+      lastStations.set(route.empleado, station);
       lastPositions.set(route.empleado, route.destino === null
         ? initialPositions.get(route.empleado)! : path[path.length - 1]);
-      return { ...route, path, citizen: citizens.get(route.empleado)! };
+      const previousTable = previous?.table;
+      const table = station?.table;
+      const extraPixels = previousTable === table ? 0 : (previousTable?.offsetY ?? 0) + (table?.offsetY ?? 0);
+      const walkingSteps = path.length - 1 + extraPixels / timing.tileSize;
+      return { ...route, path, station, previousTable, walkingSteps, citizen: citizens.get(route.empleado)! };
     });
-    const longestRoute = Math.max(0, ...routes.map(route => route.path.length - 1));
+    const longestRoute = Math.max(0, ...routes.filter(route => route.destino !== null).map(route => route.walkingSteps));
     const duration = (end - start) / MINUTES_PER_SECOND;
-    const stepsPerSecond = Math.max(4, longestRoute / (duration * 0.85));
-    return { ...frame, start, end, routes, stepsPerSecond };
+    return { ...frame, start, end, routes, requiredSpeed: longestRoute / (duration * 0.85) };
   });
+  const stepsPerSecond = Math.max(timing.stepsPerSecond, ...frames.map(frame => frame.requiredSpeed));
   const duration = frames[frames.length - 1].end;
 
   const controls = document.querySelector<HTMLElement>('.casino-playback')!;
@@ -123,8 +135,7 @@ export function startDayPlayback(
     { label: 'Grupos abiertos', icon: 'maquinas' },
     { label: 'Pasos del personal', icon: 'pasos' },
   ];
-  const clients = plan.clientes ?? [];
-  if (clients.length) {
+  if (plan.clientes?.length) {
     indicators.push({ label: 'Clientes dentro', icon: 'clientes' });
     metrics.classList.add('casino-metrics-visitors');
   }
@@ -144,7 +155,13 @@ export function startDayPlayback(
   const state = {
     opened: new Set<string>(),
     staffed: new Map<string, number>(),
+    duration,
+    stepsPerSecond,
     get minute() { return elapsed; },
+    showVisitorCount(count: number) {
+      const inside = String(count);
+      if (values[3].textContent !== inside) values[3].textContent = inside;
+    },
   };
   let activeIndex = -1;
   let speedMultiplier = Number(speed.value);
@@ -169,27 +186,22 @@ export function startDayPlayback(
     }
 
     const secondsInFrame = (Math.min(elapsed, frame.end) - frame.start) / MINUTES_PER_SECOND;
-    const distance = secondsInFrame * frame.stepsPerSecond;
+    const distance = secondsInFrame * stepsPerSecond;
     state.staffed.clear();
     for (const route of frame.routes) {
       const { citizen, destino, path } = route;
       citizen.visible = destino !== null;
       if (destino === null) continue;
-      const walkDuration = (path.length - 1) / frame.stepsPerSecond;
+      const walkDuration = route.walkingSteps / stepsPerSecond;
       const afterArrival = secondsInFrame - walkDuration;
-      citizen.seekRoute(path, distance, afterArrival >= 0 ? afterArrival : secondsInFrame);
+      citizen.seekRoute(path, distance, afterArrival >= 0 ? afterArrival : secondsInFrame,
+        route.station, route.previousTable);
       if (afterArrival >= 0 && route.distancia !== null && state.opened.has(destino)) {
         const earlierArrival = state.staffed.get(destino) ?? 0;
         state.staffed.set(destino, Math.max(earlierArrival, afterArrival));
       }
     }
 
-    if (values[3]) {
-      const count = clients.reduce((total, client) =>
-        total + Number(client.llegada <= elapsed && elapsed < client.salida), 0);
-      const inside = String(count);
-      if (values[3].textContent !== inside) values[3].textContent = inside;
-    }
     const time = timeLabel(elapsed);
     if (clock.textContent !== time) {
       clock.textContent = time;

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import hypot
 from pathlib import Path
 from random import Random
 
@@ -14,7 +15,10 @@ from backend.evaluation.evaluate import (
     load_agent,
     staff_workers,
 )
-from backend.miniverse_routes import MAP_FILE, export_routes, read_json
+from backend.miniverse_routes import (
+    MAP_FILE, export_routes, read_json, visitor_seat_path, visitor_seats,
+)
+from backend.simulation.casino_rl_env import HOURS_PER_SHIFT
 
 
 ROLE_NAMES = {
@@ -23,63 +27,80 @@ ROLE_NAMES = {
     "slot_attendant": "Atención de máquinas",
     "security": "Seguridad",
 }
-DAY_END_MINUTE = 20 * 60
+SHIFT_MINUTES = HOURS_PER_SHIFT * 60
+DAY_END_MINUTE = len(SHIFT_BLOCKS) * SHIFT_MINUTES
 MAX_VISITOR_WAIT_MINUTES = 30
+VISIT_MINUTES = (120, 240, 165)
+TIMING_FILE = MAP_FILE.parents[3] / "src/casinoTiming.json"
 
 
-def visitors_from_arrivals(infos, world, parameters, seed):
+def visitors_from_arrivals(infos, world, seed):
     """Convierte las llegadas muestreadas por el simulador en visitas animables."""
-    seats_by_installation = {}
-    for index, prop in enumerate(world["props"]):
-        installation = prop.get("instalacion")
-        if installation and prop["imagen"].startswith("taburete-"):
-            seats_by_installation.setdefault(installation, []).append(index)
+    seats_by_installation = visitor_seats(world)
+    timing = read_json(TIMING_FILE)
+    tile_size = timing["tileSize"]
+    minutes_per_tile = timing["minutesPerSecond"] / timing["stepsPerSecond"]
+    walk_minutes_by_seat = {}
+    for index in (index for seats in seats_by_installation.values() for index in seats):
+        path = visitor_seat_path(world, index)
+        if not path:
+            continue
+        stool = world["props"][index]
+        x, y = path[-1]
+        seat_x = stool["x"] + stool["ancho"] / 2 + stool.get("offsetX", 0) / tile_size
+        seat_y = stool["y"] + stool["fondo"] + stool.get("offsetY", 0) / tile_size
+        # One tile from offscreen to the first path point, then the final step to the stool.
+        distance = len(path) + hypot(seat_x - x - 0.5, seat_y - y - 0.5)
+        walk_minutes_by_seat[index] = distance * minutes_per_tile
+
+    opening_deadlines = [{} for _ in infos]
+    for shift in range(len(infos) - 1, -1, -1):
+        info = infos[shift]
+        end = (shift + 1) * SHIFT_MINUTES
+        following = opening_deadlines[shift + 1] if shift + 1 < len(infos) else {}
+        for prefix, count in (("taula", info["tables"]), ("grup", info["groups"])):
+            for number in range(1, count + 1):
+                installation = f"{prefix}_{number}"
+                opening_deadlines[shift][installation] = following.get(installation, end)
 
     random = Random(seed + 9107)
     occupied_until = {}
     visitors = []
-    arrivals = [customer for info in infos for customer in info["customer_arrivals"]]
-    for customer in sorted(arrivals, key=lambda item: item["minute"]):
-        arrival = round(float(customer["minute"]), 2)
-        if customer["type"] == "table":
-            installations = [f"taula_{number}" for number in range(1, customer["tables"] + 1)]
-            session_minutes = parameters.table_session_minutes
-        else:
-            installations = [f"grup_{number}" for number in customer["groups"]]
-            session_minutes = parameters.machine_session_minutes
+    for info, deadlines in zip(infos, opening_deadlines):
+        for customer in sorted(info["customer_arrivals"], key=lambda item: item["minute"]):
+            arrival = customer["minute"]
+            leaves = min(arrival + random.triangular(*VISIT_MINUTES), DAY_END_MINUTE)
+            if customer["type"] == "table":
+                installations = (f"taula_{number}" for number in range(1, customer["tables"] + 1))
+            else:
+                installations = (f"grup_{number}" for number in customer["groups"])
 
-        seats = [
-            (installation, index)
-            for installation in installations
-            for index in seats_by_installation.get(installation, [])
-        ]
-        if not seats:
-            continue
+            choices = []
+            for installation in installations:
+                for index in seats_by_installation.get(installation, []):
+                    walk = walk_minutes_by_seat.get(index)
+                    if walk is None:
+                        continue
+                    walk_end = arrival + walk
+                    seated = max(walk_end, occupied_until.get(index, 0))
+                    stands = leaves - walk
+                    if (seated < stands <= deadlines.get(installation, 0)
+                            and seated - walk_end <= MAX_VISITOR_WAIT_MINUTES):
+                        choices.append((seated, index, installation, stands))
+            if not choices:
+                continue
 
-        walking_in = random.uniform(2, 7)
-        choices = [
-            (max(arrival + walking_in, occupied_until.get(index, 0)), index, installation)
-            for installation, index in seats
-        ]
-        seated, seat_index, installation = min(choices)
-        if seated - arrival > MAX_VISITOR_WAIT_MINUTES:
-            continue
-
-        seated = round(seated, 2)
-        stands = min(seated + session_minutes, DAY_END_MINUTE - 4)
-        leaves = min(stands + 4, DAY_END_MINUTE)
-        if not arrival < seated < stands < leaves:
-            continue
-
-        occupied_until[seat_index] = stands
-        visitors.append({
-            "id": f"cliente_{len(visitors) + 1:04d}",
-            "instalacion": installation,
-            "llegada": arrival,
-            "sentado": seated,
-            "seLevanta": stands,
-            "salida": leaves,
-        })
+            seated, seat_index, installation, stands = min(choices)
+            occupied_until[seat_index] = stands
+            visitors.append({
+                "id": f"cliente_{len(visitors) + 1:04d}",
+                "instalacion": installation,
+                "asiento": seat_index,
+                "llegada": arrival,
+                "sentado": seated,
+                "seLevanta": stands,
+                "salida": leaves,
+            })
     return visitors
 
 
@@ -174,7 +195,7 @@ def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
         })
 
     world = read_json(MAP_FILE)
-    visitors = visitors_from_arrivals(infos, world, env.parameters, seed)
+    visitors = visitors_from_arrivals(infos, world, seed)
     return {
         "version": 1,
         "mapa": "casino",

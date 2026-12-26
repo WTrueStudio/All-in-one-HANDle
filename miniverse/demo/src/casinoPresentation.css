@@ -389,7 +389,7 @@ canvas:active { cursor: grabbing; }
   border-radius: 4px;
   background-color: var(--well);
   background-position: left bottom;
-  background-size: 400% 400%;
+  background-size: 400% 500%;
   background-repeat: no-repeat;
   image-rendering: pixelated;
   filter: grayscale(1);

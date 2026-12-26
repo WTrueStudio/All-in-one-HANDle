@@ -23,12 +23,19 @@ export class Miniverse {
     this.renderer = new Renderer(container, width, height, pixelRatio);
 
     this.renderer.addLayer({
+      order: 4,
+      render: () => {
+        const visible = this.citizens.filter(citizen => citizen.visible);
+        for (const citizen of visible) citizen.applySeparation(visible);
+      },
+    });
+
+    this.renderer.addLayer({
       order: 20,
       render: ctx => {
         const visible = this.citizens.filter(citizen => citizen.visible).sort((a, b) => a.y - b.y);
         for (const citizen of visible) {
-          citizen.applySeparation(visible);
-          citizen.draw(ctx);
+          if (!citizen.dealerTable) citizen.draw(ctx);
         }
       },
     });

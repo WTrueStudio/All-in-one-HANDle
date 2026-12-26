@@ -54,6 +54,8 @@ Para generar una jornada con el agente entrenado y abrirla en Miniverse, ejecuta
 
 Por defecto usa el agente `normal`, partición 3, el primer día de evaluación y una semilla fija. El generador aplica la política greedy, convierte las cinco acciones en aperturas de mesas y grupos, asigna el personal por rol y usa las llegadas muestreadas por el simulador para animar a los clientes: entran, esperan un asiento disponible, juegan y salen. Las visitas que no encuentran una instalación abierta o asiento dentro de la espera máxima no aparecen en el visor. El archivo resultante es `miniverse/demo/public/worlds/casino/rutas-equipo.json`.
 
+El generador sortea visitas de **2 a 4 horas simuladas**, con mayor frecuencia alrededor de **2 h 45 min**. La duración incluye los trayectos y la espera. Si llega la hora de cierre, el cliente se levanta con tiempo para salir antes de las 02:00. El rango es un supuesto del visor, inspirado en un estudio de Australia Meridional que observó una visita media de **2 h 42 min** entre usuarios habituales de máquinas. [Informe para la Independent Gambling Authority](https://www.researchgate.net/publication/277870726_The_Relevance_and_Role_of_Gaming_Machine_Games_and_Game_Features_on_the_Play_of_Problem_Gamblers_REPORT_Prepared_for_Independent_Gambling_Authority_South_Australia_EGM_games_and_game_features)
+
 También se puede generar la reproducción manualmente y elegir otro escenario, partición o día de evaluación:
 
 ```powershell
@@ -76,7 +78,7 @@ Para reproducir las visitas de una jornada del equipo, incluid la lista `cliente
 {"id": "cliente_1", "instalacion": "grup_3", "llegada": 2, "sentado": 12, "seLevanta": 34, "salida": 42}
 ```
 
-El exportador asigna un taburete libre y calcula la ruta desde la entrada con A*. Al levantarse, el visitante recorre el camino de vuelta. El programa que simula la jornada debe proporcionar los tiempos y la instalación de cada visita para ver sus propios clientes.
+El exportador asigna un taburete libre y calcula la ruta desde la entrada con A*. Al levantarse, el visitante recorre el camino de vuelta. Clientes y personal caminan al mismo ritmo. El visor conserva las horas de asiento de los planes importados y puede adelantar el inicio de la caminata o retrasar la salida si el trayecto necesita más tiempo del indicado en el JSON.
 
 Puedes preparar las rutas y arrancar el visor manualmente con Python 3.10+ y Node.js instalados.
 

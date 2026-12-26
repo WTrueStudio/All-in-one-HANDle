@@ -32,16 +32,42 @@ def unique_ids(items: list, field: str) -> set[str]:
     return ids
 
 
+def visitor_seats(world: dict) -> dict[str, list[int]]:
+    seats = {}
+    for index, prop in enumerate(world["props"]):
+        if prop.get("instalacion") and prop["imagen"].startswith("taburete-"):
+            seats.setdefault(prop["instalacion"], []).append(index)
+    return seats
+
+
+def visitor_seat_path(world: dict, index: int) -> list[Point] | None:
+    stool = world["props"][index]
+    grid = world["walkable"]
+    entrance = world["destinos"]["entrada"]
+    lane = entrance["x"] + int(stool["instalacion"].startswith("taula_"))
+    hall = lane, entrance["y"] + 3
+    door = AStarSearch(grid, (lane, 0), hall)
+    require(door, "La entrada del casino no comunica con el vestíbulo.")
+
+    sx, sy = stool["x"], stool["y"]
+    nearby = [(x, y) for y in range(sy - 3, sy + 4) for x in range(sx - 3, sx + 4)
+              if is_walkable(grid, (x, y))]
+    nearby.sort(key=lambda pos: (abs(pos[0] - sx) + abs(pos[1] - sy),
+                                 abs(pos[0] - sx), pos[1], pos[0]))
+    for access in nearby:
+        path = AStarSearch(grid, hall, access)
+        if path:
+            return door + path[1:]
+    return None
+
+
 def export_visitors(visits: list, world: dict) -> dict:
     require(isinstance(visits, list), "clientes debe ser una lista.")
     if not visits:
         return {"clientes": [], "asientosClientes": {}}
     unique_ids(visits, "clientes")
 
-    seats_by_installation: dict[str, list[int]] = {}
-    for index, prop in enumerate(world["props"]):
-        if prop.get("instalacion") and prop["imagen"].startswith("taburete-"):
-            seats_by_installation.setdefault(prop["instalacion"], []).append(index)
+    seats_by_installation = visitor_seats(world)
 
     for visit in visits:
         name = visit["id"]
@@ -55,10 +81,7 @@ def export_visitors(visits: list, world: dict) -> dict:
         require(isinstance(installation, str) and installation in seats_by_installation,
                 f"{name}: indica una instalación con asientos.")
 
-    grid = world["walkable"]
-    entrance = world["destinos"]["entrada"]
     seats = {}
-    doors = {}
     occupied_until = {}
     clients = []
     for visit in sorted(visits, key=lambda visit: visit["sentado"]):
@@ -66,28 +89,18 @@ def export_visitors(visits: list, world: dict) -> dict:
         installation = visit["instalacion"]
         available = [index for index in seats_by_installation[installation]
                      if occupied_until.get(index, 0) <= visit["sentado"]]
+        requested_seat = visit.get("asiento")
+        if requested_seat is not None:
+            require(type(requested_seat) is int and requested_seat in seats_by_installation[installation],
+                    f"{name}: el asiento no pertenece a {installation}.")
+            available = [index for index in available if index == requested_seat]
         require(available, f"{name}: no quedan asientos libres en {installation}.")
         # Prefer reusing a vacant stool with a route already calculated.
         index = min(available, key=lambda index: (index not in seats, index))
         if index not in seats:
-            stool = world["props"][index]
-            sx, sy = stool["x"], stool["y"]
-            lane = entrance["x"] + int(installation.startswith("taula_"))
-            hall = lane, entrance["y"] + 3
-            if lane not in doors:
-                doors[lane] = AStarSearch(grid, (lane, 0), hall)
-            door = doors[lane]
-            require(door, "La entrada del casino no comunica con el vestíbulo.")
-            nearby = [(x, y) for y in range(sy - 3, sy + 4) for x in range(sx - 3, sx + 4)
-                      if is_walkable(grid, (x, y))]
-            nearby.sort(key=lambda pos: (abs(pos[0] - sx) + abs(pos[1] - sy),
-                                         abs(pos[0] - sx), pos[1], pos[0]))
-            for access in nearby:
-                path = AStarSearch(grid, hall, access)
-                if path:
-                    seats[index] = door + path[1:]
-                    break
-            require(index in seats, f"{name}: no hay ruta desde la entrada a su asiento.")
+            path = visitor_seat_path(world, index)
+            require(path, f"{name}: no hay ruta desde la entrada a su asiento.")
+            seats[index] = path
         occupied_until[index] = visit["seLevanta"]
         clients.append({key: visit[key] for key in ("id", "llegada", "sentado", "seLevanta", "salida")}
                        | {"asiento": index})
@@ -111,7 +124,8 @@ def export_routes(plan: dict, world: dict) -> dict:
 
     def point(destination: str) -> Point:
         loc = locations[destination]
-        position = (loc["x"], loc["y"])
+        post = loc.get("llocCrupier", loc)
+        position = (post["x"], post["y"])
         require(is_walkable(grid, position), f"Destino bloqueado en el mapa: {destination}.")
         return position
 

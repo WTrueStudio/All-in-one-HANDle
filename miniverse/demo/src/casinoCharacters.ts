@@ -32,6 +32,21 @@ export function casinoWalkingCharacter(character: string, renderScale: number): 
   };
 }
 
+export function casinoStaffCharacter(character: string, renderScale: number): SpriteSheetConfig {
+  const walking = casinoWalkingCharacter(character, renderScale);
+  return {
+    ...walking,
+    sheets: { walk: `/universal_assets/citizens/${character}_casino_staff.png` },
+    animations: {
+      ...walking.animations,
+      idle_down: { sheet: 'walk', row: 4, frames: 4, speed: 0.5 },
+      idle_up: { sheet: 'walk', row: 1, frames: 1, speed: 0.5 },
+      idle_left: { sheet: 'walk', row: 2, frames: 1, speed: 0.5 },
+      idle_right: { sheet: 'walk', row: 3, frames: 1, speed: 0.5 },
+    },
+  };
+}
+
 export function casinoStaffCharacters(ids: string[]) {
   const characters = new Map<string, string>();
   const used = new Set<number>();

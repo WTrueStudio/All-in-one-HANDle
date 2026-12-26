@@ -1,4 +1,5 @@
 import { Miniverse, SpriteSheet } from './engine';
+import type { Citizen, Workstation } from './engine/Citizen';
 import { planArrivals, prepareArrivals } from './arrivalPreview';
 import { SEATED_HIP_Y, seatView } from './seatedPreview';
 import type { SeatView } from './seatedPreview';
@@ -9,10 +10,11 @@ import { MINUTES_PER_SECOND, startDayPlayback } from './casinoPlayback';
 import { prepareDayVisitors } from './casinoVisitors';
 import type { Playback } from './casinoPlayback';
 import {
-  casinoSeatedCharacter, casinoStaffCharacters, casinoWalkingCharacter, selectCasinoVisitors, VISITOR_CHARACTERS,
+  casinoSeatedCharacter, casinoStaffCharacter, casinoStaffCharacters, selectCasinoVisitors, VISITOR_CHARACTERS,
 } from './casinoCharacters';
 import { drawPokerDeal, makePokerFelt } from './casinoPoker';
 import { drawBlackjackDeal } from './casinoBlackjack';
+import timing from './casinoTiming.json';
 
 type Point = { x: number; y: number };
 type CameraFocus = Point & { width?: number; height?: number };
@@ -21,9 +23,10 @@ type Destination = Point & {
   instalacion: boolean;
   placa?: Point;
   juego?: string;
+  llocCrupier?: Point;
   celdas?: Point[];
 };
-const TILE_SIZE = 32;
+const TILE_SIZE = timing.tileSize;
 const VIEW_WIDTH = 768;
 const VIEW_HEIGHT = 448;
 const ENTRANCE_ZOOM = 4 / 3;
@@ -131,10 +134,10 @@ export async function startCasino(
     id: employee.id,
     name: employee.nombre,
     position: employee.inicio,
-    sprite: casinoWalkingCharacter(staffCharacters.get(employee.id)!, CASINO_CHARACTER_SCALE),
+    sprite: casinoStaffCharacter(staffCharacters.get(employee.id)!, CASINO_CHARACTER_SCALE),
   }));
   let followEmployee: ((id: string) => void) | undefined;
-  const portraits = new Map(citizens.map(({ id, sprite }) => [id, sprite.sheets.actions]));
+  const portraits = new Map(citizens.map(({ id, sprite }) => [id, sprite.sheets.walk]));
   const updateEmployeeSchedules = playback && addEmployeeSchedules(
     container.parentElement!, hud, playback, world.destinos, portraits, id => followEmployee?.(id),
   );
@@ -189,6 +192,22 @@ export async function startCasino(
       height,
     };
   }).sort((a, b) => a.bottom - b.bottom);
+  const workstations = new Map<string, Workstation>();
+  for (const [id, loc] of Object.entries(world.destinos)) {
+    if (id.startsWith('grup_')) workstations.set(id, { facing: 'up' });
+    if (id.startsWith('seguretat_')) {
+      workstations.set(id, { facing: loc.x < world.destinos.entrada.x ? 'right' : 'left' });
+    }
+  }
+  for (const prop of furniture) {
+    if (!prop.instalacion || !['poquer', 'blackjack', 'ruleta'].includes(prop.imagen)) continue;
+    const loc = world.destinos[prop.instalacion];
+    const tileBottom = ((loc.llocCrupier ?? loc).y + 1) * TILE_SIZE;
+    const tableTop = prop.bottom - prop.height;
+    // Put the dealer behind the rail, with their hips just above the tabletop.
+    const offsetY = Math.max(0, tableTop + TILE_SIZE - tileBottom);
+    workstations.set(prop.instalacion, { facing: 'down', table: { installation: prop.instalacion, offsetY } });
+  }
   const arrivalPlan = showArrivals ? planArrivals(furniture.filter(prop => isInstallationSeat(prop) && seatView(prop.imagen)),
     world.walkable, world.destinos.entrada, TILE_SIZE, TILE_SIZE) : undefined;
   const dayVisitors = playback?.clientes?.length ? await prepareDayVisitors(
@@ -327,7 +346,8 @@ export async function startCasino(
       let walkers = arrivals?.walkers ?? [];
       if (day && dayVisitors) {
         seatedTime = day.minute / MINUTES_PER_SECOND;
-        const scene = dayVisitors.at(day.minute, MINUTES_PER_SECOND);
+        const scene = dayVisitors.at(day.minute, day.stepsPerSecond, day.duration);
+        day.showVisitorCount(scene.seatedVisitors.length + scene.walkers.filter(walker => walker.y >= 0).length);
         clearSeats();
         for (const { route, seated, index, client } of scene.seatedVisitors) {
           sit(route.seat, seated, index, client.sentado / MINUTES_PER_SECOND);
@@ -344,6 +364,13 @@ export async function startCasino(
       const { x, y, zoom } = mv.getCamera();
       const right = x + viewport.width / zoom;
       const lower = y + viewport.height / zoom;
+      const dealersByTable = new Map<string, Citizen[]>();
+      for (const citizen of mv.getCitizens()) {
+        if (!citizen.visible || !citizen.dealerTable) continue;
+        const dealers = dealersByTable.get(citizen.dealerTable) ?? [];
+        dealers.push(citizen);
+        dealersByTable.set(citizen.dealerTable, dealers);
+      }
       for (const light of floorLights) {
         if (openedAtTime.has(light.id)) {
           ctx.drawImage(light.glow, light.x, light.y, light.width, light.height);
@@ -354,7 +381,9 @@ export async function startCasino(
         const visitor = seatedVisitors.get(prop);
         if (visitor?.view.layer === 'front' && !arrivals && !(day && dayVisitors)) continue;
         const { sprite, closed, cardGame, pokerFelt, left, bottom, height, px, instalacion } = prop;
-        if (!visitor && (left > right || left + px < x || bottom < y || bottom - height > lower)) continue;
+        const isTable = cardGame || prop.imagen === 'ruleta';
+        const dealers = isTable && instalacion ? dealersByTable.get(instalacion) : undefined;
+        if (!visitor && !dealers && (left > right || left + px < x || bottom < y || bottom - height > lower)) continue;
         const isOpen = instalacion && openedAtTime.has(instalacion);
         let dealElapsed: number | undefined;
         if (cardGame && isOpen) {
@@ -363,6 +392,7 @@ export async function startCasino(
         }
         const image = closed && instalacion && !isOpen ? closed
           : dealElapsed === undefined ? sprite : (pokerFelt ?? sprite);
+        for (const dealer of dealers ?? []) dealer.draw(ctx);
         if (visitor?.view.layer === 'front') drawSeatedVisitor(ctx, visitor);
         ctx.drawImage(image, left, bottom - height, px, height);
         const machineStarted = activeMachines.get(prop);
@@ -446,7 +476,7 @@ export async function startCasino(
   }
 
   function playDay() {
-    day = startDayPlayback(playback!, mv, hud, statusBar, index => updateEmployeeSchedules?.(index));
+    day = startDayPlayback(playback!, mv, hud, statusBar, workstations, index => updateEmployeeSchedules?.(index));
   }
 
   const previewSeats = [...tableSeats, ...machineSeats];

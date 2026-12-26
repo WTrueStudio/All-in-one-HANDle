@@ -3,6 +3,13 @@ import type { SpriteSheet, SpriteSheetConfig } from '../../../packages/core/src/
 
 type Tile = { x: number; y: number };
 
+export type DealerPost = { installation: string; offsetY: number };
+
+export type Workstation = {
+  facing: 'down' | 'up' | 'left' | 'right';
+  table?: DealerPost;
+};
+
 export interface CitizenConfig {
   id: string;
   name: string;
@@ -16,6 +23,7 @@ export class Citizen {
   x: number;
   y: number;
   visible = true;
+  dealerTable?: string;
 
   private readonly animator: Animator;
   private separationX = 0;
@@ -29,23 +37,37 @@ export class Citizen {
     this.animator = new Animator(spriteSheet);
   }
 
-  seekRoute(path: Tile[], distance: number, seconds: number) {
-    const index = Math.min(Math.floor(distance), path.length - 1);
+  seekRoute(path: Tile[], distance: number, seconds: number, station?: Workstation, previousTable?: DealerPost) {
+    const table = station?.table;
+    const staysAtTable = table && table === previousTable;
+    const stepOut = staysAtTable ? 0 : previousTable?.offsetY ?? 0;
+    const traveled = Math.max(0, distance - stepOut / this.tileSize);
+    const index = Math.min(Math.floor(traveled), path.length - 1);
     const from = path[index];
     const to = path[index + 1];
-    let animation = 'idle_down';
+    let animation = `idle_${station?.facing ?? 'down'}`;
     this.x = from.x * this.tileSize;
     this.y = from.y * this.tileSize;
+    this.dealerTable = undefined;
 
-    if (to) {
+    if (previousTable && distance * this.tileSize < stepOut) {
+      this.y += stepOut - distance * this.tileSize;
+      this.dealerTable = previousTable.installation;
+      animation = 'walk_up';
+    } else if (to) {
       const dx = to.x - from.x;
       const dy = to.y - from.y;
-      const progress = distance - index;
+      const progress = traveled - index;
       this.x += dx * this.tileSize * progress;
       this.y += dy * this.tileSize * progress;
       animation = Math.abs(dx) > Math.abs(dy)
         ? (dx > 0 ? 'walk_right' : 'walk_left')
         : (dy > 0 ? 'walk_down' : 'walk_up');
+    } else if (table) {
+      const stepIn = staysAtTable ? table.offsetY : (traveled - index) * this.tileSize;
+      this.y += Math.min(table.offsetY, stepIn);
+      this.dealerTable = table.installation;
+      if (stepIn < table.offsetY) animation = 'walk_down';
     }
 
     this.animator.seek(animation, seconds);
@@ -65,7 +87,7 @@ export class Citizen {
       const distance = Math.hypot(dx, dy);
       if (distance <= 0.01) {
         coincident.push(other);
-      } else if (distance < minDistance) {
+      } else if (!this.dealerTable && distance < minDistance) {
         const strength = (minDistance - distance) / minDistance;
         pushX += (dx / distance) * strength;
         pushY += (dy / distance) * strength;
