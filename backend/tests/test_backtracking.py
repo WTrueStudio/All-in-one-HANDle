@@ -1,8 +1,8 @@
-import unittest
+﻿import unittest
 from collections import Counter
 from unittest.mock import patch
 
-from backend.algorithms.backtracking import assign_shifts, assign_staff_blocks
+from backend.algorithms.scheduler import assign_shifts, assign_staff_blocks
 
 
 def _worker(worker_id, start, end, *, role="dealer", max_hours=8):
@@ -181,7 +181,7 @@ class BacktrackingTests(unittest.TestCase):
             plan, reason = assign_staff_blocks(workers, [block], return_reason=True)
             search.assert_not_called()
         self.assertIsNone(plan)
-        self.assertIn("10:00–14:00", reason)
+        self.assertIn("10:00â€“14:00", reason)
         self.assertIn("2 de 3 puestos de servicio", reason)
         self.assertIn("'dealer'", reason)
 
@@ -192,8 +192,8 @@ class BacktrackingTests(unittest.TestCase):
         plan, reason = assign_staff_blocks(workers, [block], return_reason=True)
         self.assertIsNone(plan)
         self.assertIn("10:00", reason)
-        self.assertIn("2 puestos simultáneos", reason)
-        self.assertIn("como máximo 1", reason)
+        self.assertIn("2 puestos simultÃ¡neos", reason)
+        self.assertIn("como mÃ¡ximo 1", reason)
 
     def test_reason_reports_insufficient_hours_for_one_role(self):
         workers = [_worker("ana", "06:00", "22:00", max_hours=4),
@@ -226,7 +226,7 @@ class BacktrackingTests(unittest.TestCase):
         self.assertIsNone(plan)
         self.assertIn("rama", reason)
         self.assertIn("2026-12-04 12:59", reason)
-        self.assertIn("1 por descanso mínimo", reason)
+        self.assertIn("1 por descanso mÃ­nimo", reason)
 
     def test_search_retries_the_first_group_after_a_later_group_fails(self):
         ana = _worker("ana", "10:00", "18:00", max_hours=4)
@@ -253,5 +253,5 @@ class BacktrackingTests(unittest.TestCase):
         plan, reason = assign_shifts([ana, luis], shifts, return_reason=True)
         self.assertIsNone(plan)
         self.assertIn("rama", reason)
-        self.assertIn("12:00–16:00", reason)
+        self.assertIn("12:00â€“16:00", reason)
         self.assertIn("solapamiento", reason)
