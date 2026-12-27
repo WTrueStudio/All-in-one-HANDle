@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090e24" />
   <link rel="icon" href="/casino/mark.svg" />
-  <link rel="stylesheet" href="/src/casinoPresentation.css" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
   <title>Casino</title>
 </head>
 <body class="casino">
@@ -22,20 +22,11 @@
   </header>
 
   <section id="casino-entry" aria-label="Inicio">
-    <div class="bay" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="marquee">
-      <h1><img src="/casino/logo.svg" alt="Casino" width="536" height="200" /></h1>
-      <p class="subtitle">Simulador de jornadas</p>
-      <button id="casino-open-plans" class="casino-primary" type="button" aria-haspopup="dialog">
-        <span class="casino-play-icon" aria-hidden="true"></span>Cargar jornada
-      </button>
-      <div class="loading-track" aria-hidden="true"></div>
-      <p id="casino-entry-status" role="status"></p>
-    </div>
+    <button id="casino-open-plans" type="button" aria-haspopup="dialog">Cargar jornada</button>
+    <p id="casino-entry-status" role="status"></p>
   </section>
 
   <dialog id="casino-plan-picker" aria-labelledby="casino-plan-heading">
-    <div class="dialog-art"></div>
     <button class="close" id="casino-close-plans" type="button" aria-label="Cancelar">×</button>
     <h2 id="casino-plan-heading">Cargar jornada</h2>
     <form method="get" action="/">
@@ -69,11 +60,26 @@
         <div class="casino-camera" role="group" aria-label="Cámara">
           <label class="show-labels"><input id="show-labels" type="checkbox" checked />Etiquetas</label>
           <div class="casino-camera-rooms"></div>
-          <div class="casino-camera-navigation"></div>
+          <div class="casino-camera-navigation">
+            <button type="button" class="casino-zoom" id="zoom-out" aria-label="Alejar cámara">−</button>
+            <button type="button" class="casino-zoom" id="zoom-in" aria-label="Acercar cámara">+</button>
+            <button type="button" data-casino-icon="plano">Plano completo</button>
+            <button type="button" data-casino-icon="pantalla" title="Pantalla completa" hidden>Pantalla completa</button>
+          </div>
         </div>
       </div>
       <div class="casino-stage">
         <div id="miniverse-container"></div>
+        <aside id="casino-employee-schedule" class="casino-employee-panel" aria-labelledby="casino-employee-name" hidden>
+          <div class="casino-employee-header">
+            <div>
+              <p>Horario y tareas</p>
+              <h2 id="casino-employee-name" tabindex="-1"></h2>
+            </div>
+            <button type="button" class="casino-schedule-icon" aria-label="Cerrar horario">×</button>
+          </div>
+          <ol class="casino-employee-timeline"></ol>
+        </aside>
       </div>
       <ul class="casino-legend" aria-label="Estado de las instalaciones">
         <li class="casino-key-table">Mesa en uso</li>
@@ -137,7 +143,41 @@
         <div class="casino-progress-times" aria-hidden="true"></div>
       </div>
     </section>
+    <details class="casino-staff" hidden>
+      <summary class="casino-roster-heading">Horarios del personal</summary>
+      <ul class="casino-employee-roster" aria-label="Empleados del turno"></ul>
+    </details>
   </footer>
+
+  <template id="employee-card">
+    <li>
+      <button type="button" class="casino-person" aria-expanded="false" aria-controls="casino-employee-schedule">
+        <span class="casino-person-portrait" aria-hidden="true"></span>
+        <span class="casino-person-info">
+          <strong></strong>
+          <span class="casino-employee-task" hidden></span>
+        </span>
+        <span class="casino-note-icon" data-casino-icon="horario" aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+
+  <template id="shift-row">
+    <li>
+      <strong></strong>
+      <button type="button" class="casino-task-focus" title="Enfocar y seguir a este empleado"></button>
+    </li>
+  </template>
+
+  <template id="day-summary">
+    <p class="casino-frame"><span></span><strong></strong></p>
+    <dl class="casino-metrics">
+      <div data-casino-icon="mesas"><dt>Mesas abiertas</dt><dd id="open-tables"></dd></div>
+      <div data-casino-icon="maquinas"><dt>Grupos abiertos</dt><dd id="open-groups"></dd></div>
+      <div data-casino-icon="pasos"><dt>Pasos del personal</dt><dd id="staff-steps"></dd></div>
+      <div data-casino-icon="clientes"><dt>Clientes dentro</dt><dd id="visitor-count"></dd></div>
+    </dl>
+  </template>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

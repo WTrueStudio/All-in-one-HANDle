@@ -1,4 +1,4 @@
-import { Camera } from '../../../packages/core/src/renderer/Camera';
+import { Camera } from './Camera';
 
 export interface RenderLayer {
   order: number;
@@ -7,26 +7,19 @@ export interface RenderLayer {
 
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D;
-  readonly camera: Camera;
-
-  private layers: RenderLayer[] = [];
+  readonly camera = new Camera();
+  readonly viewport = { width: 0, height: 0 };
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly layers: RenderLayer[] = [];
   private lastTime = 0;
 
-  constructor(container: HTMLElement, width: number, height: number, private readonly pixelRatio: number) {
+  constructor(container: HTMLElement, private readonly pixelRatio: number) {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = width * pixelRatio;
-    this.canvas.height = height * pixelRatio;
     this.canvas.style.imageRendering = 'pixelated';
-    this.canvas.style.width = `${width}px`;
-    this.canvas.style.height = `${height}px`;
-
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('Could not get 2D context');
     this.ctx = ctx;
-    this.ctx.imageSmoothingEnabled = false;
-
-    this.camera = new Camera();
+    this.resize(container.clientWidth || 768, container.clientHeight || 448);
     container.appendChild(this.canvas);
   }
 
@@ -62,6 +55,8 @@ export class Renderer {
   }
 
   resize(width: number, height: number) {
+    this.viewport.width = width;
+    this.viewport.height = height;
     this.canvas.width = width * this.pixelRatio;
     this.canvas.height = height * this.pixelRatio;
     this.canvas.style.width = `${width}px`;

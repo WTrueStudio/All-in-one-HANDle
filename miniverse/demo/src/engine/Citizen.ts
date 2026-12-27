@@ -1,51 +1,41 @@
-import { Animator } from './Animator';
-import type { SpriteSheet, SpriteSheetConfig } from '../../../packages/core/src/sprites/SpriteSheet';
+import { facingForDelta, type Direction } from './direction';
+import type { SpriteSheet } from './SpriteSheet';
 
 type Tile = { x: number; y: number };
-
 export type DealerPost = { installation: string; offsetY: number };
-
-export type Workstation = {
-  facing: 'down' | 'up' | 'left' | 'right';
-  table?: DealerPost;
-};
-
-export interface CitizenConfig {
-  id: string;
-  name: string;
-  position: Tile;
-  sprite: SpriteSheetConfig;
-}
+export type Workstation = { facing: Direction; table?: DealerPost };
 
 export class Citizen {
-  readonly id: string;
-  readonly name: string;
   x: number;
   y: number;
   visible = true;
   dealerTable?: string;
 
-  private readonly animator: Animator;
+  private animation = 'idle_down';
+  private seconds = 0;
   private separationX = 0;
   private separationY = 0;
+  private walking = false;
 
-  constructor(config: CitizenConfig, readonly spriteSheet: SpriteSheet, private readonly tileSize: number) {
-    this.id = config.id;
-    this.name = config.name;
-    this.x = config.position.x * tileSize;
-    this.y = config.position.y * tileSize;
-    this.animator = new Animator(spriteSheet);
+  constructor(readonly name: string, start: Tile, readonly spriteSheet: SpriteSheet, private readonly tileSize: number) {
+    this.x = start.x * tileSize;
+    this.y = start.y * tileSize;
   }
 
   seekRoute(path: Tile[], distance: number, seconds: number, station?: Workstation, previousTable?: DealerPost) {
     const table = station?.table;
     const staysAtTable = table && table === previousTable;
-    const stepOut = staysAtTable ? 0 : previousTable?.offsetY ?? 0;
+    let stepOut = 0;
+    if (previousTable && !staysAtTable) stepOut = previousTable.offsetY;
     const traveled = Math.max(0, distance - stepOut / this.tileSize);
     const index = Math.min(Math.floor(traveled), path.length - 1);
     const from = path[index];
     const to = path[index + 1];
-    let animation = `idle_${station?.facing ?? 'down'}`;
+    const previous = path[index - 1];
+    let facing: Direction = 'down';
+    if (station) facing = station.facing;
+    else if (previous) facing = facingForDelta(from.x - previous.x, from.y - previous.y);
+    this.walking = false;
     this.x = from.x * this.tileSize;
     this.y = from.y * this.tileSize;
     this.dealerTable = undefined;
@@ -53,35 +43,43 @@ export class Citizen {
     if (previousTable && distance * this.tileSize < stepOut) {
       this.y += stepOut - distance * this.tileSize;
       this.dealerTable = previousTable.installation;
-      animation = 'walk_up';
+      this.walking = true;
+      facing = 'up';
     } else if (to) {
       const dx = to.x - from.x;
       const dy = to.y - from.y;
       const progress = traveled - index;
       this.x += dx * this.tileSize * progress;
       this.y += dy * this.tileSize * progress;
-      animation = Math.abs(dx) > Math.abs(dy)
-        ? (dx > 0 ? 'walk_right' : 'walk_left')
-        : (dy > 0 ? 'walk_down' : 'walk_up');
+      this.walking = true;
+      facing = facingForDelta(dx, dy);
     } else if (table) {
-      const stepIn = staysAtTable ? table.offsetY : (traveled - index) * this.tileSize;
+      let stepIn = (traveled - index) * this.tileSize;
+      if (staysAtTable) stepIn = table.offsetY;
       this.y += Math.min(table.offsetY, stepIn);
       this.dealerTable = table.installation;
-      if (stepIn < table.offsetY) animation = 'walk_down';
+      this.walking = stepIn < table.offsetY;
+      if (this.walking) facing = 'down';
     }
 
-    this.animator.seek(animation, seconds);
+    this.animation = 'idle_' + facing;
+    if (this.walking) this.animation = 'walk_' + facing;
+    this.seconds = seconds;
   }
 
   applySeparation(others: Citizen[]) {
-    if (!this.visible) return;
+    if (this.walking) {
+      this.separationX = 0;
+      this.separationY = 0;
+      return;
+    }
 
     const minDistance = this.tileSize * 1.5;
     const coincident: Citizen[] = [];
     let pushX = 0;
     let pushY = 0;
     for (const other of others) {
-      if (!other.visible) continue;
+      if (!other.visible || other.walking) continue;
       const dx = this.x - other.x;
       const dy = this.y - other.y;
       const distance = Math.hypot(dx, dy);
@@ -109,6 +107,6 @@ export class Citizen {
     const { renderWidth, renderHeight } = this.spriteSheet;
     const drawX = this.x + (this.tileSize - renderWidth) / 2 + this.separationX;
     const drawY = this.y + (this.tileSize - renderHeight) + this.separationY;
-    this.animator.draw(ctx, drawX, drawY);
+    this.spriteSheet.draw(ctx, this.animation, this.seconds, drawX, drawY);
   }
 }

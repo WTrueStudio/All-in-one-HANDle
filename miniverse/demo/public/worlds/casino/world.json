@@ -1,16 +1,8 @@
 {
   "mapa": "casino",
-  "revision": 15,
+  "revision": 16,
   "gridCols": 113,
   "gridRows": 54,
-  "tiles": {
-    "moqueta": "tiles/moqueta.png",
-    "pared": "tiles/pared.png",
-    "pasillo": "tiles/pasillo.png",
-    "vestibulo": "tiles/vestibulo.png",
-    "madera-descanso": "tiles/pasillo.png",
-    "baldosa-control": "tiles/moqueta.png"
-  },
   "floor": [
     ["pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","vestibulo","vestibulo","vestibulo","vestibulo","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared","pared"],
     ["pared","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","moqueta","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","pared","pared","pared","pared","pasillo","pasillo","pasillo","pasillo","pared","vestibulo","vestibulo","vestibulo","pared","baldosa-control","baldosa-control","baldosa-control","baldosa-control","baldosa-control","baldosa-control","baldosa-control","baldosa-control","baldosa-control","pared","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","vestibulo","pared","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","madera-descanso","pared"],
@@ -82,7 +74,7 @@
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
-    [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false],
+    [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false],
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false],
     [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
@@ -94,7 +86,7 @@
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
-    [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false],
+    [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false,false],
     [false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,false],
     [false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
     [false,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false,false,false,false,false,false,false,false,false,true,true,false],
@@ -638,7 +630,7 @@
     {"imagen": "slot-pantalla-doble-tono-8-trasera","x": 108,"y": 46,"ancho": 1,"fondo": 3,"px": 65.111,"altoPx": 146.113,"offsetX": 45.0,"offsetY": 48.906,"instalacion": "grup_25"},
     {"imagen": "slot-pantalla-doble-tono-8-frontal","x": 108,"y": 46,"ancho": 1,"fondo": 6,"px": 66.054,"altoPx": 173.284,"offsetX": 45.0,"instalacion": "grup_25","offsetY": 1.207},
     {"imagen": "taburete-alto-respaldo","x": 109,"y": 52,"ancho": 1,"fondo": 1,"px": 30,"altoPx": 40.182,"offsetX": 13.0,"offsetY": -8,"instalacion": "grup_25","decorativo": true},
-    {"imagen": "mostrador-bar","x": 83,"y": 14,"ancho": 1,"fondo": 1,"px": 34,"altoPx": 25,"offsetY": -2},
+    {"imagen": "mostrador-bar","x": 111,"y": 14,"ancho": 1,"fondo": 1,"px": 34,"altoPx": 25,"offsetY": -2},
     {"imagen": "poquer","x": 57,"y": 10,"ancho": 9,"fondo": 4,"px": 216,"altoPx": 109,"offsetY": -6,"instalacion": "taula_1"},
     {"imagen": "taburete-diagonal-derecha","x": 59,"y": 10,"ancho": 1,"fondo": 1,"px": 30,"altoPx": 24,"offsetX": -16.0,"offsetY": -5,"instalacion": "taula_1"},
     {"imagen": "taburete-casi-perfil-derecha","x": 57,"y": 12,"ancho": 1,"fondo": 1,"px": 28,"altoPx": 26,"offsetX": -2.0,"offsetY": -26,"instalacion": "taula_1"},
@@ -714,7 +706,7 @@
     {"imagen": "taburete-atras-derecha","x": 103,"y": 19,"ancho": 1,"fondo": 1,"px": 32,"altoPx": 28,"offsetX": 8.0,"offsetY": -7,"instalacion": "taula_10"},
     {"imagen": "taburete-respaldo","x": 105,"y": 19,"ancho": 1,"fondo": 1,"px": 30,"altoPx": 28,"instalacion": "taula_10"},
     {"imagen": "taburete-atras-izquierda","x": 107,"y": 19,"ancho": 1,"fondo": 1,"px": 32,"altoPx": 28,"offsetX": -8.0,"offsetY": -7,"instalacion": "taula_10"},
-    {"imagen": "mostrador-bar","x": 83,"y": 26,"ancho": 1,"fondo": 1,"px": 34,"altoPx": 25,"offsetY": -2},
+    {"imagen": "mostrador-bar","x": 111,"y": 26,"ancho": 1,"fondo": 1,"px": 34,"altoPx": 25,"offsetY": -2},
     {"imagen": "poquer","x": 57,"y": 22,"ancho": 9,"fondo": 4,"px": 216,"altoPx": 109,"offsetY": -6,"instalacion": "taula_11"},
     {"imagen": "taburete-diagonal-derecha","x": 59,"y": 22,"ancho": 1,"fondo": 1,"px": 30,"altoPx": 24,"offsetX": -16.0,"offsetY": -5,"instalacion": "taula_11"},
     {"imagen": "taburete-casi-perfil-derecha","x": 57,"y": 24,"ancho": 1,"fondo": 1,"px": 28,"altoPx": 26,"offsetX": -2.0,"offsetY": -26,"instalacion": "taula_11"},
@@ -844,8 +836,8 @@
     {"texto": "CAIXA","x": 48.5,"y": 1.28},
     {"texto": "MÀQUINES","x": 26.0,"y": 8.58},
     {"texto": "MÀQUINES","x": 83.5,"y": 33.58},
-    {"texto": "PIT 1 · SUPERVISIÓ","x": 83.5,"y": 15.42},
-    {"texto": "PIT 2 · SUPERVISIÓ","x": 83.5,"y": 27.42},
+    {"texto": "SUP. 1","x": 111.0,"y": 13.42},
+    {"texto": "SUP. 2","x": 111.0,"y": 25.42},
     {"texto": "BAR","x": 12.5,"y": 43.04},
     {"texto": "SALA DE CÀMERES","x": 64.5,"y": 0.44},
     {"texto": "CONTROL DE TORNS","x": 76.75,"y": 0.5},
@@ -1613,15 +1605,15 @@
       "id": "supervisor_1",
       "tipo": "supervisor",
       "nombre": "Supervisió del pit 1",
-      "x": 83,
+      "x": 111,
       "y": 15,
       "acceso": {
-        "x": 83,
+        "x": 111,
         "y": 15
       },
       "instalacion": false,
       "celdas": [
-        {"x": 83,"y": 14}
+        {"x": 111,"y": 14}
       ]
     },
     "taula_1": {
@@ -1773,10 +1765,10 @@
       "id": "taula_6",
       "tipo": "taula",
       "nombre": "Taula 6 · Blackjack",
-      "x": 60,
+      "x": 61,
       "y": 15,
       "acceso": {
-        "x": 60,
+        "x": 61,
         "y": 15
       },
       "instalacion": true,
@@ -1790,7 +1782,7 @@
       "juego": "blackjack",
       "places": 5,
       "llocCrupier": {
-        "x": 60,
+        "x": 61,
         "y": 15
       },
       "placa": {
@@ -1831,10 +1823,10 @@
       "id": "taula_8",
       "tipo": "taula",
       "nombre": "Taula 8 · Blackjack",
-      "x": 82,
+      "x": 83,
       "y": 15,
       "acceso": {
-        "x": 82,
+        "x": 83,
         "y": 15
       },
       "instalacion": true,
@@ -1848,7 +1840,7 @@
       "juego": "blackjack",
       "places": 5,
       "llocCrupier": {
-        "x": 82,
+        "x": 83,
         "y": 15
       },
       "placa": {
@@ -1889,10 +1881,10 @@
       "id": "taula_10",
       "tipo": "taula",
       "nombre": "Taula 10 · Blackjack",
-      "x": 104,
+      "x": 105,
       "y": 15,
       "acceso": {
-        "x": 104,
+        "x": 105,
         "y": 15
       },
       "instalacion": true,
@@ -1906,7 +1898,7 @@
       "juego": "blackjack",
       "places": 5,
       "llocCrupier": {
-        "x": 104,
+        "x": 105,
         "y": 15
       },
       "placa": {
@@ -1918,15 +1910,15 @@
       "id": "supervisor_2",
       "tipo": "supervisor",
       "nombre": "Supervisió del pit 2",
-      "x": 83,
+      "x": 111,
       "y": 27,
       "acceso": {
-        "x": 83,
+        "x": 111,
         "y": 27
       },
       "instalacion": false,
       "celdas": [
-        {"x": 83,"y": 26}
+        {"x": 111,"y": 26}
       ]
     },
     "taula_11": {
@@ -2107,10 +2099,10 @@
       "id": "taula_17",
       "tipo": "taula",
       "nombre": "Taula 17 · Blackjack",
-      "x": 71,
+      "x": 72,
       "y": 27,
       "acceso": {
-        "x": 71,
+        "x": 72,
         "y": 27
       },
       "instalacion": true,
@@ -2124,7 +2116,7 @@
       "juego": "blackjack",
       "places": 5,
       "llocCrupier": {
-        "x": 71,
+        "x": 72,
         "y": 27
       },
       "placa": {
@@ -2165,10 +2157,10 @@
       "id": "taula_19",
       "tipo": "taula",
       "nombre": "Taula 19 · Blackjack",
-      "x": 93,
+      "x": 94,
       "y": 27,
       "acceso": {
-        "x": 93,
+        "x": 94,
         "y": 27
       },
       "instalacion": true,
@@ -2182,7 +2174,7 @@
       "juego": "blackjack",
       "places": 5,
       "llocCrupier": {
-        "x": 93,
+        "x": 94,
         "y": 27
       },
       "placa": {

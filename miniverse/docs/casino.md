@@ -1,6 +1,6 @@
 # Casino · Miniverse
 
-[Ver portada](casino-portada.webp) · [Ver el plano en hora punta](casino-visor.webp)
+[Ver el plano en hora punta](casino-visor.webp)
 
 Ejecuta `iniciar-miniverse.cmd` desde la raíz del proyecto. En **Cargar jornada**, elige un plan y pulsa **Iniciar jornada**. Puedes consultar la **Guía del visor** en cualquier momento.
 
@@ -24,7 +24,7 @@ El [plano de Casino](../demo/public/worlds/casino/world.json) incluye el tamaño
 
 Los bancos dejan una casilla libre a cada lado del pasillo central. Cada máquina tiene un taburete en el borde exterior de su fila. El color de las máquinas sigue el orden de los grupos y alterna azul, verde petróleo, violeta y granate. Cada mesa indica su `juego` y número de plazas (`places`). Póquer tiene dos taburetes delante y tres a cada lado, con el puesto del crupier centrado detrás. Ruleta tiene tres delante y dos a la derecha, en L junto a las apuestas. Blackjack tiene cinco plazas alrededor del arco y deja libre el lado del crupier.
 
-También se puede mandar a un empleado a `entrada` o `descanso`. Hay dos puestos junto a la entrada (`seguretat_1`, `seguretat_2`) y dos entre las mesas (`supervisor_1`, `supervisor_2`). Las asignaciones a mesas o grupos requieren que la unidad esté abierta en esa franja. Mantened `"version": 1` y `"mapa": "casino"`.
+También se puede mandar a un empleado a `entrada` o `descanso`. Hay dos puestos junto a la entrada (`seguretat_1`, `seguretat_2`) y un puesto de supervisión al extremo este de cada pit (`supervisor_1`, `supervisor_2`). Las asignaciones a mesas o grupos requieren que la unidad esté abierta en esa franja. Mantened `"version": 1` y `"mapa": "casino"`.
 
 Oriol pasa a Ignacio los puestos necesarios por rol y las aperturas efectivas. El simulador devuelve `open_tables` y `open_machine_group_ids` al final de la franja. Convertid el número de mesas en IDs desde `taula_1` y cada ID de grupo en `grup_N`. El resultado de `assign_staff_blocks` agrupa los IDs de los trabajadores por bloque y rol. Para cada franja, Ignacio indica el destino del plano de cada persona de ese bloque. Varios empleados pueden compartir un destino de seguridad o supervisión.
 
@@ -62,7 +62,7 @@ También se puede generar la reproducción manualmente y elegir otro escenario, 
 python -B -m backend.miniverse_qlearning --scenario high --partition 2 --day 3
 ```
 
-`--day` empieza en 1 dentro de los días de evaluación de la partición. Para seleccionar una semilla concreta, añadid `--seed`; para guardar en otra ruta, añadid `--output`.
+`--day` empieza en 1 dentro de los días de evaluación de la partición. `--seed` selecciona la semilla. Cada ejecución reemplaza `rutas-equipo.json`. Si queréis conservar una jornada para compararla después, usad `--output` con otro nombre, por ejemplo `--output jornada-high-p2-d3.json`.
 
 ## Reproducir la jornada
 
@@ -97,7 +97,17 @@ npm run dev
 
 Abre [la prueba de asientos](http://localhost:3000/?prueba=asiento) para ver a los visitantes en una mesa de póquer, una de blackjack y una de ruleta. En póquer se reparten las cartas de los jugadores antes de mostrar las comunitarias. Usa **Ver máquinas** para ver las animaciones de los visitantes en los taburetes. El parámetro `personaje` permite usar un mismo personaje en toda la prueba. [Ejemplo con Nova](http://localhost:3000/?personaje=nova)
 
-El reparto incluye a Lucía (Argentina), Kenji (Japón), Amina (Marruecos) y Kwame (Ghana), junto con Morty, Dexter, Nova y Rio. La prueba mixta coloca al reparto completo tanto en mesas como en máquinas. Para regenerar los sprites de los cuatro nuevos, ejecuta `python miniverse/scripts/draw-casino-visitors.py`.
+El reparto incluye a Lucía (Argentina), Kenji (Japón), Amina (Marruecos) y Kwame (Ghana), junto con Morty, Dexter, Nova y Rio. La prueba mixta coloca al reparto completo tanto en mesas como en máquinas.
+
+El visor ya incluye las imágenes. Si editas los personajes, [seated.py](../scripts/seated.py) define las posturas y los gestos comunes. El orden de las filas y los 12 fotogramas de cada animación deben coincidir con [seats.ts](../demo/src/people/seats.ts).
+
+Para regenerar las imágenes necesitas Pillow. Estos comandos se ejecutan desde la raíz del repositorio y sobrescriben las imágenes correspondientes.
+
+| Personajes | Comando |
+| --- | --- |
+| Lucía, Kenji, Amina y Kwame | `python miniverse/scripts/draw-casino-visitors.py` |
+| Morty, Dexter, Nova y Rio, solo las posturas en los asientos | `python miniverse/scripts/draw-seated-citizens.py` |
+| Solo Nova | `python miniverse/scripts/draw-seated-citizens.py nova` |
 
 La prueba de llegadas arranca al cargar y muestra a 14 visitantes entrar por la puerta principal y sentarse en mesas y máquinas durante 30 segundos. Cada repetición baraja a los ocho visitantes para repartirlos por el casino. El contador indica cuántos han entrado y cuántos se han sentado. [Prueba de llegadas](http://localhost:3000/?prueba=llegadas)
 
