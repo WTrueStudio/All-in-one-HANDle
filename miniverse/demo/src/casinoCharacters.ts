@@ -1,14 +1,8 @@
-import type { SpriteSheetConfig } from '@miniverse/core';
-import { seatedCharacter } from './seatedPreview';
+import type { SpriteSheetConfig } from './engine';
+export { seatedCharacter as casinoSeatedCharacter } from './seatedPreview';
 
-const ASSET_PATH = '/worlds/casino/citizens';
-const STAFF_CHARACTERS = ['iris', 'leo', 'mina', 'gael', 'alma', 'hugo'];
-export const VISITOR_CHARACTERS = [
-  'ada', 'bruno', 'celia', 'dario', 'elena', 'felix', 'gala',
-  'hector', 'ines', 'joel', 'lara', 'mateo', 'nora', 'oscar',
-  'amelia', 'biel', 'carla', 'demian', 'elsa', 'ferran',
-  'hana', 'jan', 'maya', 'nadim', 'olivia', 'pablo',
-] as const;
+const ORIGINAL_CHARACTERS = ['morty', 'dexter', 'nova', 'rio'] as const;
+export const VISITOR_CHARACTERS = [...ORIGINAL_CHARACTERS, 'lucia', 'kenji', 'amina', 'kwame'] as const;
 
 export function selectCasinoVisitors(count: number) {
   const shuffled = [...VISITOR_CHARACTERS];
@@ -19,29 +13,23 @@ export function selectCasinoVisitors(count: number) {
   return Array.from({ length: count }, (_, index) => shuffled[index % shuffled.length]);
 }
 
-const staffRows = { personal: 0, seguridad: 4, dealer: 8, descanso: 12 } as const;
-export type StaffRole = keyof typeof staffRows;
-
-export function casinoWalkingCharacter(character: string, renderScale: number, role?: StaffRole): SpriteSheetConfig {
-  const firstRow = role ? staffRows[role] : 0;
-  const animations: SpriteSheetConfig['animations'] = {};
-  for (const [index, direction] of ['down', 'up', 'left', 'right'].entries()) {
-    const row = firstRow + index;
-    animations[`walk_${direction}`] = { sheet: 'walk', row, frames: 4, speed: 0.15 };
-    animations[`idle_${direction}`] = { sheet: 'walk', row, frames: 1, speed: 0.5 };
-  }
+export function casinoWalkingCharacter(character: string, renderScale: number): SpriteSheetConfig {
   return {
+    sheets: {
+      walk: `/universal_assets/citizens/${character}_walk.png`,
+      actions: `/universal_assets/citizens/${character}_actions.png`,
+    },
+    animations: {
+      idle_down: { sheet: 'actions', row: 3, frames: 4, speed: 0.5 },
+      walk_down: { sheet: 'walk', row: 0, frames: 4, speed: 0.15 },
+      walk_up: { sheet: 'walk', row: 1, frames: 4, speed: 0.15 },
+      walk_left: { sheet: 'walk', row: 2, frames: 4, speed: 0.15 },
+      walk_right: { sheet: 'walk', row: 3, frames: 4, speed: 0.15 },
+    },
     frameWidth: 64,
     frameHeight: 64,
     renderScale,
-    sheets: { walk: `${ASSET_PATH}/${character}_walk.png` },
-    animations,
   };
-}
-
-export function casinoSeatedCharacter(character: string, renderScale: number) {
-  const custom = VISITOR_CHARACTERS.some(visitor => visitor === character);
-  return seatedCharacter(character, renderScale, custom ? ASSET_PATH : undefined);
 }
 
 export function casinoStaffCharacters(ids: string[]) {
@@ -49,19 +37,12 @@ export function casinoStaffCharacters(ids: string[]) {
   const used = new Set<number>();
   for (const id of [...ids].sort()) {
     let index = 0;
-    for (const char of id) index = (index * 31 + char.charCodeAt(0)) % STAFF_CHARACTERS.length;
-    if (used.size < STAFF_CHARACTERS.length) {
-      while (used.has(index)) index = (index + 1) % STAFF_CHARACTERS.length;
+    for (const char of id) index = (index * 31 + char.charCodeAt(0)) % ORIGINAL_CHARACTERS.length;
+    if (used.size < ORIGINAL_CHARACTERS.length) {
+      while (used.has(index)) index = (index + 1) % ORIGINAL_CHARACTERS.length;
     }
     used.add(index);
-    characters.set(id, STAFF_CHARACTERS[index]);
+    characters.set(id, ORIGINAL_CHARACTERS[index]);
   }
   return characters;
-}
-
-export function casinoStaffRole(destination: string, type?: string): StaffRole {
-  if (destination === 'descanso') return 'descanso';
-  if (type === 'seguretat' || destination.startsWith('seguretat_') || destination === 'camaras') return 'seguridad';
-  if (type === 'taula' || /^(taula|mesa|blackjack|poquer)_/.test(destination)) return 'dealer';
-  return 'personal';
 }

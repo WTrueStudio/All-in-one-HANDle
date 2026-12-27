@@ -299,6 +299,7 @@ class CasinoRLEnv:
             "hourly_arrivals": [],
             "hourly_open_tables": [],
             "hourly_open_groups": [],
+            "customer_arrivals": [],
         }
 
         # 4 hores amb la mateixa plantilla i les mateixes unitats.
@@ -326,6 +327,12 @@ class CasinoRLEnv:
             info["hourly_arrivals"].append(result["arrivals"])
             info["hourly_open_tables"].append(result["open_tables"])
             info["hourly_open_groups"].append(result["open_machine_groups"])
+            info["customer_arrivals"].extend({
+                "minute": customer["minute"] - FIRST_SLOT * 60,
+                "type": customer["type"],
+                "tables": result["open_tables"],
+                "groups": result["open_machine_group_ids"],
+            } for customer in result["customer_arrivals"])
 
         # Passem al torn següent.
         self.shift = self.shift + 1

@@ -1,7 +1,7 @@
-import unittest
+﻿import unittest
 from collections import Counter
 
-from backend.algorithms.backtracking import assign_staff_blocks
+from backend.algorithms.scheduler import assign_staff_blocks
 from backend.simulation.environment import CasinoEnvironment, CasinoParameters
 
 

@@ -1,31 +1,31 @@
-"""Avaluació final de l'agent contra les quatre referències.
+﻿"""AvaluaciÃ³ final de l'agent contra les quatre referÃ¨ncies.
 
-Per a cada escenari (low, normal, high) i partició (1, 2, 3):
-1. Es carrega l'agent entrenat amb els 20 dies d'entrenament de la partició.
-2. Els llindars de nivell es calculen amb els 20 dies d'entrenament de la partició.
-3. Es mesuren 5 polítiques als 10 dies d'avaluació, amb les MATEIXES seeds
+Per a cada escenari (low, normal, high) i particiÃ³ (1, 2, 3):
+1. Es carrega l'agent entrenat amb els 20 dies d'entrenament de la particiÃ³.
+2. Els llindars de nivell es calculen amb els 20 dies d'entrenament de la particiÃ³.
+3. Es mesuren 5 polÃ­tiques als 10 dies d'avaluaciÃ³, amb les MATEIXES seeds
    (300.000+, 30 repeticions per dia) i soroll d'ingressos de 0,2:
-   agent (greedy), quadrant òptim, constant, aleatòria i regla de gerent.
+   agent (greedy), quadrant Ã²ptim, constant, aleatÃ²ria i regla de gerent.
 4. Dues condicions: amb imprevistos (principal, la de l'entrenament) i sense
-   imprevistos (secundària, mateixos agents i referències).
+   imprevistos (secundÃ ria, mateixos agents i referÃ¨ncies).
 
-Criteri d'èxit (fixat abans d'avaluar):
-- En un escenari i partició, l'agent és millor si l'IC del 95 % de la diferència
-  de recompensa per dia (agent - quadrant òptim, n = 10 dies, t = 2,262) és tot
-  per sobre de 0 I l'espera per client no empitjora més d'1 minut.
-- Globalment és millor si ho compleix en la majoria de casos: >= 5 de 9
-  (condició amb imprevistos).
-- També s'informa per escenari amb els 30 dies junts (t = 2,045).
-El criteri només es mesura contra el quadrant; contra les altres referències s'informa
-la diferència i el seu IC, sense criteri.
+Criteri d'Ã¨xit (fixat abans d'avaluar):
+- En un escenari i particiÃ³, l'agent Ã©s millor si l'IC del 95 % de la diferÃ¨ncia
+  de recompensa per dia (agent - quadrant Ã²ptim, n = 10 dies, t = 2,262) Ã©s tot
+  per sobre de 0 I l'espera per client no empitjora mÃ©s d'1 minut.
+- Globalment Ã©s millor si ho compleix en la majoria de casos: >= 5 de 9
+  (condiciÃ³ amb imprevistos).
+- TambÃ© s'informa per escenari amb els 30 dies junts (t = 2,045).
+El criteri nomÃ©s es mesura contra el quadrant; contra les altres referÃ¨ncies s'informa
+la diferÃ¨ncia i el seu IC, sense criteri.
 
-A més, la validació de plantilles: l'acció de cada torn es converteix en
+A mÃ©s, la validaciÃ³ de plantilles: l'acciÃ³ de cada torn es converteix en
 personal (staff_for) i cada dia es passa al backtracking (assign_staff_blocks)
-amb la plantilla màxima. Els dies que no es poden cobrir han de ser 0.
-LIMITACIÓ: cada dia es comprova per separat, i el descans mínim d'11 h només
-actua entre dies diferents. Per tant, aquí el descans no queda comprovat.
+amb la plantilla mÃ xima. Els dies que no es poden cobrir han de ser 0.
+LIMITACIÃ“: cada dia es comprova per separat, i el descans mÃ­nim d'11 h nomÃ©s
+actua entre dies diferents. Per tant, aquÃ­ el descans no queda comprovat.
 
-Ús:
+Ãšs:
     python -m backend.evaluation.evaluate evaluate           (desa resultats_avaluacio.json)
 """
 
@@ -36,7 +36,7 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-from backend.algorithms.backtracking import assign_staff_blocks
+from backend.algorithms.scheduler import assign_staff_blocks
 from backend.algorithms.reinforcement import GreedyPolicy, QLearningAgent
 from backend.evaluation.baselines import (
     SCENARIOS,
@@ -64,41 +64,41 @@ from backend.simulation.rewards import WAIT_PENALTY
 EVALUATION_DIR = Path(__file__).resolve().parent
 RESULTS_FILE = EVALUATION_DIR / "resultats_avaluacio.json"
 
-EVALUATION_SEED_BASE = 300_000      # seeds reservades a l'avaluació final
-EVALUATION_REPETITIONS = 30         # 30 seeds per dia d'avaluació
+EVALUATION_SEED_BASE = 300_000      # seeds reservades a l'avaluaciÃ³ final
+EVALUATION_REPETITIONS = 30         # 30 seeds per dia d'avaluaciÃ³
 REVENUE_VARIATION = 0.2
 T_PER_CASE = 2.262                  # t de Student, 9 graus de llibertat (10 dies)
 T_PER_SCENARIO = 2.045              # t de Student, 29 graus de llibertat (30 dies)
 MAX_WAIT_WORSENING = 1.0            # l'espera per client pot empitjorar com a molt 1 min
 MAJORITY = 5                        # majoria: 5 de 9 casos
-WORKERS = 6                         # casos que se simulen alhora (6 nuclis físics)
+WORKERS = 6                         # casos que se simulen alhora (6 nuclis fÃ­sics)
 
 POLICIES = ["agent", "quadrant", "constant", "aleatoria", "regla_gerent"]
 REFERENCES = ["quadrant", "constant", "aleatoria", "regla_gerent"]
 CONDITIONS = [("amb_imprevistos", True), ("sense_imprevistos", False)]
 MAIN_CONDITION = "amb_imprevistos"
 
-# Blocs del dia per al backtracking (els 5 torns) i plantilla màxima.
+# Blocs del dia per al backtracking (els 5 torns) i plantilla mÃ xima.
 SHIFT_BLOCKS = [("06:00", "10:00"), ("10:00", "14:00"), ("14:00", "18:00"),
                 ("18:00", "22:00"), ("22:00", "02:00")]
 MAX_HOURS_PER_WORKER = 8
-MIN_REST_HOURS = 11                 # només actua entre dies; aquí es valida dia a dia
+MIN_REST_HOURS = 11                 # nomÃ©s actua entre dies; aquÃ­ es valida dia a dia
 
 
 # ----------------------------------------------------------------------
-# Agent i entorn d'avaluació
+# Agent i entorn d'avaluaciÃ³
 # ----------------------------------------------------------------------
 def load_agent(scenario, fold):
-    """Carrega l'agent entrenat d'un escenari i una partició."""
+    """Carrega l'agent entrenat d'un escenari i una particiÃ³."""
     agent = QLearningAgent(seed=0)
     agent.load(AGENTS_DIR / f"q_{scenario}_p{fold + 1}.json")
     return agent
 
 
 def build_evaluation_env(scenario, fold, incidents):
-    """Entorn d'una partició. Retorna (entorn, dies d'entrenament, dies d'avaluació).
+    """Entorn d'una particiÃ³. Retorna (entorn, dies d'entrenament, dies d'avaluaciÃ³).
 
-    Els llindars es calculen NOMÉS amb els 20 dies d'entrenament.
+    Els llindars es calculen NOMÃ‰S amb els 20 dies d'entrenament.
     """
     operating_days = build_operating_days(load_hourly_entries())
     training_days, evaluation_days = split_fold(make_folds(operating_days), fold)
@@ -117,11 +117,11 @@ def manager_u(scenario, fold):
         for case in reference["calibration"]["results"]:
             if case["scenario"] == scenario and case["fold"] == fold:
                 return case["u"]
-    raise ValueError(f"La regla de gerent no està calibrada per a {scenario}, partició {fold}")
+    raise ValueError(f"La regla de gerent no estÃ  calibrada per a {scenario}, particiÃ³ {fold}")
 
 
 # ----------------------------------------------------------------------
-# Simulació
+# SimulaciÃ³
 # ----------------------------------------------------------------------
 METRICS = ["reward", "profit", "wait", "arrivals", "served", "abandoned"]
 
@@ -135,13 +135,13 @@ def empty_day():
 
 def simulate_policies(env, days, policies, seed_base=EVALUATION_SEED_BASE,
                       repetitions=EVALUATION_REPETITIONS, wait_penalty=WAIT_PENALTY):
-    """Simula totes les polítiques amb les mateixes seeds.
+    """Simula totes les polÃ­tiques amb les mateixes seeds.
 
-    policies: {nom: funció(seed) -> política}. La funció rep la seed perquè
-    l'aleatòria tingui el seu propi atzar reproduïble a cada simulació.
+    policies: {nom: funciÃ³(seed) -> polÃ­tica}. La funciÃ³ rep la seed perquÃ¨
+    l'aleatÃ²ria tingui el seu propi atzar reproduÃ¯ble a cada simulaciÃ³.
     Retorna (per_day, actions, trimmed):
-      per_day[nom]: llista (un element per dia) de mitjanes de les mètriques;
-      actions[nom]: accions de cada dia a la primera repetició;
+      per_day[nom]: llista (un element per dia) de mitjanes de les mÃ¨triques;
+      actions[nom]: accions de cada dia a la primera repeticiÃ³;
       trimmed[nom]: persones retallades en total (ha de ser 0).
     """
     per_day = {}
@@ -180,12 +180,12 @@ def simulate_policies(env, days, policies, seed_base=EVALUATION_SEED_BASE,
 
 
 # ----------------------------------------------------------------------
-# Estadística
+# EstadÃ­stica
 # ----------------------------------------------------------------------
 def mean_and_ci(values, t_value):
-    """Mitjana i interval de confiança del 95 % amb t de Student.
+    """Mitjana i interval de confianÃ§a del 95 % amb t de Student.
 
-    IC = mitjana +- t x s / arrel(n), amb s la desviació estàndard mostral (n - 1).
+    IC = mitjana +- t x s / arrel(n), amb s la desviaciÃ³ estÃ ndard mostral (n - 1).
     """
     n = len(values)
     mean = sum(values) / n
@@ -198,7 +198,7 @@ def mean_and_ci(values, t_value):
 
 
 def wait_per_client(days):
-    """Espera per client: suma d'espera / suma d'arribades (no la mitjana de ràtios)."""
+    """Espera per client: suma d'espera / suma d'arribades (no la mitjana de rÃ tios)."""
     wait = 0.0
     arrivals = 0.0
     for day in days:
@@ -210,7 +210,7 @@ def wait_per_client(days):
 
 
 def day_differences(per_day, metric, policy, reference):
-    """Diferència dia a dia (política - referència) d'una mètrica."""
+    """DiferÃ¨ncia dia a dia (polÃ­tica - referÃ¨ncia) d'una mÃ¨trica."""
     differences = []
     for index in range(len(per_day[policy])):
         differences.append(per_day[policy][index][metric] - per_day[reference][index][metric])
@@ -218,7 +218,7 @@ def day_differences(per_day, metric, policy, reference):
 
 
 def success_check(reward_differences, agent_days, quadrant_days, t_value):
-    """Aplica el criteri d'èxit a un conjunt de dies. Retorna l'IC, l'espera i si passa."""
+    """Aplica el criteri d'Ã¨xit a un conjunt de dies. Retorna l'IC, l'espera i si passa."""
     interval = mean_and_ci(reward_differences, t_value)
     wait_difference = wait_per_client(agent_days) - wait_per_client(quadrant_days)
     passed = interval["low"] > 0 and wait_difference <= MAX_WAIT_WORSENING
@@ -227,10 +227,10 @@ def success_check(reward_differences, agent_days, quadrant_days, t_value):
 
 
 # ----------------------------------------------------------------------
-# Validació de plantilles amb el backtracking
+# ValidaciÃ³ de plantilles amb el backtracking
 # ----------------------------------------------------------------------
 def staff_workers(parameters):
-    """Plantilla màxima: una persona per plaça de max_staff_by_role, 8 h al dia."""
+    """Plantilla mÃ xima: una persona per plaÃ§a de max_staff_by_role, 8 h al dia."""
     workers = []
     for role in ROLES:
         for index in range(parameters.max_staff_by_role[role]):
@@ -258,7 +258,7 @@ def day_can_be_staffed(day_actions, parameters):
 
 
 # ----------------------------------------------------------------------
-# Un cas (escenari, partició, condició)
+# Un cas (escenari, particiÃ³, condiciÃ³)
 # ----------------------------------------------------------------------
 def evaluate_case(scenario, fold, incidents, repetitions=EVALUATION_REPETITIONS):
     agent = load_agent(scenario, fold)
@@ -266,7 +266,7 @@ def evaluate_case(scenario, fold, incidents, repetitions=EVALUATION_REPETITIONS)
     frozen = find_frozen(scenario, fold)
     manager = ManagerRulePolicy(env, scenario, manager_u(scenario, fold))
 
-    # Cada entrada torna la política que es fa servir en una simulació.
+    # Cada entrada torna la polÃ­tica que es fa servir en una simulaciÃ³.
     policies = {
         "agent": lambda seed: GreedyPolicy(agent),
         "quadrant": lambda seed: ShiftSchedulePolicy(frozen["shift_schedule"]),
@@ -323,7 +323,7 @@ def evaluate_case(scenario, fold, incidents, repetitions=EVALUATION_REPETITIONS)
 
 
 def aggregate_by_scenario(cases):
-    """Criteri d'èxit per escenari amb els 30 dies de les 3 particions (t = 2,045)."""
+    """Criteri d'Ã¨xit per escenari amb els 30 dies de les 3 particions (t = 2,045)."""
     aggregated = {}
     for scenario in SCENARIOS:
         differences = []
@@ -341,7 +341,7 @@ def aggregate_by_scenario(cases):
 
 
 def count_passed(cases):
-    """Nombre de casos que compleixen el criteri d'èxit."""
+    """Nombre de casos que compleixen el criteri d'Ã¨xit."""
     passed = 0
     for case in cases:
         if case["success"]["passed"]:
@@ -350,16 +350,16 @@ def count_passed(cases):
 
 
 def evaluate_all(repetitions=EVALUATION_REPETITIONS):
-    """Avaluació completa dels 9 agents. Desa els resultats a RESULTS_FILE.
+    """AvaluaciÃ³ completa dels 9 agents. Desa els resultats a RESULTS_FILE.
 
-    Els casos se simulen en paral·lel. Això no canvia cap resultat: cada cas té
-    el seu entorn i les seeds només depenen del dia i de la repetició.
+    Els casos se simulen en paralÂ·lel. AixÃ² no canvia cap resultat: cada cas tÃ©
+    el seu entorn i les seeds nomÃ©s depenen del dia i de la repeticiÃ³.
     """
     results = {"date": datetime.now().isoformat(timespec="minutes"),
                "seed_base": EVALUATION_SEED_BASE, "repetitions": repetitions,
                "conditions": {}}
     with ProcessPoolExecutor(max_workers=WORKERS) as pool:
-        # Primer demanem tots els casos; després en recollim els resultats en ordre.
+        # Primer demanem tots els casos; desprÃ©s en recollim els resultats en ordre.
         jobs = {}
         for condition, incidents in CONDITIONS:
             jobs[condition] = []
@@ -371,7 +371,7 @@ def evaluate_all(repetitions=EVALUATION_REPETITIONS):
             cases = []
             for job in jobs[condition]:
                 case = job.result()
-                print(f"[{condition}] {case['scenario']} partició {case['fold'] + 1} fet",
+                print(f"[{condition}] {case['scenario']} particiÃ³ {case['fold'] + 1} fet",
                       flush=True)
                 cases.append(case)
             passed = count_passed(cases)
@@ -381,7 +381,7 @@ def evaluate_all(repetitions=EVALUATION_REPETITIONS):
                 "cases_passed": passed,
                 "majority_passed": passed >= MAJORITY,
             }
-            print(f"[{condition}] Criteri d'èxit: {passed}/9 casos", flush=True)
+            print(f"[{condition}] Criteri d'Ã¨xit: {passed}/9 casos", flush=True)
 
     with open(RESULTS_FILE, "w", encoding="utf-8") as file:
         json.dump(results, file, indent=1)

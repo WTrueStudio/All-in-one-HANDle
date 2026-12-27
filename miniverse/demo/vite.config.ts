@@ -1,97 +1,69 @@
-import { defineConfig } from 'vite';
-import fs from 'fs';
-import path from 'path';
+import { execFile } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { defineConfig, type Plugin } from 'vite';
 
-function worldSavePlugin() {
+const run = promisify(execFile);
+const repo = fileURLToPath(new URL('../../', import.meta.url));
+const plans = join(repo, 'miniverse', 'planes');
+
+function casinoPlans(): Plugin {
   return {
-    name: 'world-save',
-    configureServer(server: any) {
-      server.middlewares.use('/api/save-world', (req: any, res: any) => {
-        if (req.method !== 'POST') {
-          res.statusCode = 405;
-          res.end('Method not allowed');
+    name: 'casino-plans',
+    configureServer(server) {
+      server.middlewares.use('/api/planes', async (request, response) => {
+        response.setHeader('Content-Type', 'application/json; charset=utf-8');
+        response.setHeader('Cache-Control', 'no-store');
+        const fail = (status: number, error: string) => {
+          response.statusCode = status;
+          response.end(JSON.stringify({ error }));
+        };
+        if (request.method !== 'GET') {
+          response.setHeader('Allow', 'GET');
+          fail(405, 'Solo se permite consultar los planes.');
           return;
         }
-        let body = '';
-        req.on('data', (chunk: string) => { body += chunk; });
-        req.on('end', () => {
-          try {
-            const data = JSON.parse(body);
-            const worldId = data.worldId ?? 'cozy-startup';
-            delete data.worldId;
 
-            const safeId = worldId.replace(/[^a-zA-Z0-9_-]/g, '');
-            const worldDir = path.resolve(__dirname, 'public/worlds', safeId);
-            if (!fs.existsSync(worldDir)) {
-              fs.mkdirSync(worldDir, { recursive: true });
-            }
-
-            const filePath = path.join(worldDir, 'world.json');
-            let existing: Record<string, unknown> = {};
-            if (fs.existsSync(filePath)) {
-              try { existing = JSON.parse(fs.readFileSync(filePath, 'utf-8')); } catch {}
-            }
-            const merged = { ...existing, ...data };
-
-            fs.writeFileSync(filePath, JSON.stringify(merged, null, 2) + '\n');
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ ok: true }));
-            console.log('[world-save] Written to', filePath);
-          } catch (e: any) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: e.message }));
+        try {
+          const entries = await readdir(plans, { withFileTypes: true });
+          const files = entries.filter(entry => entry.isFile() && /\.json$/i.test(entry.name))
+            .map(entry => entry.name).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+          const name = new URL(request.url ?? '/', 'http://localhost').searchParams.get('archivo');
+          if (name === null) {
+            response.end(JSON.stringify(files));
+            return;
           }
-        });
-      });
-    },
-  };
-}
+          if (!files.includes(name)) {
+            fail(404, 'El plan ya no está en la carpeta miniverse/planes.');
+            return;
+          }
 
-function tilesListPlugin() {
-  return {
-    name: 'tiles-list',
-    configureServer(server: any) {
-      server.middlewares.use('/api/tiles', (req: any, res: any) => {
-        const url = new URL(req.url, 'http://localhost');
-        const worldId = (url.searchParams.get('worldId') || '').replace(/[^a-zA-Z0-9_-]/g, '');
-        const tilesDir = worldId
-          ? path.resolve(__dirname, 'public/worlds', worldId, 'world_assets/tiles')
-          : path.resolve(__dirname, 'public/universal_assets/tiles');
-        let names: string[] = [];
-        if (fs.existsSync(tilesDir)) {
-          names = fs.readdirSync(tilesDir)
-            .filter((f: string) => f.endsWith('.png') && f !== 'office.png')
-            .map((f: string) => f.replace('.png', ''));
+          const args = ['-B', '-m', 'backend.miniverse_routes', join(plans, name), '--stdout'];
+          const options = { cwd: repo, timeout: 30_000, maxBuffer: 16 * 1024 * 1024,
+            env: { ...process.env, PYTHONIOENCODING: 'utf-8' } };
+          const result = await run('python', args, options).catch(error => {
+            if (process.platform !== 'win32' || (error.code !== 'ENOENT' && error.code !== 9009)) throw error;
+            return run('py', ['-3', ...args], options);
+          });
+          response.end(result.stdout);
+        } catch (error) {
+          const stderr = (error as { stderr?: string }).stderr?.trim();
+          if (stderr?.startsWith('Error: ')) fail(422, stderr.slice(7));
+          else {
+            server.config.logger.error(String(error));
+            fail(500, 'No se pudo leer o convertir el plan. Comprueba el servidor de Miniverse.');
+          }
         }
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify(names));
-      });
-    },
-  };
-}
-
-function citizensListPlugin() {
-  return {
-    name: 'citizens-list',
-    configureServer(server: any) {
-      server.middlewares.use('/api/citizens', (_req: any, res: any) => {
-        const citizensDir = path.resolve(__dirname, 'public/universal_assets/citizens');
-        let names: string[] = [];
-        if (fs.existsSync(citizensDir)) {
-          names = fs.readdirSync(citizensDir)
-            .filter((f: string) => f.endsWith('_walk.png'))
-            .map((f: string) => f.replace('_walk.png', ''));
-        }
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify(names));
       });
     },
   };
 }
 
 export default defineConfig({
+  plugins: [casinoPlans()],
   server: {
     port: 3000,
   },
-  plugins: [worldSavePlugin(), tilesListPlugin(), citizensListPlugin()],
 });

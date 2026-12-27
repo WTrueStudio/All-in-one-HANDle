@@ -2,18 +2,15 @@ type StaffSchedule = {
   empleados: { id: string; nombre: string }[];
   franjas: {
     id: string;
-    rutas: { empleado: string; destino: string; distancia: number | null }[];
+    rutas: { empleado: string; destino: string | null; distancia: number | null }[];
   }[];
 };
 
 export function addEmployeeSchedules(
-  container: HTMLElement, hud: HTMLElement, schedule: StaffSchedule,
-  destinations: Record<string, { nombre: string }>, onTaskClick: (employee: string) => void,
+  stage: HTMLElement, hud: HTMLElement, schedule: StaffSchedule,
+  destinations: Record<string, { nombre: string }>, portraits: ReadonlyMap<string, string>,
+  onTaskClick: (employee: string) => void,
 ) {
-  const stage = document.createElement('div');
-  stage.className = 'casino-stage';
-  container.before(stage);
-
   const panel = document.createElement('aside');
   panel.id = 'casino-employee-schedule';
   panel.className = 'casino-employee-panel';
@@ -37,44 +34,56 @@ export function addEmployeeSchedules(
   const timeline = document.createElement('ol');
   timeline.className = 'casino-employee-timeline';
   panel.append(header, timeline);
-  stage.append(container, panel);
+  stage.append(panel);
 
+  const staff = document.createElement('details');
+  staff.className = 'casino-staff';
+  const rosterHeading = document.createElement('summary');
+  rosterHeading.className = 'casino-roster-heading';
+  rosterHeading.textContent = 'Horarios del personal';
   const roster = document.createElement('ul');
   roster.className = 'casino-employee-roster';
   roster.setAttribute('aria-label', 'Empleados del turno');
-  hud.append(roster);
+  staff.append(rosterHeading, roster);
+  hud.append(staff);
   let activeFrame = -1;
   let selected: string | undefined;
 
-  const employees = new Map(schedule.empleados.map(({ id, nombre }) => {
+  const employees = new Map(schedule.empleados.map(({ id, nombre }, index) => {
     const shifts = schedule.franjas.map(frame => {
       const route = frame.rutas.find(item => item.empleado === id);
-      return {
-        time: frame.id,
-        task: route ? destinations[route.destino]?.nombre ?? route.destino : 'Sin asignación',
-        route,
-      };
+      const task = route?.destino === null ? 'Fuera de turno'
+        : route?.destino ? destinations[route.destino]?.nombre ?? route.destino : 'Sin asignación';
+      return { time: frame.id, task, route };
     });
     const card = document.createElement('li');
-    const info = document.createElement('div');
+    const info = document.createElement('span');
+    info.className = 'casino-person-info';
     const name = document.createElement('strong');
     name.textContent = nombre;
     const currentTask = document.createElement('span');
     currentTask.className = 'casino-employee-task';
+    currentTask.id = `casino-assignment-${index}`;
     currentTask.hidden = true;
     info.append(name, currentTask);
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'casino-schedule-icon';
+    button.className = 'casino-person';
     button.setAttribute('aria-label', `Horario y tareas de ${nombre}`);
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-describedby', currentTask.id);
     button.title = `Horario y tareas de ${nombre}`;
     const icon = document.createElement('span');
     icon.className = 'casino-note-icon';
+    icon.dataset.casinoIcon = 'horario';
     icon.setAttribute('aria-hidden', 'true');
-    button.append(icon);
-    card.append(info, button);
+    const portrait = document.createElement('span');
+    portrait.className = 'casino-person-portrait';
+    portrait.setAttribute('aria-hidden', 'true');
+    portrait.style.backgroundImage = `url("${portraits.get(id)}")`;
+    button.append(portrait, info, icon);
+    card.append(button);
     roster.append(card);
     button.addEventListener('click', () => {
       if (selected === id) {
@@ -87,7 +96,10 @@ export function addEmployeeSchedules(
       heading.textContent = nombre;
       renderSchedule();
       panel.hidden = false;
-      panel.scrollTop = 0;
+      const current = timeline.querySelector<HTMLElement>('[aria-current="true"]');
+      timeline.scrollTop = current
+        ? current.offsetTop - (timeline.clientHeight - current.offsetHeight) / 2
+        : 0;
       heading.focus();
     });
     return [id, { shifts, currentTask, button }] as const;
@@ -98,7 +110,7 @@ export function addEmployeeSchedules(
     panel.hidden = true;
     selected = undefined;
     trigger?.setAttribute('aria-expanded', 'false');
-    trigger?.focus();
+    (staff.open ? trigger : rosterHeading)?.focus();
   }
   close.addEventListener('click', closeSchedule);
   document.addEventListener('keydown', event => {
@@ -123,8 +135,12 @@ export function addEmployeeSchedules(
       assignment.type = 'button';
       assignment.className = 'casino-task-focus';
       assignment.textContent = task;
+      assignment.disabled = route?.destino == null;
       assignment.title = 'Enfocar y seguir a este empleado';
-      assignment.addEventListener('click', () => onTaskClick(selected!));
+      assignment.addEventListener('click', () => {
+        onTaskClick(selected!);
+        if (matchMedia('(max-width: 640px)').matches) closeSchedule();
+      });
       item.append(period, assignment);
       if (route?.distancia === null) {
         const note = document.createElement('small');
@@ -137,12 +153,14 @@ export function addEmployeeSchedules(
 
   return (frame: number) => {
     activeFrame = frame;
-    for (const { shifts, currentTask } of employees.values()) {
+    for (const { shifts, currentTask, button } of employees.values()) {
       const shift = shifts[frame];
       currentTask.hidden = !shift;
+      button.classList.toggle('is-on-duty', shift?.route?.destino != null);
       if (!shift) continue;
       const distance = shift.route?.distancia;
-      const text = distance === null ? `Sin ruta a ${shift.task}`
+      const text = shift.route?.destino === null ? shift.task
+        : distance === null ? `Sin ruta a ${shift.task}`
         : distance === undefined ? shift.task : `${shift.task} · ${distance} pasos`;
       currentTask.textContent = currentTask.title = text;
     }

@@ -2,79 +2,6 @@ import './casinoPresentation.css';
 
 type Furniture = { left: number; bottom: number; px: number; height: number; imagen: string };
 
-export function createCasinoHud(worldSelect: HTMLSelectElement, status: HTMLElement, compact: boolean) {
-  document.documentElement.lang = 'es';
-  const heading = document.querySelector('h1')!;
-  const hint = document.querySelector('.subtitle')!;
-  heading.textContent = worldSelect.selectedOptions[0]?.text ?? 'Casino';
-  hint.textContent = 'Arrastra para moverte · Usa la rueda para acercarte';
-
-  const header = document.createElement('header');
-  header.className = 'casino-header';
-  const title = document.createElement('div');
-  title.className = 'casino-title';
-  const selectors = document.createElement('div');
-  selectors.className = 'casino-selectors';
-  header.append(title, selectors);
-  heading.before(header);
-  title.append(heading, hint);
-
-  const controls = worldSelect.parentElement!;
-  controls.querySelectorAll('button').forEach(button => { button.hidden = true; });
-  selectors.append(labelFor('Plano', worldSelect));
-  if (compact) {
-    const url = new URL(location.href);
-    const mode = document.createElement('select');
-    for (const [value, name] of [
-      ['asiento', 'Mesas y máquinas'], ['llegadas', 'Llegadas de clientes'],
-      ['manana', 'Turno de mañana'], ['turno-corto', 'Turno de tarde'],
-    ]) mode.add(new Option(name, value));
-    const currentMode = url.searchParams.get('prueba') ?? 'asiento';
-    mode.value = Array.from(mode.options).some(option => option.value === currentMode) ? currentMode : 'manana';
-    mode.addEventListener('change', () => {
-      url.searchParams.set('prueba', mode.value);
-      if (mode.value === 'asiento' || mode.value === 'llegadas') url.searchParams.delete('vista');
-      location.assign(url.href);
-    });
-    selectors.append(labelFor('Vista', mode));
-  }
-
-  const hud = document.createElement('footer');
-  hud.className = 'casino-hud';
-  controls.before(hud);
-  const actions = document.createElement('div');
-  actions.className = 'casino-actions';
-  const camera = document.createElement('div');
-  camera.className = 'casino-camera';
-  controls.append(actions, camera);
-  const details = document.createElement('div');
-  details.className = 'casino-details';
-  const legend = document.createElement('ul');
-  legend.className = 'casino-legend';
-  legend.setAttribute('aria-label', 'Estado de las instalaciones');
-  const states = compact ? [
-    ['table', 'Mesa en uso'], ['machine', 'Máquina en uso'], ['staff', 'Personal en puesto'],
-    ['open', 'Abierta'], ['closed', 'Cerrada'],
-  ] : [['staff', 'Personal en puesto'], ['open', 'Abierta'], ['closed', 'Cerrada']];
-  for (const [state, label] of states) {
-    const item = document.createElement('li');
-    item.className = `casino-key-${state}`;
-    item.textContent = label;
-    legend.append(item);
-  }
-  details.append(status, legend);
-  hud.append(controls, details);
-  return { actions, camera, hud };
-}
-
-function labelFor(text: string, select: HTMLSelectElement) {
-  const label = document.createElement('label');
-  const title = document.createElement('span');
-  title.textContent = text;
-  label.append(title, select);
-  return label;
-}
-
 export function drawInstallationState(
   ctx: CanvasRenderingContext2D, x: number, y: number, id: string,
   isOpen: boolean, staffed: boolean, players: number, machine: boolean,
@@ -103,73 +30,67 @@ export function drawInstallationState(
   ctx.fillText(label, left + 25, y + 1);
 }
 
-export function drawActiveMachine(ctx: CanvasRenderingContext2D, prop: Furniture, elapsed: number, reducedMotion: boolean) {
-  const { left, bottom, px, height, imagen } = prop;
-  const top = bottom - height;
-  const front = imagen.endsWith('-frontal');
-  const x = left + px * (front ? 0.12 : 0.18);
-  const y = top + height * (front ? 0.39 : 0.11);
-  const width = px * (front ? 0.76 : 0.64);
-  const screenHeight = height * (front ? 0.18 : 0.04);
-  ctx.fillStyle = '#082a30';
-  ctx.strokeStyle = '#66efcf';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(x, y, width, screenHeight, 3);
-  ctx.fill();
-  ctx.stroke();
+export function drawActiveMachine(ctx: CanvasRenderingContext2D,
+  prop: Furniture & { sprite: HTMLImageElement | HTMLCanvasElement }, elapsed: number, reducedMotion: boolean) {
+  if (reducedMotion) return;
 
-  if (!front) {
-    ctx.fillStyle = '#66efcf';
-    ctx.fillRect(x + width * 0.2, y + screenHeight * 0.42, width * 0.6, screenHeight * 0.16);
+  const { left, bottom, px, height, imagen, sprite } = prop;
+  const top = bottom - height;
+  const scaleX = px / sprite.width;
+  const scaleY = height / sprite.height;
+  const cycleLength = 4.8;
+  const cycle = Math.floor(elapsed / cycleLength);
+  const phase = elapsed % cycleLength;
+
+  if (imagen.endsWith('-trasera')) {
+    if (phase >= 1.8) return;
+    // Pulse the status LED already painted on the rear cabinet.
+    const [x, y, width, ledHeight] = [62, 42, 14, 3];
+    ctx.save();
+    ctx.filter = `brightness(${1 + 0.65 * Math.sin(phase * Math.PI / 1.8)})`;
+    ctx.drawImage(sprite, x, y, width, ledHeight,
+      left + x * scaleX, top + y * scaleY, width * scaleX, ledHeight * scaleY);
+    ctx.restore();
     return;
   }
 
-  ctx.save();
-  ctx.clip();
-  const cellWidth = width / 3;
-  const row = screenHeight * 0.7;
-  const phase = reducedMotion ? 0 : elapsed % 3.2;
-  const startingDigit = Math.round(left + bottom) % 10;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `bold ${Math.round(cellWidth * 0.96)}px monospace`;
-  for (let reel = 0; reel < 3; reel++) {
-    const travel = Math.min(phase, 1 + reel * 0.19) * (8 - reel);
-    const number = Math.floor(travel);
-    const offset = (travel - number) * row;
-    const center = x + (reel + 0.5) * cellWidth;
-    if (reel > 0) {
-      ctx.fillStyle = '#267168';
-      ctx.fillRect(x + reel * cellWidth, y + 2, 1, screenHeight - 4);
-    }
-    ctx.fillStyle = '#b7ffee';
-    for (let digit = -1; digit <= 1; digit++) {
-      ctx.fillText(String((10 + startingDigit + number - digit + reel * 3) % 10), center,
-        y + screenHeight / 2 + digit * row + offset);
+  // The front sprite has five columns and three rows inside its lower display.
+  // Scroll crops from this cabinet so its symbols and palette stay intact.
+  const panelTop = 117;
+  const rowHeight = 12;
+  const stripHeight = 3 * rowHeight;
+  const columnWidth = 102 / 5;
+  for (let reel = 0; reel < 5; reel++) {
+    const sourceX = 19 + reel * columnWidth;
+    const destX = left + sourceX * scaleX;
+    const destY = top + panelTop * scaleY;
+    const rowsPerSpin = 1 + reel % 2;
+    const time = Math.min(1, phase / (1.1 + reel * 0.18));
+    const travel = (6 + rowsPerSpin) * (1 - (1 - time) ** 3);
+    const offset = Math.floor(((cycle * rowsPerSpin + travel) * rowHeight) % stripHeight);
+    const remaining = stripHeight - offset;
+    ctx.drawImage(sprite, sourceX, panelTop + offset, columnWidth, remaining,
+      destX, destY, columnWidth * scaleX, remaining * scaleY);
+    if (offset > 0) {
+      ctx.drawImage(sprite, sourceX, panelTop, columnWidth, offset,
+        destX, destY + remaining * scaleY, columnWidth * scaleX, offset * scaleY);
     }
   }
-  ctx.restore();
 }
 
 export function drawActiveRoulette(ctx: CanvasRenderingContext2D, prop: Furniture, elapsed: number, reducedMotion: boolean) {
   const { left, bottom, px, height } = prop;
-  const x = left + px * 0.5;
-  const y = bottom - height * 0.68;
-  const radius = Math.max(4, px * 0.028);
-  ctx.save();
-  ctx.strokeStyle = '#ffcb79';
-  ctx.lineWidth = Math.max(2, px * 0.017);
-  ctx.shadowColor = '#ffb34e';
-  ctx.shadowBlur = 9;
-  ctx.beginPath();
-  ctx.ellipse(x, y, px * 0.42, height * 0.23, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+  // Coordinates of the numbered pockets in the 96 x 58 roulette sprite.
+  const scaleX = px / 96;
+  const scaleY = height / 58;
   const phase = reducedMotion ? 0 : elapsed * 5;
+  const x = left + (30.5 + 14 * Math.cos(phase)) * scaleX;
+  const y = bottom - height + (20.5 + 9.5 * Math.sin(phase)) * scaleY;
+  const radius = Math.max(1, 1.25 * Math.min(scaleX, scaleY));
+  ctx.save();
   ctx.fillStyle = '#fff2bb';
   ctx.beginPath();
-  ctx.arc(left + px * (0.25 + 0.13 * Math.cos(phase)), y + height * 0.14 * Math.sin(phase), radius * 0.6, 0, Math.PI * 2);
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }

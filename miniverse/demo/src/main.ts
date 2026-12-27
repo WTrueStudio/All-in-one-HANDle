@@ -1,271 +1,100 @@
-import { Miniverse, PropSystem, Editor, createStandardSpriteConfig } from '@miniverse/core';
-import type { AgentState, AgentStatus, SceneConfig, SpriteSheetConfig, CitizenConfig } from '@miniverse/core';
 import { startCasino } from './casino';
+import type { CasinoWorld } from './casino';
+import type { Playback } from './casinoPlayback';
 
-const STATES: AgentState[] = ['working', 'idle', 'thinking', 'sleeping', 'speaking', 'error', 'waiting'];
-const TASKS = [
-  'Reviewing PR #42',
-  'Fixing auth bug',
-  'Writing tests',
-  'Code review',
-  'Deploying v2.1',
-  'Refactoring API',
-  'Updating docs',
-  null,
-];
+const basePath = '/worlds/casino';
+const entry = document.querySelector<HTMLElement>('#casino-entry')!;
+const entryStatus = document.querySelector<HTMLElement>('#casino-entry-status')!;
+const openButton = document.querySelector<HTMLButtonElement>('#casino-open-plans')!;
+const dialog = document.querySelector<HTMLDialogElement>('#casino-plan-picker')!;
+const select = document.querySelector<HTMLSelectElement>('#casino-plans')!;
+const loadButton = document.querySelector<HTMLButtonElement>('#casino-load-plan')!;
+const planStatus = document.querySelector<HTMLElement>('#casino-plan-status')!;
+const workspace = document.querySelector<HTMLElement>('.casino-workspace')!;
+const footer = document.querySelector<HTMLElement>('.casino-hud')!;
 
-const agentStates: Record<string, { state: AgentState; task: string | null; energy: number }> = {
-  morty: { state: 'working', task: 'Reviewing PR #42', energy: 0.8 },
-  dexter: { state: 'idle', task: null, energy: 0.5 },
-  nova: { state: 'thinking', task: 'Designing UI mockups', energy: 0.9 },
-  rio: { state: 'working', task: 'Writing tests', energy: 0.7 },
-};
+const params = new URLSearchParams(location.search);
+const preview = params.get('prueba');
+const filename = params.get('plan') ?? (
+  preview === 'jornada' ? 'Jornada de prueba - afluencia baja.json'
+    : preview === 'jornada-grande' ? 'Jornada de prueba - afluencia alta.json' : null
+);
 
-function mockAgentData(): AgentStatus[] {
-  return Object.entries(agentStates).map(([id, data]) => ({
-    id,
-    name: id.charAt(0).toUpperCase() + id.slice(1),
-    state: data.state,
-    task: data.task,
-    energy: data.energy,
-  }));
-}
+let refreshTimer: number | undefined;
+let lastFiles: string[] | undefined;
+let listing = false;
 
-// --- World registry ---
-interface WorldEntry { id: string; name: string; }
-
-function getWorldId(): string {
-  const params = new URLSearchParams(window.location.search);
-  return params.get('world') ?? 'cozy-startup';
-}
-
-function worldBasePath(worldId: string): string {
-  return `/worlds/${worldId}`;
-}
-
-function buildSceneConfig(
-  cols: number,
-  rows: number,
-  floor: string[][] | undefined,
-  tiles: Record<string, string> | undefined,
-  basePath: string,
-): SceneConfig {
-  const safeFloor: string[][] = floor ?? Array.from({ length: rows }, () => Array(cols).fill(''));
-  const walkable: boolean[][] = [];
-  for (let r = 0; r < rows; r++) {
-    walkable[r] = [];
-    for (let c = 0; c < cols; c++) {
-      walkable[r][c] = (safeFloor[r]?.[c] ?? '') !== '';
+async function refreshPlans() {
+  if (listing) return;
+  listing = true;
+  try {
+    const response = await fetch('/api/planes', { cache: 'no-store' });
+    if (!response.ok) throw new Error();
+    const files: string[] = await response.json();
+    if (!dialog.open) return;
+    if (JSON.stringify(files) !== JSON.stringify(lastFiles)) {
+      const current = select.value || filename;
+      const options = files.map(file => new Option(file.replace(/\.json$/i, ''), file));
+      select.replaceChildren(new Option('Selecciona un JSON', '', true, true), ...options);
+      if (current && files.includes(current)) select.value = current;
+      lastFiles = files;
     }
+    select.disabled = files.length === 0;
+    loadButton.disabled = !select.value;
+    planStatus.textContent = files.length ? '' : 'Añade un JSON a la carpeta miniverse/planes.';
+  } catch {
+    select.disabled = true;
+    loadButton.disabled = true;
+    planStatus.textContent = 'No se pudo consultar la carpeta de planes.';
+  } finally {
+    listing = false;
   }
+}
 
-  const resolvedTiles: Record<string, string> = { ...(tiles ?? {}) };
-  for (const [key, src] of Object.entries(resolvedTiles)) {
-    if (/^(blob:|data:|https?:\/\/)/.test(src)) continue;
-    const clean = src.startsWith('/') ? src.slice(1) : src;
-    resolvedTiles[key] = `${basePath}/${clean}`;
-  }
+openButton.addEventListener('click', () => {
+  dialog.showModal();
+  planStatus.textContent = 'Buscando planes…';
+  void refreshPlans();
+  refreshTimer = window.setInterval(refreshPlans, 1500);
+});
+dialog.addEventListener('close', () => window.clearInterval(refreshTimer));
+document.querySelector('#casino-close-plans')!.addEventListener('click', () => dialog.close());
+select.addEventListener('change', () => { loadButton.disabled = !select.value; });
 
-  return {
-    name: 'main',
-    tileWidth: 32,
-    tileHeight: 32,
-    layers: [safeFloor],
-    walkable,
-    locations: {},
-    tiles: resolvedTiles,
-  };
+async function readPlan(name: string): Promise<Playback> {
+  const response = await fetch('/api/planes?' + new URLSearchParams({ archivo: name }));
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? 'No se pudo cargar el plan.');
+  return result;
 }
 
 async function main() {
-  const container = document.getElementById('miniverse-container')!;
-  const tooltip = document.getElementById('tooltip')!;
-  const statusBar = document.getElementById('status-bar')!;
-  const worldSelect = document.getElementById('world-select') as HTMLSelectElement;
+  if (!filename && !preview && !params.has('personaje')) return;
 
-  // Load world registry and populate selector
-  const worldId = getWorldId();
-  const basePath = worldBasePath(worldId);
-  const worlds: WorldEntry[] = await fetch('/worlds/index.json').then(r => r.json()).catch(() => []);
-  for (const w of worlds) {
-    const opt = document.createElement('option');
-    opt.value = w.id;
-    opt.textContent = w.name;
-    if (w.id === worldId) opt.selected = true;
-    worldSelect.appendChild(opt);
-  }
-  worldSelect.addEventListener('change', () => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('world', worldSelect.value);
-    window.location.search = params.toString();
-  });
-
-  // Load world data
-  const worldData = await fetch(`${basePath}/world.json`).then(r => r.json()).catch(() => null);
-
-  const gridCols = worldData?.gridCols ?? 16;
-  const gridRows = worldData?.gridRows ?? 12;
-  const isCasino = worldId === 'casino' || worldId === 'casino-2';
-  const assetPath = isCasino ? worldBasePath('casino') : basePath;
-  const sceneConfig = buildSceneConfig(
-    gridCols, gridRows,
-    worldData?.floor,
-    worldData?.tiles,
-    assetPath,
+  entryStatus.textContent = 'Preparando la jornada…';
+  const [response, plan] = await Promise.all([
+    fetch(`${basePath}/world.json`),
+    filename ? readPlan(filename) : undefined,
+  ]);
+  if (!response.ok) throw new Error('No se pudo cargar el plano del casino.');
+  const world: CasinoWorld = await response.json();
+  workspace.hidden = false;
+  footer.hidden = false;
+  await startCasino(
+    document.getElementById('miniverse-container')!,
+    document.getElementById('status-bar')!,
+    world,
+    basePath,
+    plan,
   );
-
-  if (isCasino) {
-    await startCasino(container, statusBar, worldSelect, sceneConfig, worldData, basePath, assetPath);
-    return;
-  }
-
-  const tileSize = 32;
-
-  // Build citizens from world.json if available, else fall back to hardcoded demo citizens
-  const citizenDefs: any[] = worldData?.citizens ?? worldData?.characterDefs ?? [];
-  let citizens: CitizenConfig[];
-  let spriteSheets: Record<string, SpriteSheetConfig>;
-
-  if (citizenDefs.length > 0) {
-    // Data-driven: citizens come from world.json
-    citizens = citizenDefs.map((def: any) => ({
-      agentId: def.agentId ?? def.id,
-      name: def.name,
-      sprite: def.sprite,
-      position: def.position,
-      npc: def.type === 'npc',
-    }));
-    spriteSheets = {};
-    for (const def of citizenDefs) {
-      spriteSheets[def.sprite] = createStandardSpriteConfig(def.sprite);
-    }
-  } else {
-    // Fallback: hardcoded demo citizens
-    citizens = [
-      { agentId: 'morty', name: 'Morty', sprite: 'morty', position: 'desk_0_0' },
-      { agentId: 'dexter', name: 'Dexter', sprite: 'dexter', position: 'desk_1_0' },
-      { agentId: 'nova', name: 'Nova', sprite: 'nova', position: 'whiteboard_2_0' },
-      { agentId: 'rio', name: 'Rio', sprite: 'rio', position: 'couch_5_0' },
-    ];
-    spriteSheets = {};
-    for (const r of citizens) {
-      spriteSheets[r.sprite] = createStandardSpriteConfig(r.sprite);
-    }
-  }
-
-  const mv = new Miniverse({
-    container,
-    world: worldId,
-    scene: 'main',
-    signal: {
-      type: 'mock',
-      mockData: mockAgentData,
-      interval: 2000,
-    },
-    citizens,
-    scale: 2,
-    width: gridCols * tileSize,
-    height: gridRows * tileSize,
-    sceneConfig,
-    spriteSheets,
-    objects: [],
-  });
-
-  // Click handler for tooltip
-  mv.on('citizen:click', (data: unknown) => {
-    const d = data as { name: string; state: string; task: string | null; energy: number };
-    tooltip.style.display = 'block';
-    tooltip.querySelector('.name')!.textContent = d.name;
-    tooltip.querySelector('.state')!.textContent = `State: ${d.state}`;
-    tooltip.querySelector('.task')!.textContent = d.task ? `Task: ${d.task}` : 'No active task';
-    setTimeout(() => { tooltip.style.display = 'none'; }, 3000);
-  });
-
-  container.addEventListener('mousemove', (e) => {
-    tooltip.style.left = e.clientX + 12 + 'px';
-    tooltip.style.top = e.clientY + 12 + 'px';
-  });
-
-  // Update status bar
-  setInterval(() => {
-    statusBar.innerHTML = Object.entries(agentStates)
-      .map(([id, data]) => {
-        const name = id.charAt(0).toUpperCase() + id.slice(1);
-        return `<div class="agent"><span class="status-dot ${data.state}"></span>${name}: ${data.state}</div>`;
-      })
-      .join('');
-  }, 500);
-
-  // --- Props system ---
-  const props = new PropSystem(32, 2);
-
-  const propImages: Record<string, string> = worldData?.propImages ?? worldData?.spriteMap ?? {};
-  await Promise.all(
-    Object.entries(propImages).map(([id, src]) => {
-      const clean = (src as string).startsWith('/') ? (src as string).slice(1) : src as string;
-      return props.loadSprite(id, `${basePath}/${clean}`);
-    }),
-  );
-
-  props.setLayout(worldData?.props ?? []);
-  if (worldData?.wanderPoints) {
-    props.setWanderPoints(worldData.wanderPoints);
-  }
-
-  props.setDeadspaceCheck((col, row) => {
-    const floor = mv.getFloorLayer();
-    return floor?.[row]?.[col] === '';
-  });
-
-  const syncProps = () => {
-    mv.setTypedLocations(props.getLocations());
-    mv.updateWalkability(props.getBlockedTiles());
-  };
-  syncProps();
-  props.onSave(syncProps);
-
-  await mv.start();
-
-  mv.addLayer({ order: 5, render: (ctx) => props.renderBelow(ctx) });
-  mv.addLayer({ order: 15, render: (ctx) => props.renderAbove(ctx) });
-
-  // --- Editor ---
-  const editor = new Editor({
-    canvas: mv.getCanvas(),
-    props,
-    miniverse: mv,
-    worldId,
-    onSave: async (scene) => {
-      const res = await fetch('/api/save-world', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...scene, worldId }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-    },
-  });
-  editor.loadCitizenDefs(worldData?.citizens ?? worldData?.characterDefs);
-  mv.addLayer({ order: 50, render: (ctx) => {
-    editor.renderOverlay(ctx);
-    if (editor.isActive()) syncProps();
-  } });
-
-  // Expose controls to window
-  (window as unknown as Record<string, unknown>).triggerIntercom = () => {
-    mv.triggerEvent('intercom', { message: 'Hey team, status update?' });
-  };
-
-  (window as unknown as Record<string, unknown>).cycleState = (agentId: string) => {
-    const agent = agentStates[agentId];
-    if (!agent) return;
-    const currentIdx = STATES.indexOf(agent.state);
-    agent.state = STATES[(currentIdx + 1) % STATES.length];
-    agent.task = TASKS[Math.floor(Math.random() * TASKS.length)];
-    agent.energy = Math.random();
-  };
+  document.getElementById('casino-header-actions')!.append(openButton);
+  document.querySelector<HTMLElement>('.casino-header .subtitle')!.hidden = false;
+  entry.hidden = true;
 }
 
 main().catch(error => {
-  document.getElementById('status-bar')!.textContent = error.message;
+  workspace.hidden = true;
+  footer.hidden = true;
+  entryStatus.textContent = error.message;
   console.error(error);
 });

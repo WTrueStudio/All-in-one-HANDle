@@ -1,5 +1,10 @@
 @echo off
-setlocal
+setlocal DisableDelayedExpansion
+set "CASINO_PLAN_PATH="
+set "CASINO_QLEARNING="
+if /I "%~1"=="--qlearning" set "CASINO_QLEARNING=1"
+if not "%~1"=="" if not defined CASINO_QLEARNING set "CASINO_PLAN_PATH=%~f1"
+set "CASINO_START_URL=/"
 pushd "%~dp0" || exit /b 1
 
 set "PYTHON_CMD=python"
@@ -19,26 +24,31 @@ if errorlevel 1 (
     goto :error
 )
 
-echo Preparando las rutas de los casinos...
-call :generar-ruta casino casino-plan.ejemplo.json rutas.json || goto :error
-call :generar-ruta casino casino-plan.turno-corto.json rutas-turno-corto.json || goto :error
-call :generar-ruta casino-2 casino-2-plan.ejemplo.json rutas.json || goto :error
-call :generar-ruta casino-2 casino-2-plan.turno-corto.json rutas-turno-corto.json || goto :error
+echo Preparando las rutas de las pruebas del casino...
+call :generar-ruta casino-plan.ejemplo.json rutas.json || goto :error
+call :generar-ruta casino-plan.turno-corto.json rutas-turno-corto.json || goto :error
+
+if defined CASINO_QLEARNING (
+    %PYTHON_CMD% -B -m backend.miniverse_qlearning || goto :error
+    set "CASINO_START_URL=/?prueba=plan-equipo"
+) else if defined CASINO_PLAN_PATH (
+    %PYTHON_CMD% -B -m backend.miniverse_routes "%CASINO_PLAN_PATH%" --equipo || goto :error
+    set "CASINO_START_URL=/?prueba=plan-equipo"
+)
 
 cd miniverse || goto :error
 if not exist "node_modules\.bin\vite.cmd" (
     call npm.cmd ci || goto :error
 )
-call npm.cmd run build --workspace=packages/core || goto :error
 
 echo Arrancando Miniverse. Pulsa Ctrl+C para detenerlo.
-call npm.cmd run dev --workspace=demo -- --open "/?world=casino&vista=plano" || goto :error
+call npm.cmd run dev --workspace=demo -- --open "%CASINO_START_URL%" || goto :error
 popd
 exit /b 0
 
 :generar-ruta
-set "RUTA=miniverse\demo\public\worlds\%~1\%~3"
-%PYTHON_CMD% -B -m backend.miniverse_routes "miniverse\docs\%~2" -o "%RUTA%" --actualizar-ejemplo
+set "RUTA=miniverse\demo\public\worlds\casino\%~2"
+%PYTHON_CMD% -B -m backend.miniverse_routes "miniverse\docs\%~1" -o "%RUTA%" --actualizar-ejemplo
 exit /b %errorlevel%
 
 :error

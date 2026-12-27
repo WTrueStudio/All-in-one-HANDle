@@ -1,4 +1,4 @@
-import type { SpriteSheetConfig } from '@miniverse/core';
+import type { SpriteSheetConfig } from './engine';
 
 const seatedRows = {
   norte: 0, noreste: 1, este: 2, sureste: 3,
@@ -34,13 +34,12 @@ export function seatView(image: string): SeatView | undefined {
   return seatViews[image];
 }
 
-export function seatedCharacter(character: string, renderScale: number,
-  directory = '/universal_assets/citizens'): SpriteSheetConfig {
+export function seatedCharacter(character: string, renderScale: number): SpriteSheetConfig {
   return {
     frameWidth: 64,
     frameHeight: 64,
     renderScale,
-    sheets: { seated: `${directory}/${character}_seated_views.png` },
+    sheets: { seated: `/universal_assets/citizens/${character}_seated_views.png` },
     animations: Object.fromEntries(Object.entries(seatedRows).map(([name, row]) =>
       [name, { sheet: 'seated', row, frames: 12, speed: 0.16 }])),
   };

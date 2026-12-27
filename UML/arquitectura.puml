@@ -1,0 +1,61 @@
+@startuml
+title Arquitectura del sistema
+left to right direction
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam packageStyle rectangle
+skinparam nodesep 30
+skinparam ranksep 50
+
+package "Dades i simulació" #EEF5FF {
+  database "CSV afluència" as D
+  component "Previsió" as F
+  component "Simulador\nCasinoRLEnv" as S
+}
+
+package "Entrenament i avaluació" #FFF6E5 {
+  component "Q-Learning" as T
+  artifact "Taula Q" as QF
+  component "Referències" as P
+  component "Avaluació" as V
+}
+
+package "Generació i reproducció" #EEF9EE {
+  component "Política greedy" as Q
+  component "Generador de pla" as G
+  component "Plantilla generada\ni restriccions" as E
+  component "Backtracking" as B
+  component "Rutes" as X
+  component "A*" as A
+  artifact "JSON de rutes" as R
+  component "Miniverse" as M
+}
+
+D --> F
+F --> S
+T <--> S
+T --> QF
+QF --> Q
+Q --> V
+P --> V
+V <--> S
+
+Q <--> S
+G <--> S : simula el dia
+E --> B
+G --> B : necessitats per franja
+B --> G : assignacions o error
+G --> X : pla
+X <--> A
+X --> R
+R --> M
+
+legend bottom
+  Si Backtracking no cobreix el pla, la generació s'atura.
+  L'avaluació no inclou les distàncies com a mètrica.
+endlegend
+@enduml
