@@ -2,18 +2,25 @@ import type { Workstation } from '../engine/Citizen';
 import { seatView } from '../people/seats';
 import timing from '../casinoTiming.json';
 import { makeCanvas, makeCasinoCounter, makeFloorLight } from './decor';
-import { makePokerFelt } from './poker';
+import { rearLedCovered } from './effects';
+import { drawBlackjackDeal } from './blackjack';
+import type { CardTable } from './cards';
+import { drawPokerDeal, makePokerFelt } from './poker';
 import type { CasinoWorld, Prop } from './world';
 
 const TILE_SIZE = timing.tileSize;
+
+type CardGame = {
+  drawDeal(ctx: CanvasRenderingContext2D, table: CardTable, elapsed: number, reducedMotion: boolean): void;
+  felt?: HTMLCanvasElement;
+};
 
 type Texture = {
   sprite: HTMLImageElement;
   closed?: HTMLCanvasElement;
   seat?: HTMLCanvasElement;
   closedSeat?: HTMLCanvasElement;
-  cardGame?: 'poker' | 'blackjack';
-  pokerFelt?: HTMLCanvasElement;
+  cardGame?: CardGame;
 };
 
 export type Furniture = Prop & {
@@ -23,8 +30,7 @@ export type Furniture = Prop & {
   height: number;
   sprite: HTMLImageElement | HTMLCanvasElement;
   closed?: HTMLCanvasElement;
-  cardGame?: 'poker' | 'blackjack';
-  pokerFelt?: HTMLCanvasElement;
+  cardGame?: CardGame;
 };
 
 function isInstallationSeat(prop: Prop) {
@@ -66,11 +72,8 @@ async function loadTextures(props: Prop[], basePath: string) {
       texture.seat = filterSprite(sprite, 'brightness(1.6) saturate(1.12)');
       texture.closedSeat = filterSprite(texture.seat, closedFilter);
     }
-    if (name === 'blackjack') texture.cardGame = 'blackjack';
-    if (name === 'poquer') {
-      texture.cardGame = 'poker';
-      texture.pokerFelt = makePokerFelt(sprite);
-    }
+    if (name === 'blackjack') texture.cardGame = { drawDeal: drawBlackjackDeal };
+    if (name === 'poquer') texture.cardGame = { drawDeal: drawPokerDeal, felt: makePokerFelt(sprite) };
     textures.set(name, texture);
   }
 
@@ -100,13 +103,16 @@ function positionFurniture(props: Prop[], textures: Map<string, Texture>) {
     furniture.push({
       ...prop, index, px, height, sprite, closed,
       cardGame: texture?.cardGame,
-      pokerFelt: texture?.pokerFelt,
       left: (prop.x + prop.ancho / 2) * TILE_SIZE - px / 2 + (prop.offsetX ?? 0),
       bottom: (prop.y + prop.fondo) * TILE_SIZE + (prop.offsetY ?? 0),
     });
   }
   // Keep the original index for the seat IDs in Python's routes.
   return furniture.sort((a, b) => a.bottom - b.bottom);
+}
+
+export function hasDealer(prop: Furniture) {
+  return prop.cardGame !== undefined || prop.imagen === 'ruleta';
 }
 
 function buildWorkstations(world: CasinoWorld, furniture: Furniture[]) {
@@ -120,7 +126,7 @@ function buildWorkstations(world: CasinoWorld, furniture: Furniture[]) {
     }
   }
   for (const prop of furniture) {
-    if (!prop.instalacion || !['poquer', 'blackjack', 'ruleta'].includes(prop.imagen)) continue;
+    if (!prop.instalacion || !hasDealer(prop)) continue;
     const loc = world.destinos[prop.instalacion];
     const tileBottom = ((loc.llocCrupier ?? loc).y + 1) * TILE_SIZE;
     const tableTop = prop.bottom - prop.height;
@@ -133,20 +139,25 @@ function buildWorkstations(world: CasinoWorld, furniture: Furniture[]) {
 
 function matchMachines(seats: Furniture[], furniture: Furniture[]) {
   const cabinetBySeat = new Map<Furniture, Furniture>();
-  const machineSprites = furniture.filter(prop => prop.imagen.startsWith('slot-pantalla-doble-'));
+  const cabinets = furniture.filter(prop => prop.imagen.startsWith('slot-pantalla-doble-'));
+  const fronts = cabinets.filter(prop => prop.imagen.endsWith('-frontal'));
   for (const seat of seats) {
     if (!seat.imagen.startsWith('taburete-alto-')) continue;
     let side = '-trasera';
     if (seat.imagen === 'taburete-alto-respaldo') side = '-frontal';
     const center = seat.left + seat.px / 2;
     let nearest = Infinity;
-    for (const cabinet of machineSprites) {
+    let match: Furniture | undefined;
+    for (const cabinet of cabinets) {
       if (cabinet.instalacion !== seat.instalacion || !cabinet.imagen.endsWith(side)) continue;
       const gap = Math.abs(center - cabinet.left - cabinet.px / 2);
       if (gap >= nearest) continue;
       nearest = gap;
-      cabinetBySeat.set(seat, cabinet);
+      match = cabinet;
     }
+    if (!match) continue;
+    if (side === '-trasera' && rearLedCovered(match, fronts)) continue;
+    cabinetBySeat.set(seat, match);
   }
   return cabinetBySeat;
 }

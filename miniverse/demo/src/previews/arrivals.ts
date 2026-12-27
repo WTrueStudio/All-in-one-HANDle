@@ -1,7 +1,6 @@
 import type { Casino } from '../casino';
 import { Pathfinder } from '../engine/Pathfinder';
-import type { SpriteSheet } from '../engine/SpriteSheet';
-import { loadVisitorSheets, selectCasinoVisitors } from '../people/characters';
+import { loadVisitorSheets, selectCasinoVisitors, type VisitorSheets } from '../people/characters';
 import { entranceFocus, routeToSeat, walkerAt, walkingSteps } from '../people/walking';
 import type { Point } from '../scene/world';
 import type { Furniture } from '../scene/layout';
@@ -81,7 +80,7 @@ export async function startArrivalPreview(casino: Casino) {
   let startedAt: number | undefined;
   let seatedTables = 0;
   let seatedMachines = 0;
-  let cast: { guest: Arrival; walking: SpriteSheet; seated: SpriteSheet }[] = [];
+  let cast: (Arrival & VisitorSheets)[] = [];
   const settled = new Set<Furniture>();
 
   function showStatus(time: number) {
@@ -92,7 +91,11 @@ export async function startArrivalPreview(casino: Casino) {
 
   function start() {
     const visitors = selectCasinoVisitors(guests.length);
-    cast = guests.map((guest, index) => ({ guest, ...sheets.get(visitors[index])! }));
+    cast = [];
+    for (const [index, guest] of guests.entries()) {
+      const character = sheets.get(visitors[index])!;
+      cast.push({ ...guest, ...character });
+    }
     scene.clearSeats();
     settled.clear();
     scene.walkers = [];
@@ -111,10 +114,10 @@ export async function startArrivalPreview(casino: Casino) {
     if (startedAt === undefined) return;
     const elapsed = Math.min(DURATION, (performance.now() - startedAt) / 1000);
     scene.walkers = [];
-    for (const [index, { guest, walking, seated }] of cast.entries()) {
+    for (const [index, guest] of cast.entries()) {
       if (settled.has(guest.seat) || elapsed < guest.entersAt) continue;
       if (elapsed >= guest.sitsAt) {
-        scene.sit(guest.seat, seated, index);
+        scene.sit(guest.seat, guest.seated, index);
         settled.add(guest.seat);
         if (guest.table) seatedTables++;
         else seatedMachines++;
@@ -122,7 +125,7 @@ export async function startArrivalPreview(casino: Casino) {
       }
       const travelTime = elapsed - guest.entersAt;
       const distance = travelTime * speed;
-      scene.walkers.push(walkerAt(guest.steps, distance, travelTime, walking));
+      scene.walkers.push(walkerAt(guest.steps, distance, travelTime, guest.walking));
     }
     scene.walkers.sort((a, b) => a.y - b.y);
     showStatus(elapsed);

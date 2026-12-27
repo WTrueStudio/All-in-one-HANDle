@@ -14,6 +14,11 @@ export interface SpriteSheetConfig {
   renderScale?: number;
 }
 
+export interface SpriteView {
+  readonly ctx: CanvasRenderingContext2D;
+  isVisible(left: number, top: number, width: number, height: number): boolean;
+}
+
 export class SpriteSheet {
   private readonly images = new Map<string, HTMLImageElement>();
 
@@ -47,7 +52,11 @@ export class SpriteSheet {
     return this.images.get(sheetKey);
   }
 
-  draw(ctx: CanvasRenderingContext2D, animationName: string, seconds: number, x: number, y: number, offset = 0) {
+  draw(view: SpriteView, animationName: string, seconds: number, x: number, y: number, offset = 0) {
+    const { renderWidth, renderHeight } = this;
+    if (!view.isVisible(x, y, renderWidth, renderHeight)) return;
+
+    const { ctx } = view;
     const anim = this.config.animations[animationName];
     if (!anim) return;
 
@@ -61,12 +70,12 @@ export class SpriteSheet {
 
     if (anim.flipX) {
       ctx.save();
-      ctx.translate(x + this.renderWidth, y);
+      ctx.translate(x + renderWidth, y);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, sx, sy, frameWidth, frameHeight, 0, 0, this.renderWidth, this.renderHeight);
+      ctx.drawImage(img, sx, sy, frameWidth, frameHeight, 0, 0, renderWidth, renderHeight);
       ctx.restore();
     } else {
-      ctx.drawImage(img, sx, sy, frameWidth, frameHeight, x, y, this.renderWidth, this.renderHeight);
+      ctx.drawImage(img, sx, sy, frameWidth, frameHeight, x, y, renderWidth, renderHeight);
     }
   }
 }

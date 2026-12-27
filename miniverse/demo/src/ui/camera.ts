@@ -7,6 +7,39 @@ import timing from '../casinoTiming.json';
 const ENTRANCE_ZOOM = 4 / 3;
 const MAX_ZOOM = 3;
 
+function setupFullscreen(controls: HTMLElement) {
+  if (!document.fullscreenEnabled) return;
+  const fullscreen = controls.querySelector<HTMLButtonElement>('[data-casino-icon=pantalla]')!;
+  fullscreen.hidden = false;
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      console.warn('Pantalla completa', error);
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    let label = 'Pantalla completa';
+    if (document.fullscreenElement) label = 'Salir de pantalla completa';
+    fullscreen.title = fullscreen.textContent = label;
+  });
+}
+
+function roomBounds(cells: Point[]): CameraFocus {
+  const tileSize = timing.tileSize;
+  const left = Math.min(...cells.map(cell => cell.x));
+  const right = Math.max(...cells.map(cell => cell.x)) + 1;
+  const top = Math.min(...cells.map(cell => cell.y));
+  const bottom = Math.max(...cells.map(cell => cell.y)) + 1;
+  return {
+    x: (left + right) * tileSize / 2,
+    y: (top + bottom) * tileSize / 2,
+    width: (right - left + 2.5) * tileSize,
+    height: (bottom - top + 2.5) * tileSize,
+  };
+}
+
 export function setupCamera(renderer: Renderer, world: CasinoWorld, container: HTMLElement, staff: Staff) {
   const tileSize = timing.tileSize;
   const worldWidth = world.walkable[0].length * tileSize;
@@ -32,6 +65,7 @@ export function setupCamera(renderer: Renderer, world: CasinoWorld, container: H
       bounded(x, worldWidth, viewport.width),
       bounded(y, worldHeight, viewport.height),
     );
+    renderer.requestRender();
   }
 
   const overview = controls.querySelector<HTMLButtonElement>('[data-casino-icon=plano]')!;
@@ -45,37 +79,34 @@ export function setupCamera(renderer: Renderer, world: CasinoWorld, container: H
     zoomIn.disabled = camera.zoom === MAX_ZOOM;
   }
 
-  function changeZoom(zoom: number, x = viewport.width / 2, y = viewport.height / 2) {
-    releaseFocus();
-    const anchor = camera.screenToWorld(x, y);
-    camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, zoom));
-    pan(anchor.x - x / camera.zoom, anchor.y - y / camera.zoom);
-    updateControls();
-  }
-
   function releaseFocus() {
     followed = undefined;
     roomFocus = undefined;
   }
 
-  function centerOn(point: Point, zoom: number) {
+  function setView(point: Point, zoom: number, x = viewport.width / 2, y = viewport.height / 2) {
     releaseFocus();
     camera.zoom = Math.max(minZoom, Math.min(MAX_ZOOM, zoom));
-    pan(point.x - viewport.width / (2 * camera.zoom), point.y - viewport.height / (2 * camera.zoom));
+    pan(point.x - x / camera.zoom, point.y - y / camera.zoom);
     updateControls();
   }
 
+  function changeZoom(zoom: number, x = viewport.width / 2, y = viewport.height / 2) {
+    // Keep the point under the cursor still when zooming with the wheel.
+    setView(camera.screenToWorld(x, y), zoom, x, y);
+  }
+
   function focusEntrance() {
-    centerOn({ x: (entrance.x + 0.5) * tileSize, y: entrance.y * tileSize }, ENTRANCE_ZOOM);
+    setView({ x: (entrance.x + 0.5) * tileSize, y: entrance.y * tileSize }, ENTRANCE_ZOOM);
   }
 
   function showOverview() {
-    centerOn({ x: worldWidth / 2, y: worldHeight / 2 }, minZoom);
+    setView({ x: worldWidth / 2, y: worldHeight / 2 }, minZoom);
   }
 
   function focus(point: CameraFocus, fitOnResize = false) {
     const fit = Math.min(viewport.width / point.width, viewport.height / point.height);
-    centerOn(point, fit);
+    setView(point, fit);
     if (fitOnResize) roomFocus = point;
   }
 
@@ -89,7 +120,7 @@ export function setupCamera(renderer: Renderer, world: CasinoWorld, container: H
   function followEmployee(id: string) {
     const employee = staff.get(id);
     if (!employee?.visible) return;
-    centerOn(employeeCenter(employee), 2.15);
+    setView(employeeCenter(employee), 2.15);
     followed = employee;
   }
 
@@ -142,22 +173,7 @@ export function setupCamera(renderer: Renderer, world: CasinoWorld, container: H
       updateControls();
     }
   };
-  if (document.fullscreenEnabled) {
-    const fullscreen = controls.querySelector<HTMLButtonElement>('[data-casino-icon=pantalla]')!;
-    fullscreen.hidden = false;
-    fullscreen.addEventListener('click', () => {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(error => console.warn('Pantalla completa:', error));
-      } else {
-        void document.documentElement.requestFullscreen().catch(error => console.warn('Pantalla completa:', error));
-      }
-    });
-    document.addEventListener('fullscreenchange', () => {
-      let label = 'Pantalla completa';
-      if (document.fullscreenElement) label = 'Salir de pantalla completa';
-      fullscreen.title = fullscreen.textContent = label;
-    });
-  }
+  setupFullscreen(controls);
   new ResizeObserver(resize).observe(container);
   resize();
 
@@ -201,16 +217,7 @@ export function setupCamera(renderer: Renderer, world: CasinoWorld, container: H
   ]) {
     const cells = world.destinos[id]?.celdas;
     if (!cells?.length) continue;
-    const left = Math.min(...cells.map(cell => cell.x));
-    const right = Math.max(...cells.map(cell => cell.x)) + 1;
-    const top = Math.min(...cells.map(cell => cell.y));
-    const bottom = Math.max(...cells.map(cell => cell.y)) + 1;
-    const room = {
-      x: (left + right) * tileSize / 2,
-      y: (top + bottom) * tileSize / 2,
-      width: (right - left + 2.5) * tileSize,
-      height: (bottom - top + 2.5) * tileSize,
-    };
+    const room = roomBounds(cells);
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.casinoIcon = id;

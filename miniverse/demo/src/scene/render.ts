@@ -6,10 +6,8 @@ import { CHARACTER_SCALE } from '../people/characters';
 import { SEATED_HIP_Y, seatView, type SeatView } from '../people/seats';
 import type { Walker } from '../people/walking';
 import timing from '../casinoTiming.json';
-import { drawBlackjackDeal } from './blackjack';
 import { drawActiveMachine, drawActiveRoulette, drawInstallationState } from './effects';
-import type { Furniture, Layout } from './layout';
-import { drawPokerDeal } from './poker';
+import { hasDealer, type Furniture, type Layout } from './layout';
 import type { CasinoWorld, Point } from './world';
 
 type SeatedVisitor = Point & { sheet: SpriteSheet; view: SeatView; frameOffset: number };
@@ -49,6 +47,9 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
   const { furniture, cabinetBySeat, cardTables, installations } = layout;
   const labels = document.querySelector<HTMLInputElement>('#show-labels')!;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  labels.addEventListener('change', () => renderer.requestRender());
+  motion.addEventListener('change', () => renderer.requestRender());
+  document.fonts.addEventListener('loadingdone', () => renderer.requestRender());
   const seatedVisitors = new Map<Furniture, SeatedVisitor>();
   const occupiedInstallations = new Map<string, number>();
   const activeMachines = new Map<Furniture, number>();
@@ -93,13 +94,13 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
     if (cabinet) activeMachines.set(cabinet, since);
   }
 
-  function drawSeatedVisitor(ctx: CanvasRenderingContext2D, visitor: SeatedVisitor) {
+  function drawSeatedVisitor(visitor: SeatedVisitor) {
     const { x, y, view, frameOffset, sheet } = visitor;
-    sheet.draw(ctx, view.animation, scene.seconds, x, y, frameOffset);
+    sheet.draw(renderer, view.animation, scene.seconds, x, y, frameOffset);
   }
 
-  function drawFurniture(ctx: CanvasRenderingContext2D, prop: Furniture, visitor?: SeatedVisitor, dealers?: Citizen[]) {
-    const { sprite, closed, cardGame, pokerFelt, left, bottom, height, px, instalacion } = prop;
+  function drawFurniture(ctx: CanvasRenderingContext2D, prop: Furniture) {
+    const { sprite, closed, cardGame, left, bottom, height, px, instalacion } = prop;
     const { opened, staffed, seconds } = scene;
     let dealElapsed: number | undefined;
     let image = sprite;
@@ -109,22 +110,17 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
       const started = cardDeals.get(instalacion);
       if (started === undefined) dealElapsed = staffed.get(instalacion);
       else dealElapsed = seconds - started;
-      if (dealElapsed !== undefined) image = pokerFelt ?? sprite;
+      if (dealElapsed !== undefined) image = cardGame.felt ?? sprite;
     }
 
-    // Draw the dealer before the table so the rail covers the lower body.
-    for (const dealer of dealers ?? []) dealer.draw(ctx);
-    if (visitor?.view.layer === 'front') drawSeatedVisitor(ctx, visitor);
     ctx.drawImage(image, left, bottom - height, px, height);
     const machineStarted = activeMachines.get(prop);
     if (machineStarted !== undefined) drawActiveMachine(ctx, prop, seconds - machineStarted, motion.matches);
-    if (dealElapsed !== undefined) {
-      if (cardGame === 'blackjack') drawBlackjackDeal(ctx, prop, dealElapsed, motion.matches);
-      else drawPokerDeal(ctx, prop, dealElapsed, motion.matches);
+    if (cardGame && dealElapsed !== undefined) {
+      cardGame.drawDeal(ctx, prop, dealElapsed, motion.matches);
     } else if (prop.imagen === 'ruleta' && instalacion && occupiedInstallations.has(instalacion)) {
       drawActiveRoulette(ctx, prop, seconds, motion.matches);
     }
-    if (visitor?.view.layer === 'rear') drawSeatedVisitor(ctx, visitor);
   }
 
   renderer.addLayer({
@@ -136,15 +132,15 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
       function drawWalkersBefore(bottom: number) {
         while (walkerIndex < walkers.length && walkers[walkerIndex].y <= bottom) {
           const { sheet, animation, seconds, x, y } = walkers[walkerIndex++];
-          sheet.draw(ctx, animation, seconds, x - sheet.renderWidth / 2, y - sheet.renderHeight);
+          const left = x - sheet.renderWidth / 2;
+          const top = y - sheet.renderHeight;
+          sheet.draw(renderer, animation, seconds, left, top);
         }
       }
-      const { x, y, zoom } = renderer.camera;
-      const right = x + renderer.viewport.width / zoom;
-      const lower = y + renderer.viewport.height / zoom;
       const dealersByTable = groupDealers(staff);
       for (const { id, light } of installations) {
-        if (opened.has(id)) ctx.drawImage(light.glow, light.x, light.y, light.width, light.height);
+        if (!opened.has(id) || !renderer.isVisible(light.x, light.y, light.width, light.height)) continue;
+        ctx.drawImage(light.glow, light.x, light.y, light.width, light.height);
       }
 
       for (const prop of furniture) {
@@ -152,12 +148,16 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
         const visitor = seatedVisitors.get(prop);
         if (scene.seatPreview && visitor?.view.layer === 'front') continue;
         const { left, bottom, height, px, instalacion } = prop;
-        const isTable = prop.cardGame || prop.imagen === 'ruleta';
-        let dealers;
-        if (isTable && instalacion) dealers = dealersByTable.get(instalacion);
-        const offscreen = left > right || left + px < x || bottom < y || bottom - height > lower;
-        if (offscreen && !visitor && !dealers) continue;
-        drawFurniture(ctx, prop, visitor, dealers);
+        // A character can still be visible when the table or stool is outside the camera.
+        if (instalacion && hasDealer(prop)) {
+          const dealers = dealersByTable.get(instalacion);
+          if (dealers) {
+            for (const dealer of dealers) dealer.draw(renderer);
+          }
+        }
+        if (visitor?.view.layer === 'front') drawSeatedVisitor(visitor);
+        if (renderer.isVisible(left, bottom - height, px, height)) drawFurniture(ctx, prop);
+        if (visitor?.view.layer === 'rear') drawSeatedVisitor(visitor);
       }
 
       drawWalkersBefore(Infinity);
@@ -165,12 +165,16 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
         drawPlaque(ctx, sign.x * timing.tileSize, sign.y * timing.tileSize, sign.texto);
       }
       if (!labels.checked) return;
-      for (const { id, x: plaqueX, y: labelY, machine } of installations) {
-        let plaqueY = labelY;
+      for (const { id, x, y, machine } of installations) {
+        let plaqueY = y;
         if (id === scene.raisedPlaque && seatedVisitors.size) plaqueY -= 38;
-        if (plaqueX < x - 100 || plaqueX > right + 100 || plaqueY < y - 16 || plaqueY > lower + 16) continue;
-        drawInstallationState(ctx, plaqueX, plaqueY, id, opened.has(id), staffed.has(id),
-          occupiedInstallations.get(id) ?? 0, machine, zoom);
+        if (!renderer.isVisible(x - 100, plaqueY - 16, 200, 32)) continue;
+        drawInstallationState(ctx, x, plaqueY, renderer.camera.zoom, {
+          id, machine,
+          isOpen: opened.has(id),
+          staffed: staffed.has(id),
+          players: occupiedInstallations.get(id) ?? 0,
+        });
       }
     },
   });
@@ -181,8 +185,8 @@ export function addCasinoScene(renderer: Renderer, world: CasinoWorld, layout: L
       for (const [seat, visitor] of seatedVisitors) {
         if (visitor.view.layer === 'rear') continue;
         if (visitor.view.layer === 'front' && !scene.seatPreview) continue;
-        drawSeatedVisitor(ctx, visitor);
-        if (visitor.view.layer === 'front') {
+        drawSeatedVisitor(visitor);
+        if (visitor.view.layer === 'front' && renderer.isVisible(seat.left, seat.bottom - seat.height, seat.px, seat.height)) {
           ctx.drawImage(seat.sprite, seat.left, seat.bottom - seat.height, seat.px, seat.height);
         }
       }

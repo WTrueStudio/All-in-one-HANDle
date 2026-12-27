@@ -18,7 +18,7 @@ export function selectCasinoVisitors(count: number) {
   return cast;
 }
 
-function casinoWalkingCharacter(character: string): SpriteSheetConfig {
+function walkingSpriteConfig(character: string): SpriteSheetConfig {
   // The left-facing sheets for Dexter and Rio contain a right-facing frame.
   const mirrorLeft = character === 'dexter' || character === 'rio';
   const left = { sheet: 'walk', row: 2, flipX: mirrorLeft };
@@ -44,8 +44,8 @@ function casinoWalkingCharacter(character: string): SpriteSheetConfig {
   };
 }
 
-export function casinoStaffCharacter(character: string): SpriteSheetConfig {
-  const walking = casinoWalkingCharacter(character);
+export function staffSpriteConfig(character: string): SpriteSheetConfig {
+  const walking = walkingSpriteConfig(character);
   return {
     ...walking,
     sheets: { walk: `/universal_assets/citizens/${character}_casino_staff.png` },
@@ -56,7 +56,7 @@ export function casinoStaffCharacter(character: string): SpriteSheetConfig {
   };
 }
 
-export function casinoStaffCharacters(ids: string[]) {
+export function assignStaffModels(ids: string[]) {
   const characters = new Map<string, string>();
   const used = new Set<number>();
   for (const id of [...ids].sort()) {
@@ -75,11 +75,13 @@ export function loadSeatedCharacter(name: string) {
   return SpriteSheet.load(seatedCharacter(name, CHARACTER_SCALE));
 }
 
+export type VisitorSheets = { walking: SpriteSheet; seated: SpriteSheet };
+
 export async function loadVisitorSheets() {
-  const sheets = new Map<string, { walking: SpriteSheet; seated: SpriteSheet }>();
+  const sheets = new Map<string, VisitorSheets>();
   await Promise.all(VISITOR_CHARACTERS.map(async name => {
     const [walking, seated] = await Promise.all([
-      SpriteSheet.load(casinoWalkingCharacter(name)),
+      SpriteSheet.load(walkingSpriteConfig(name)),
       loadSeatedCharacter(name),
     ]);
     if (!walking.getImage('walk') || !seated.getImage('seated')) {

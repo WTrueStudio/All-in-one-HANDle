@@ -7,6 +7,10 @@ export class Camera {
   private targetY = 0;
   private smoothing = 0.1;
 
+  get moving() {
+    return Math.abs(this.targetX - this.x) > 0.001 || Math.abs(this.targetY - this.y) > 0.001;
+  }
+
   setPosition(x: number, y: number) {
     this.targetX = x;
     this.targetY = y;

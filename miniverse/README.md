@@ -26,10 +26,10 @@ Empieza por [`main.ts`](demo/src/main.ts) para ver cómo se elige una jornada o 
 
 | Carpeta de `demo/src/` | Qué encontrarás |
 | --- | --- |
-| [`playback/`](demo/src/playback/) | Lectura del JSON, reloj, franjas, recorridos del personal y visitas de los clientes. |
+| [`playback/`](demo/src/playback/) | [`day.ts`](demo/src/playback/day.ts) coordina la jornada. [`clock.ts`](demo/src/playback/clock.ts) lleva el tiempo y busca la franja actual. `schedule.ts` coloca al personal y `visitors.ts` a los clientes. |
 | [`scene/`](demo/src/scene/) | `layout.ts` coloca el mobiliario y los puestos de trabajo. `render.ts` decide qué se dibuja delante o detrás de cada mesa. |
 | [`people/`](demo/src/people/) | Personajes, orientación al caminar y posturas en los asientos. |
-| [`ui/`](demo/src/ui/) | Selector de planes, controles de cámara y horarios del personal. |
+| [`ui/`](demo/src/ui/) | [`playback.ts`](demo/src/ui/playback.ts) conecta los botones y la barra de tiempo con el reloj. Aquí también están el selector de planes, la cámara y los horarios del personal. |
 | [`previews/`](demo/src/previews/) | Pruebas de llegadas y asientos. Los recorridos de prueba solo se usan en estas vistas. |
 | [`engine/`](demo/src/engine/) | Lienzo, capas, cámara, animación de sprites y búsqueda A* de la prueba de llegadas. |
 | [`styles/`](demo/src/styles/) | Estilos de la interfaz. `main.css` indica el orden de carga. |
@@ -39,6 +39,8 @@ Python también lee [`world.json`](demo/public/worlds/casino/world.json) y [`cas
 ## Desarrollo
 
 Desde `miniverse/`, ejecuta `npm ci` para instalar las dependencias, `npm run typecheck` para comprobar los tipos y `npm run build` para compilar el visor en `demo/dist/`.
+
+Ejecuta `npm test` para comprobar la pausa y el reinicio en turnos que cruzan medianoche, los giros al caminar, los saltos de hora en las visitas y la visibilidad de las luces de las máquinas.
 
 Usa `npm run dev` para abrir el visor en [localhost:3000](http://localhost:3000). El selector de planes necesita el servidor de desarrollo de Vite, que llama a Python desde [`/api/planes`](demo/vite.config.ts).
 

@@ -1,6 +1,5 @@
-import { cardDealer, drawCard, type Spot } from './cards';
+import { cardDealer, drawCard, type CardTable, type Spot } from './cards';
 import { makeCanvas } from './decor';
-import type { Furniture } from './layout';
 
 const SEATS: Spot[] = [
   [0.20, 0.30, -0.75], [0.17, 0.43, -1.2], [0.24, 0.57, -0.7],
@@ -34,7 +33,7 @@ export function makePokerFelt(sprite: HTMLImageElement) {
   return surface;
 }
 
-export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: Furniture, elapsed: number, reducedMotion: boolean) {
+export function drawPokerDeal(ctx: CanvasRenderingContext2D, table: CardTable, elapsed: number, reducedMotion: boolean) {
   const { left, bottom, px, height } = table;
   const top = bottom - height;
   const deckX = left + px * 0.50;

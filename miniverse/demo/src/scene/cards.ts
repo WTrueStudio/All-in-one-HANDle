@@ -1,4 +1,9 @@
-import type { Furniture } from './layout';
+export type CardTable = {
+  left: number;
+  bottom: number;
+  px: number;
+  height: number;
+};
 
 export type Spot = readonly [x: number, y: number, angle: number];
 
@@ -11,7 +16,7 @@ type Deal = {
   lift: number;
 };
 
-export function cardDealer(ctx: CanvasRenderingContext2D, table: Furniture, time: number, deal: Deal) {
+export function cardDealer(ctx: CanvasRenderingContext2D, table: CardTable, time: number, deal: Deal) {
   const { deckX, deckY, width, height, duration, lift } = deal;
   return function dealCard([x, y, angle]: Spot, delay: number, face?: string, horizontalScale = 1) {
     const progress = (time - delay) / duration;

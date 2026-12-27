@@ -1,5 +1,5 @@
 import { Renderer } from './engine/Renderer';
-import { loadStaff } from './people/staff';
+import { addStaffLayers, loadStaff } from './people/staff';
 import type { Playback } from './playback/plan';
 import { addCasinoFloor } from './scene/decor';
 import { buildLayout } from './scene/layout';
@@ -14,7 +14,8 @@ export async function createCasino(world: CasinoWorld, basePath: string, employe
   const renderer = new Renderer(container, 2);
   addCasinoFloor(renderer, world, timing.tileSize);
   const layout = await buildLayout(world, basePath);
-  const staff = await loadStaff(renderer, employees);
+  const staff = await loadStaff(employees);
+  addStaffLayers(renderer, staff);
   const scene = addCasinoScene(renderer, world, layout, staff);
   const camera = setupCamera(renderer, world, container, staff);
   return { renderer, scene, layout, camera, world, statusBar, staff };

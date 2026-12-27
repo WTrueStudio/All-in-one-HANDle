@@ -1,5 +1,4 @@
-import { cardDealer, type Spot } from './cards';
-import type { Furniture } from './layout';
+import { cardDealer, type CardTable, type Spot } from './cards';
 
 const SEATS: Spot[] = [
   [0.24, 0.31, -0.5], [0.36, 0.39, -0.25], [0.50, 0.43, 0],
@@ -9,7 +8,7 @@ const HANDS = [['A♥', '8♣'], ['K♣', '7♠'], ['6♦', '5♥'], ['J♦', '9
 const CARD_DELAY = 0.21;
 const CYCLE = 11.1;
 
-export function drawBlackjackDeal(ctx: CanvasRenderingContext2D, table: Furniture, elapsed: number, reducedMotion: boolean) {
+export function drawBlackjackDeal(ctx: CanvasRenderingContext2D, table: CardTable, elapsed: number, reducedMotion: boolean) {
   const { left, bottom, px, height } = table;
   const top = bottom - height;
   const deckX = left + px * 0.843;

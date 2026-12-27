@@ -1,5 +1,5 @@
 import { facingForDelta, type Direction } from './direction';
-import type { SpriteSheet } from './SpriteSheet';
+import type { SpriteSheet, SpriteView } from './SpriteSheet';
 
 type Tile = { x: number; y: number };
 export type DealerPost = { installation: string; offsetY: number };
@@ -82,6 +82,7 @@ export class Citizen {
       if (!other.visible || other.walking) continue;
       const dx = this.x - other.x;
       const dy = this.y - other.y;
+      if (Math.abs(dx) >= minDistance || Math.abs(dy) >= minDistance) continue;
       const distance = Math.hypot(dx, dy);
       if (distance <= 0.01) {
         coincident.push(other);
@@ -103,10 +104,10 @@ export class Citizen {
     this.separationY = Math.max(-maxOffset, Math.min(maxOffset, pushY * maxOffset));
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(view: SpriteView) {
     const { renderWidth, renderHeight } = this.spriteSheet;
     const drawX = this.x + (this.tileSize - renderWidth) / 2 + this.separationX;
     const drawY = this.y + (this.tileSize - renderHeight) + this.separationY;
-    this.spriteSheet.draw(ctx, this.animation, this.seconds, drawX, drawY);
+    this.spriteSheet.draw(view, this.animation, this.seconds, drawX, drawY);
   }
 }

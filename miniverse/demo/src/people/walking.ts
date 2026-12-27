@@ -6,7 +6,7 @@ import timing from '../casinoTiming.json';
 
 const { tileSize } = timing;
 
-type Step = { from: Point; to: Point; end: number; length: number; facing: Direction };
+export type Step = { from: Point; to: Point; end: number; length: number; facing: Direction };
 export type Walker = Point & { sheet: SpriteSheet; animation: string; seconds: number };
 
 export function walkingSteps(points: Point[]): Step[] {
@@ -39,7 +39,15 @@ function appendSeatApproach(points: Point[], seat: Point) {
 }
 
 export function walkerAt(steps: Step[], distance: number, seconds: number, walking: SpriteSheet, waiting = false): Walker {
-  const step = steps.find(step => distance < step.end) ?? steps[steps.length - 1];
+  // The cumulative distances are sorted. At a corner, face the next step.
+  let first = 0;
+  let last = steps.length - 1;
+  while (first < last) {
+    const middle = Math.floor((first + last) / 2);
+    if (distance < steps[middle].end) last = middle;
+    else first = middle + 1;
+  }
+  const step = steps[first];
   const progress = Math.min(1, 1 - (step.end - distance) / step.length);
   const { facing, from, to } = step;
   let animation = 'walk_' + facing;

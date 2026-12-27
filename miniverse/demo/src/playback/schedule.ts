@@ -1,6 +1,5 @@
 import type { Staff } from '../people/staff';
 import type { Workstation } from '../engine/Citizen';
-import type { CasinoScene } from '../scene/render';
 import timing from '../casinoTiming.json';
 import type { Frame, Playback } from './plan';
 
@@ -80,7 +79,9 @@ export function prepareSchedule(
         walkingSteps += extraPixels / timing.tileSize;
       }
       if (route.destino !== null) longestRoute = Math.max(longestRoute, walkingSteps);
-      routes.push({ ...route, path, station, previousTable, walkingSteps, citizen: staff.get(id)! });
+      const { destino, distancia } = route;
+      const canStaff = destino !== null && distancia !== null && frame.abiertas.includes(destino);
+      routes.push({ destino, canStaff, path, station, previousTable, walkingSteps, citizen: staff.get(id)! });
     }
 
     // Leave the last 15% of each shift for stationary work, even on the longest route.
@@ -92,12 +93,15 @@ export function prepareSchedule(
   return { startMinute, frames, stepsPerSecond, duration: frames[frames.length - 1].end };
 }
 
-type ScheduledFrame = ReturnType<typeof prepareSchedule>['frames'][number];
+export type Schedule = ReturnType<typeof prepareSchedule>;
+type ScheduledFrame = Schedule['frames'][number];
 
-export function positionStaff(scene: CasinoScene, frame: ScheduledFrame, elapsed: number, stepsPerSecond: number) {
+export function positionStaff(
+  frame: ScheduledFrame, elapsed: number, stepsPerSecond: number, staffed: Map<string, number>,
+) {
   const secondsInFrame = (Math.min(elapsed, frame.end) - frame.start) / timing.minutesPerSecond;
   const distance = secondsInFrame * stepsPerSecond;
-  scene.staffed.clear();
+  staffed.clear();
   for (const route of frame.routes) {
     const { citizen, destino, path } = route;
     citizen.visible = destino !== null;
@@ -107,9 +111,9 @@ export function positionStaff(scene: CasinoScene, frame: ScheduledFrame, elapsed
     let animationTime = secondsInFrame;
     if (afterArrival >= 0) animationTime = afterArrival;
     citizen.seekRoute(path, distance, animationTime, route.station, route.previousTable);
-    if (afterArrival >= 0 && route.distancia !== null && scene.opened.has(destino)) {
-      const earlierArrival = scene.staffed.get(destino) ?? 0;
-      scene.staffed.set(destino, Math.max(earlierArrival, afterArrival));
+    if (afterArrival >= 0 && route.canStaff) {
+      const earlierArrival = staffed.get(destino) ?? 0;
+      staffed.set(destino, Math.max(earlierArrival, afterArrival));
     }
   }
 }

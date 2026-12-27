@@ -1,6 +1,40 @@
 import type { Furniture } from './layout';
 
-function labelColor(players: number, machine: boolean, staffed: boolean, isOpen: boolean) {
+// Pixel coordinates in the original cabinet sprites. All four models share this opaque panel.
+const rearLed = { x: 62, y: 42, width: 14, height: 3 };
+const frontPanel = { left: 56, top: 5, right: 84, bottom: 20 };
+
+export function rearLedCovered(rear: Furniture, fronts: Furniture[]) {
+  const scaleX = rear.px / rear.sprite.width;
+  const scaleY = rear.height / rear.sprite.height;
+  const left = rear.left + rearLed.x * scaleX;
+  const top = rear.bottom - rear.height + rearLed.y * scaleY;
+  const right = left + rearLed.width * scaleX;
+  const bottom = top + rearLed.height * scaleY;
+
+  for (const front of fronts) {
+    if (front.instalacion !== rear.instalacion || front.bottom <= rear.bottom) continue;
+    const pixelWidth = front.px / front.sprite.width;
+    const pixelHeight = front.height / front.sprite.height;
+    const panelTop = front.bottom - front.height;
+    const coversWidth = left >= front.left + frontPanel.left * pixelWidth
+      && right <= front.left + frontPanel.right * pixelWidth;
+    const coversHeight = top >= panelTop + frontPanel.top * pixelHeight
+      && bottom <= panelTop + frontPanel.bottom * pixelHeight;
+    if (coversWidth && coversHeight) return true;
+  }
+  return false;
+}
+
+type InstallationState = {
+  id: string;
+  machine: boolean;
+  isOpen: boolean;
+  staffed: boolean;
+  players: number;
+};
+
+function labelColor({ players, machine, staffed, isOpen }: InstallationState) {
   if (players && machine) return '#66efcf';
   if (players) return '#ffc972';
   if (staffed) return '#caacff';
@@ -9,10 +43,10 @@ function labelColor(players: number, machine: boolean, staffed: boolean, isOpen:
 }
 
 export function drawInstallationState(
-  ctx: CanvasRenderingContext2D, x: number, y: number, id: string,
-  isOpen: boolean, staffed: boolean, players: number, machine: boolean, zoom: number,
+  ctx: CanvasRenderingContext2D, x: number, y: number, zoom: number, state: InstallationState,
 ) {
-  const tone = labelColor(players, machine, staffed, isOpen);
+  const { id, machine, isOpen, staffed, players } = state;
+  const tone = labelColor(state);
   const active = players > 0 || staffed;
   const number = id.split('_').pop();
   let prefix = 'Mesa ';
@@ -66,7 +100,7 @@ export function drawActiveMachine(ctx: CanvasRenderingContext2D,
   if (imagen.endsWith('-trasera')) {
     if (phase >= 1.8) return;
     // Pulse the status LED already painted on the rear cabinet.
-    const [x, y, width, ledHeight] = [62, 42, 14, 3];
+    const { x, y, width, height: ledHeight } = rearLed;
     ctx.save();
     ctx.filter = `brightness(${1 + 0.65 * Math.sin(phase * Math.PI / 1.8)})`;
     ctx.drawImage(sprite, x, y, width, ledHeight,
