@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" shape-rendering="crispEdges">
+  <g fill="#b9c9f5">
+    <!-- Map, fullscreen, sofa, camera -->
+    <path d="M1 3h2V2h3v1h4V2h3V1h2v12h-2v1h-3v1H9v-1H6v-1H4v1H1Zm2 2v7h2V4Zm4 0v7h2V5Zm4 0v7h2V4Z" fill-rule="evenodd"/>
+    <path d="M17 2h6v2h-4v3h-2zm8 0h6v5h-2V4h-4zm-8 7h2v3h4v2h-6zm12 0h2v5h-6v-2h4Z"/>
+    <path d="M35 3h10v4h-2v2h-6V7h-2zm-2 5h3v2h8V8h3v5h-2v1h-2v-1h-6v1h-2v-1h-2Z"/>
+    <path d="M49 4h10v8H49zm11 2h2V5h1v6h-1v-1h-2Z"/>
+    <path d="M51 6h2v2h-2Z" fill="#ff6298"/>
+    <!-- Badge, blackjack, slot, footsteps -->
+    <path d="M7 17h2v2h5v11H2V19h5zm-3 5v3h3v-3zm5 0v1h3v-1zm0 2v1h3v-1zm-5 3v1h8v-1Z" fill-rule="evenodd"/>
+    <path fill="#f57e68" d="M17 20h8v11h-8Z"/>
+    <path fill="#ffcf71" d="M20 17h10v12H20Z"/>
+    <path fill="#83324f" d="M24 19h2v2h2v3h-2v2h-2v-2h-2v-3h2Z"/>
+    <path fill="#4aedd7" d="M34 19h10v4h1v-2h2v5h-3v4H33V19Zm1 3v4h7v-4z" fill-rule="evenodd"/>
+    <path fill="#89fdff" d="M36 17h6v2h-6zm0 6h1v2h-1zm2 0h1v2h-1zm2 0h1v2h-1Z"/>
+    <path fill="#b79bff" d="M50 23h1v-2h3v1h1v5h-5zm1 5h4v3h-4zm6-9h1v-2h3v1h1v5h-5zm0 5h4v3h-4Z"/>
+    <!-- People, calendar, replay, chevron -->
+    <path fill="#ff87b5" d="M3 35h4v5H3zm-2 8h1v-2h6v2h1v3H1zm8-9h4v5H9zm0 6h5v1h1v4h-4v-3H9Z"/>
+    <path fill="#62f3dc" d="M18 35h2v-2h2v2h4v-2h2v2h2v11H18Zm2 4v5h8v-5Z" fill-rule="evenodd"/>
+    <path fill="#ffd46a" d="M21 40h2v2h-2zm4 0h2v2h-2Z"/>
+    <path d="M33 34h2v2h2v-2h2v-1h4v1h2v2h2v8h-2v2h-7v-2h6v-2h1v-4h-2v-2h-4v1h-2v1h2v2h-6Z"/>
+    <path d="M50 37h3v2h2v2h2v-2h2v-2h3v2h-2v2h-2v2h-4v-2h-2v-2h-2Z"/>
+  </g>
+</svg>

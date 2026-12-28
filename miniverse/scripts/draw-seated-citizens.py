@@ -2,171 +2,10 @@
 
 import argparse
 from dataclasses import dataclass
-from math import ceil, floor, hypot
-from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 
-
-FRAME = 64
-HIP = (32, 47)
-ASSETS = Path(__file__).resolve().parents[1] / "demo/public/universal_assets/citizens"
-CHARACTERS = ("morty", "dexter", "nova", "rio")
-
-Point = tuple[float, float]
-
-
-@dataclass(frozen=True)
-class Arm:
-    shoulder: Point
-    elbow: Point
-    wrist: Point
-    reach_elbow: Point
-    reach_wrist: Point
-
-
-@dataclass(frozen=True)
-class View:
-    head: Point
-    lean: Point
-    left: Arm
-    right: Arm
-    knees: tuple[Point, Point]
-    ankles: tuple[Point, Point]
-    active_arm: int
-
-
-# The diagonal views turn the shoulders, hips and feet as well as the head.
-# The atlas uses screen directions. The three west-facing views mirror the east-facing rig.
-VIEWS = {
-    "norte": View(
-        (32, 21), (0, -3),
-        Arm((23, 33), (17, 41), (17, 34), (17, 38), (18, 32)),
-        Arm((41, 33), (47, 41), (47, 34), (47, 34), (47, 24)),
-        ((22, 43), (42, 43)), ((23, 53), (41, 53)), 1,
-    ),
-    "noreste": View(
-        (35, 21), (3, -2),
-        Arm((25, 30), (23, 36), (30, 30), (25, 34), (33, 28)),
-        Arm((39, 36), (43, 41), (48, 37), (47, 35), (54, 29)),
-        ((35, 40), (44, 44)), ((38, 51), (44, 55)), 1,
-    ),
-    "este": View(
-        (32, 21), (4, -1),
-        Arm((35, 32), (33, 42), (39, 45), (34, 43), (41, 45)),
-        Arm((27, 34), (29, 42), (39, 43), (35, 39), (49, 38)),
-        ((40, 47), (43, 44)), ((41, 56), (45, 53)), 1,
-    ),
-    "sureste": View(
-        (33, 21), (3, 1),
-        Arm((24, 34), (23, 43), (33, 47), (30, 45), (46, 49)),
-        Arm((39, 31), (44, 37), (45, 44), (45, 39), (46, 46)),
-        ((31, 51), (46, 48)), ((32, 57), (46, 55)), 0,
-    ),
-    "sur": View(
-        (32, 21), (0, 2),
-        Arm((23, 33), (19, 42), (23, 48), (22, 43), (25, 49)),
-        Arm((41, 33), (45, 42), (41, 48), (45, 44), (39, 54)),
-        ((22, 51), (42, 51)), ((22, 57), (42, 57)), 1,
-    ),
-}
-
-MACHINE_ARMS = {
-    "norte": (
-        Arm((23, 33), (17, 41), (18, 35), (17, 38), (19, 33)),
-        Arm((41, 33), (47, 41), (46, 35), (48, 30), (47, 19)),
-    ),
-    "sur": (
-        Arm((23, 33), (19, 42), (23, 47), (21, 44), (25, 50)),
-        Arm((41, 33), (45, 42), (41, 47), (43, 45), (37, 54)),
-    ),
-}
-
-
-@dataclass(frozen=True)
-class Gesture:
-    lean: float
-    reach: float
-    fingers: float
-
-
-# Lean, reach and fingers have separate timing. The wrist leads on the way out,
-# then the elbow and shoulder fold back before the fingers fully relax.
-BET = (
-    Gesture(0, 0, 0.25), Gesture(0.16, 0.08, 0.1),
-    Gesture(0.38, 0.27, 0), Gesture(0.67, 0.58, 0),
-    Gesture(0.94, 0.88, 0.12), Gesture(1, 1, 0.45),
-    Gesture(1, 0.98, 1), Gesture(0.78, 0.80, 0.92),
-    Gesture(0.52, 0.55, 0.62), Gesture(0.23, 0.28, 0.42),
-    Gesture(0.06, 0.08, 0.28), Gesture(0, 0, 0.25),
-)
-PRESS = (
-    Gesture(0, 0, 0.08), Gesture(0.07, 0.03, 0),
-    Gesture(0.22, 0.16, 0.16), Gesture(0.47, 0.42, 0.48),
-    Gesture(0.75, 0.67, 0.9), Gesture(0.93, 0.92, 1),
-    Gesture(1, 1, 1), Gesture(0.88, 0.84, 0.7),
-    Gesture(0.64, 0.64, 0.32), Gesture(0.34, 0.36, 0.12),
-    Gesture(0.12, 0.14, 0), Gesture(0, 0, 0.08),
-)
-
-
-def shift(point: Point, x: float = 0, y: float = 0) -> Point:
-    return point[0] + x, point[1] + y
-
-
-def between(a: Point, b: Point, fraction: float) -> Point:
-    return a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction
-
-
-def unit(a: Point, b: Point) -> Point:
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    length = hypot(dx, dy)
-    return dx / length, dy / length
-
-
-@dataclass(frozen=True)
-class Patch:
-    image: Image.Image
-    anchor: Point
-
-    def place(self, canvas, at):
-        x, y = (round(value - pivot) for value, pivot in zip(at, self.anchor))
-        canvas.alpha_composite(self.image, (x, y))
-
-
-@dataclass(frozen=True)
-class UpperBody:
-    image: Image.Image
-    neck_y: float
-    hem_y: float
-
-    def weight(self, y: float) -> float:
-        return min(1, max(0, (self.hem_y - y) / (self.hem_y - self.neck_y)))
-
-    def pose(self, dx: float, dy: float) -> Image.Image:
-        """Bend a single head-to-waist texture around the seat."""
-        posed = Image.new("RGBA", (FRAME, FRAME))
-        neck_y = self.neck_y + dy
-        left, top, right, bottom = self.image.getbbox()
-        for y in range(max(0, floor(top + min(dy, 0))), bottom):
-            source_y = y - dy if y <= neck_y else self.hem_y + (
-                (y - self.hem_y) * (self.hem_y - self.neck_y) / (self.hem_y - neck_y)
-            )
-            sample_y = round(source_y)
-            if top <= sample_y < bottom:
-                row = self.image.crop((left, sample_y, right, sample_y + 1))
-                posed.paste(row, (left + round(dx * self.weight(source_y)), y))
-        return posed
-
-
-@dataclass(frozen=True)
-class Costume:
-    upper: UpperBody
-    sleeves: tuple[Image.Image, Image.Image]
-    jeans: tuple[Image.Image, Image.Image]
-    shoe: Patch
-    sleeve_scale: float = 1
-    trouser_scale: float = 1
+from seated import ASSETS, FRAME, HIP, VIEWS, Costume, Patch, Point, UpperBody, between, seated_atlas
 
 
 def read_frame(sheet, row, col=0):
@@ -195,10 +34,14 @@ def fabric_strip(sprite, start, end):
     strip = Image.new("RGBA", (5, rows))
     for row in range(rows):
         x, y = between(start, end, row / (rows - 1))
-        samples = [sprite.getpixel((round(x) + dx, round(y))) for dx in range(-2, 3)]
-        opaque = [index for index, rgba in enumerate(samples) if rgba[3] >= 180]
+        samples = {}
         for col in range(strip.width):
-            color = samples[min(opaque, key=lambda index: abs(index - col))]
+            color = sprite.getpixel((round(x) + col - 2, round(y)))
+            if color[3] >= 180:
+                samples[col] = color
+        for col in range(strip.width):
+            nearest = min(samples, key=lambda index: abs(index - col))
+            color = samples[nearest]
             strip.putpixel((col, row), (*color[:3], 255))
     return strip
 
@@ -431,15 +274,20 @@ def bind_upper(sprite, head, top, direction, hem, *, mirror=False, turn_back=Fal
     hem_y = HIP[1] + hem
     texture = Image.new("RGBA", (FRAME, FRAME))
     for y in range(round(hem_y) + 1):
-        above_neck = y <= neck_y
-        fraction = 0 if above_neck else (y - neck_y) / (hem_y - neck_y)
-        sample_y = y + source_y - head_y if above_neck else neck_source + fraction * (hem_source - neck_source)
+        if y <= neck_y:
+            fraction = 0
+            sample_y = y + source_y - head_y
+            turn_offset = 0.18 * (neck_source - sample_y)
+        else:
+            fraction = (y - neck_y) / (hem_y - neck_y)
+            sample_y = neck_source + fraction * (hem_source - neck_source)
+            turn_offset = -1.5 * fraction
         row = round(sample_y)
         if not 0 <= row < FRAME:
             continue
         x_offset = (head_x - source_x) * (1 - fraction) + (HIP[0] - waist_x) * fraction
         if turn_back:
-            x_offset += 0.18 * (neck_source - sample_y) if above_neck else -1.5 * fraction
+            x_offset += turn_offset
         texture.paste(source.crop((0, row, FRAME, row + 1)), (round(x_offset), y))
     return UpperBody(texture, neck_y, hem_y)
 
@@ -471,13 +319,15 @@ def load_citizen_costumes(character):
     walk = Image.open(ASSETS / f"{character}_walk.png").convert("RGBA")
     actions = Image.open(ASSETS / f"{character}_actions.png").convert("RGBA")
     diagonal = read_frame(actions, 3, art.diagonal_column)
+    if art.reflect_diagonal_source:
+        diagonal = ImageOps.mirror(diagonal)
     sprites = {
         "front": read_frame(walk, 0),
         "back": read_frame(walk, 1),
         "left": read_frame(walk, 2),
         "right": read_frame(walk, 3),
         "working": read_frame(actions, 0),
-        "diagonal": ImageOps.mirror(diagonal) if art.reflect_diagonal_source else diagonal,
+        "diagonal": diagonal,
     }
     if character == "nova":
         add_nova_straps(sprites)
@@ -490,8 +340,9 @@ def load_citizen_costumes(character):
     side_sleeves = (front_sleeves[1], strip(art.profile_sleeve))
     front_trousers = tuple(map(strip, art.front_trousers))
     side_trousers = tuple(map(strip, art.profile_trousers))
-    shoes = {direction: patch(sprites[cut.source], cut.bounds, cut.anchor, cut.contour)
-             for direction, cut in art.shoes.items()}
+    shoes = {}
+    for direction, cut in art.shoes.items():
+        shoes[direction] = patch(sprites[cut.source], cut.bounds, cut.anchor, cut.contour)
 
     def costume(direction, sleeves, trousers, shoe):
         head = art.heads.get(direction, art.heads["norte"])
@@ -502,8 +353,11 @@ def load_citizen_costumes(character):
             pose = "este"
             right = art.tops["este"]
             left_x, top_y, right_x, bottom_y = right.bounds
+            contour = []
+            for x, y in right.contour:
+                contour.append((FRAME - 1 - x, y))
             top = SpriteCut("left", (FRAME - right_x, top_y, FRAME - left_x, bottom_y),
-                            contour=tuple((FRAME - 1 - x, y) for x, y in right.contour))
+                            contour=tuple(contour))
         if head.source != top.source:
             raise ValueError(f"{character} {direction} upper body must come from one native frame")
         upper = bind_upper(sprites[head.source], head, top, pose, art.hem,
@@ -519,148 +373,26 @@ def load_citizen_costumes(character):
         "sureste": costume("sureste", front_sleeves, side_trousers, "este"),
         "sur": costume("sur", front_sleeves, front_trousers, "sur"),
     }
-    hand_colors = tuple(sprites["right"].getpixel(point)[:3] for point in art.hand_samples)
+    hand_colors = []
+    for point in art.hand_samples:
+        hand_colors.append(sprites["right"].getpixel(point)[:3])
     outline = sprites[art.outline_source].getpixel(art.outline_sample)[:3]
     return costumes, hand_colors, outline
 
 
-def paint_limb(canvas, texture, points, widths, outline, *, tucked_at_hip=False):
-    """Wrap one fabric strip along the two bones, including the bending joint."""
-    joint_lengths = [hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:])]
-    total_length = sum(joint_lengths)
-    bones = []
-    previous_length = 0
-    for start, end, r0, r1, length in zip(points, points[1:], widths, widths[1:], joint_lengths):
-        bones.append((start, unit(start, end), r0, r1, length, previous_length))
-        previous_length += length
-    pixels = canvas.load()
-    texels = texture.load()
-    margin = max(widths)
-    xs, ys = zip(*points)
-    for y in range(max(0, floor(min(ys) - margin)), min(FRAME, ceil(max(ys) + margin) + 1)):
-        for x in range(max(0, floor(min(xs) - margin)), min(FRAME, ceil(max(xs) + margin) + 1)):
-            closest = 1.0
-            uv = None
-            for (sx, sy), (dx, dy), r0, r1, length, offset in bones:
-                along = (x - sx) * dx + (y - sy) * dy
-                if offset > 0 and along > length:
-                    continue
-                if tucked_at_hip and offset == 0 and along < -1:
-                    continue
-                projection = max(0, min(length, along))
-                fraction = projection / length
-                radius = r0 + (r1 - r0) * fraction
-                sideways = (x - sx) * dy - (y - sy) * dx
-                distance = hypot(sideways, along - projection) / radius
-                if distance < closest:
-                    closest = distance
-                    uv = (sideways / radius, (offset + projection) / total_length, radius)
-            if uv is None:
-                continue
-            across, lengthwise, radius = uv
-            tx = round((across + 1) * (texture.width - 1) / 2)
-            ty = round(lengthwise * (texture.height - 1))
-            pixels[x, y] = (*outline, 255) if (1 - closest) * radius < 0.65 else texels[tx, ty]
-
-
-def paint_hand(canvas, elbow, wrist, fingers, pressing, colors):
-    # The thumb and fingers change shape as the forearm reaches and releases.
-    dx, dy = unit(elbow, wrist)
-    outline, skin, light = colors
-    length = 3.2 + fingers * (1.6 if pressing else 0.6)
-    contour = ((-1.6, -2), (-2.4, 0.4), (-2.2, 2.4), (-1.1, length),
-               (0.25, length), (1.25, 2.8), (2.4, 2.4), (2.6, 1.3),
-               (1.6, 0.5), (1.6, -2))
-    highlight = ((-1.4, 0.5), (-1.4, 2), (-0.8, length - 0.5),
-                 (-0.2, length - 0.65), (0.7, 1.4))
-    draw = ImageDraw.Draw(canvas)
-    for shape, fill, border in ((contour, skin, outline), (highlight, light, None)):
-        points = [(round(wrist[0] + x * dy + y * dx), round(wrist[1] - x * dx + y * dy))
-                  for x, y in shape]
-        draw.polygon(points, fill=fill, outline=border)
-
-
-def draw_frame(direction, gesture, costume, hand_colors, outline, machine=False):
-    view = VIEWS[direction]
-    dx, dy = (axis * gesture.lean for axis in view.lean)
-    support = gesture.lean * 0.55
-    canvas = Image.new("RGBA", (FRAME, FRAME))
-    arms = MACHINE_ARMS[direction] if machine else (view.left, view.right)
-    weights = [costume.upper.weight(pose.shoulder[1]) for pose in arms]
-    shoulders = [shift(pose.shoulder, dx * weight, dy * weight) for pose, weight in zip(arms, weights)]
-    active = view.active_arm
-    if direction not in ("sur", "este"):
-        shoulders[active] = shift(shoulders[active], 0, -gesture.reach * 1.5)
-
-    def draw_arm(target, index):
-        pose = arms[index]
-        reach = gesture.reach if index == active else support
-        shoulder = shoulders[index]
-        if direction == "este" and index != active:
-            # The far shoulder sits behind the chest in a true side view.
-            shoulder = shift(shoulder, -4, 2)
-        elbow = between(pose.elbow, pose.reach_elbow, reach)
-        wrist = between(pose.wrist, pose.reach_wrist, reach)
-        fingers = gesture.fingers if index == active else 0.25
-        paint_hand(target, elbow, wrist, fingers, machine and index == active, hand_colors)
-        paint_limb(target, costume.sleeves[index], (shoulder, elbow, wrist),
-                   tuple(width * costume.sleeve_scale for width in (3.4, 2.8, 2.2)), outline)
-
-    near = 1 if direction in ("norte", "noreste") else 0
-    for index in (1 - near, near):
-        hip = shift(HIP, -4 if index == 0 else 4, -2)
-        knee = shift(view.knees[index], dx * 0.24, gesture.lean if index == near else 0)
-        ankle = view.ankles[index]
-        costume.shoe.place(canvas, ankle)
-        # In profile the near thigh starts under the hoodie, forward of the backrest.
-        paint_limb(canvas, costume.jeans[0 if index == near else 1], (hip, knee, ankle),
-                   tuple(width * costume.trouser_scale for width in (4.5, 3.9, 2.6)),
-                   outline, tucked_at_hip=direction == "este" and index == near)
-
-    if direction != "sur":
-        draw_arm(canvas, 1 - active)
-    if direction == "norte":
-        draw_arm(canvas, active)
-
-    upper = costume.upper.pose(dx, dy)
-    canvas.alpha_composite(upper)
-    if direction != "norte":
-        near_arms = Image.new("RGBA", (FRAME, FRAME))
-        if direction == "sur":
-            draw_arm(near_arms, 1 - active)
-        draw_arm(near_arms, active)
-        # A sleeve can occlude the chest, while the face stays in front of it.
-        upper_occlusion = upper.getchannel("A")
-        neck_y = round(costume.upper.neck_y + dy)
-        upper_occlusion.paste(0, (0, neck_y + 1, FRAME, FRAME))
-        near_arms.putalpha(ImageChops.multiply(near_arms.getchannel("A"), ImageChops.invert(upper_occlusion)))
-        canvas.alpha_composite(near_arms)
-    return canvas
-
-
 def build_atlas(character):
-    # Keep the row order in sync with seatedRows in demo/src/seatedPreview.ts.
-    rows = (("norte", False), ("noreste", False), ("este", False), ("sureste", False),
-            ("sur", False), ("sureste", True), ("este", True), ("noreste", True),
-            ("norte", False), ("sur", False))
     costumes, hand_colors, outline = load_citizen_costumes(character)
-    atlas = Image.new("RGBA", (FRAME * len(BET), FRAME * len(rows)))
-    for row, (direction, mirror) in enumerate(rows):
-        machine = row >= 8
-        costume = costumes["oeste" if direction == "este" and mirror else direction]
-        for col, gesture in enumerate(PRESS if machine else BET):
-            frame = draw_frame(direction, gesture, costume, hand_colors, outline, machine)
-            if mirror:
-                frame = ImageOps.mirror(frame)
-            atlas.paste(frame, (col * FRAME, row * FRAME))
-
+    atlas = seated_atlas(costumes, hand_colors, outline)
     atlas.save(ASSETS / f"{character}_seated_views.png", optimize=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("character", nargs="?", choices=CHARACTERS,
+    characters = tuple(CITIZEN_ART)
+    parser.add_argument("character", nargs="?", choices=characters,
                         help="Generate one citizen, or omit to generate all four.")
     args = parser.parse_args()
-    for character in (args.character,) if args.character else CHARACTERS:
+    if args.character:
+        characters = (args.character,)
+    for character in characters:
         build_atlas(character)

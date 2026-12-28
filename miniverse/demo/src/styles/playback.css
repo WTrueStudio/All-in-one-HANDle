@@ -1,0 +1,139 @@
+/* Time, transport and live figures */
+.casino-console {
+  padding: clamp(12px, 1.15vw, 20px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 2.2vh, 26px);
+}
+.casino-playback { display: grid; gap: clamp(12px, 2.2vh, 26px); }
+.casino-dial {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px;
+  min-height: clamp(120px, 18vh, 200px);
+  border: 1px solid #495582;
+  border-radius: 7px;
+  background: linear-gradient(#101a54, #462578 52%, #ff7b99 86%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+}
+.casino-dial[data-sky=dawn] { background: linear-gradient(#493483, #ff819d 60%, #ffcb71 80%); }
+.casino-dial[data-sky=day] { background: linear-gradient(#1b71b4, #46c0d8 55%, #ffc988 81%); }
+.casino-dial[data-sky=dusk] { background: linear-gradient(#5b1e80, #ea446e 55%, #ff9651 80%); }
+.sky, .sky::after { position: absolute; inset: 0; z-index: -1; }
+.sky::after {
+  content: '';
+  background: linear-gradient(90deg, #0d1434fa, #0d1434bd 40%, transparent 76%),
+    url('/casino/skyline.svg') bottom right / 100% auto no-repeat;
+}
+.sky::before {
+  content: '';
+  position: absolute;
+  top: 16%;
+  right: 29%;
+  width: 14%;
+  aspect-ratio: 1;
+  background: #fff3ad;
+  box-shadow: 0 0 22px #ffae73;
+  border-radius: 50%;
+  z-index: -1;
+}
+[data-sky=night] .sky::before, .casino-dial:not([data-sky]) .sky::before {
+  background: transparent;
+  box-shadow: inset 7px -5px #fff3c9;
+}
+#casino-clock-label { font-weight: 600; font-size: 13px; }
+#casino-clock { font: clamp(33px, 2.65vw, 46px)/1.3 var(--pixel); margin: 0 0 5px -3px; letter-spacing: -.08em; }
+#casino-play-state {
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.is-paused #casino-play-state { color: var(--gold); }
+.casino-playback-controls, .casino-actions { display: grid; gap: 12px; }
+.casino-console:has(.casino-playback[hidden]) {
+  background: linear-gradient(0deg,#101835 45%,transparent 100%), url('/casino/bahia.webp') 80% top / auto 64% no-repeat, var(--panel);
+}
+.casino-console:has(.casino-playback[hidden]) .casino-actions { margin-top: 40%; }
+.casino-actions:empty, .status-bar:empty { display: none; }
+.casino-transport { display: flex; gap: 9px; }
+#casino-play-pause { flex: 1; min-height: 43px; font-size: 15px; }
+#casino-restart { --size: 20px; }
+.casino-speed, .casino-frame { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.casino-speed, .casino-frame span { font-size: 14px; color: var(--soft); }
+#casino-speed { min-width: 90px; min-height: 34px; }
+.status-bar:has(.casino-metrics) {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 24px);
+  flex: 1;
+  max-height: 390px;
+  border-top: 1px solid var(--line);
+  padding-top: clamp(10px, 2vh, 24px);
+}
+.casino-frame { flex-wrap: wrap; }
+.casino-frame strong { color: var(--gold); font-size: 16px; overflow-wrap: anywhere; }
+.casino-metrics { display: grid; flex: 1; gap: clamp(5px, 1vh, 12px); }
+.casino-metrics > div {
+  --size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  border-radius: 6px;
+  background: #1a2647;
+  padding: 5px 12px;
+}
+.casino-metrics dt { font-size: 13px; font-weight: 500; }
+.casino-metrics dd {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: clamp(20px, 2.7vh, 28px);
+}
+
+/* Timeline */
+.casino-progress {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  padding: 14px 20px;
+}
+.casino-timeline-title span, .casino-progress-times { color: var(--soft); font-size: 12px; }
+.casino-track { flex: 1; min-width: 0; }
+#casino-seek {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  cursor: pointer;
+  background: transparent;
+  margin: 0 0 6px;
+  --track: linear-gradient(to right, var(--mint) var(--progreso), #3c476e var(--progreso));
+}
+#casino-seek::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; background: var(--track); }
+#casino-seek::-moz-range-track { height: 6px; border-radius: 4px; background: var(--track); }
+#casino-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  background: url('/casino/mark.svg') center / contain;
+}
+#casino-seek::-moz-range-thumb {
+  border: 0;
+  width: 24px;
+  height: 24px;
+  background: url('/casino/mark.svg') center / contain;
+}
+.casino-progress-times { position: relative; height: 16px; }
+.casino-progress-times > span { position: absolute; left: var(--posicion); transform: translateX(-50%); }
+.casino-progress-times > span:first-child { transform: none; }
+.casino-progress-times > span:last-child { transform: translateX(-100%); }

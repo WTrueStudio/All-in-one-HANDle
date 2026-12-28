@@ -3,6 +3,7 @@ from math import dist
 from pathlib import Path
 
 from backend.algorithms.astar import AStarSearch
+from backend.miniverse_qlearning import DAY_END_MINUTE, TIMING_FILE, generate_plan
 from backend.miniverse_routes import MAP_FILE, export_routes, read_json
 
 DOCS = Path(__file__).resolve().parents[2] / "miniverse/docs"
@@ -104,6 +105,33 @@ class ExportTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "cliente_1"):
             export_routes(self.plan, self.world)
+
+    def test_qlearning_visits_reserve_time_to_walk_the_exported_route(self):
+        result = export_routes(generate_plan(), self.world)
+        timing = read_json(TIMING_FILE)
+        tile_size = timing["tileSize"]
+        minutes_per_tile = timing["minutesPerSecond"] / timing["stepsPerSecond"]
+        visitors = result["clientes"]
+        self.assertTrue(visitors)
+        self.assertTrue(any(visit["salida"] == DAY_END_MINUTE for visit in visitors))
+        occupied_until = {}
+        for visit in sorted(visitors, key=lambda visit: visit["sentado"]):
+            seat_index = visit["asiento"]
+            path = result["asientosClientes"][seat_index]
+            stool = self.world["props"][seat_index]
+            x, y = path[-1]
+            target = (stool["x"] + stool["ancho"] / 2 + stool.get("offsetX", 0) / tile_size,
+                      stool["y"] + stool["fondo"] + stool.get("offsetY", 0) / tile_size)
+            walking = (len(path) + dist((x + 0.5, y + 0.5), target)) * minutes_per_tile
+            arrival, seated, stands, leaves = (visit[key] for key in ("llegada", "sentado", "seLevanta", "salida"))
+            self.assertAlmostEqual(leaves - stands, walking)
+            self.assertGreaterEqual(seated - arrival + 1e-9, walking)
+            self.assertLessEqual(occupied_until.get(seat_index, 0), seated)
+            self.assertLessEqual(leaves, DAY_END_MINUTE)
+            self.assertLessEqual(leaves - arrival, 240)
+            if leaves < DAY_END_MINUTE:
+                self.assertGreaterEqual(leaves - arrival, 120)
+            occupied_until[seat_index] = stands
 
     def test_closed_assignment_is_rejected(self):
         self.plan["franjas"][0]["taules"] = 0

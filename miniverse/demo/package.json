@@ -6,10 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test tests/playback.test.mjs",
     "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@miniverse/core": "file:../packages/core"
   },
   "devDependencies": {
     "typescript": "^5.4.0",

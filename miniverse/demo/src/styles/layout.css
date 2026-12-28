@@ -1,0 +1,213 @@
+@font-face {
+  font-family: Space;
+  src: url('/casino/fonts/space-grotesk.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Silkscreen;
+  src: url('/casino/fonts/silkscreen.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --pixel: Silkscreen, monospace;
+  --mint: #58f5d5;
+  --gold: #ffd37b;
+  --soft: #bac6e5;
+  --line: #303e63;
+  --panel: #111a36;
+  --well: #090f25;
+  --gap: clamp(10px, 1.15vw, 22px);
+  scrollbar-color: #43527c var(--well);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, ul, dl, dd, ol { margin: 0; padding: 0; }
+body {
+  background: radial-gradient(ellipse at 75% 0, #1d2148, transparent 70%), var(--well);
+  color: #f3f6ff;
+  font: 15px/1.35 Space, sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--gap);
+  padding: 0 var(--gap) var(--gap);
+}
+body:has(#casino-entry:not([hidden])) { height: 100dvh; overflow: hidden; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+button, select, summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 600 14px/1.2 Space, sans-serif;
+  color: inherit;
+  background: #202c50;
+  border: 1px solid #394975;
+  border-radius: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:disabled, select:disabled { opacity: .48; cursor: default; }
+button:hover:enabled, select:hover, summary:hover { filter: brightness(1.23); }
+button:active:enabled { translate: 0 2px; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+button.casino-primary {
+  background: var(--mint);
+  color: #062733;
+  border-color: #78ffe6;
+  box-shadow: inset 0 -3px #27b4aa;
+  font-weight: 700;
+}
+button.casino-primary:hover:enabled { filter: brightness(1.11); }
+.casino-play-icon {
+  display: block;
+  background: currentColor;
+  width: .84em;
+  height: 1em;
+  clip-path: polygon(0 0,25% 0,25% 12%,50% 12%,50% 25%,75% 25%,75% 38%,100% 38%,100% 62%,75% 62%,75% 75%,50% 75%,50% 88%,25% 88%,25% 100%,0 100%);
+}
+.is-playing .casino-play-icon { clip-path: none; background: linear-gradient(90deg,currentColor 34%,transparent 34% 66%,currentColor 66%); }
+
+.casino-header, .brand, #casino-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.casino-header {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  padding-top: var(--gap);
+  gap: 22px;
+}
+body:has(#casino-entry:not([hidden])) .casino-header {
+  visibility: hidden;
+}
+.brand {
+  color: #fff;
+  text-decoration: none;
+  font: 22px var(--pixel);
+  letter-spacing: -.05em;
+  text-shadow: 0 2px 6px #050920;
+}
+#plan-name:not(:empty) {
+  padding-left: 22px;
+  border-left: 1px solid #45547b;
+  color: var(--soft);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#casino-header-actions { margin-left: auto; flex: none; }
+#help { background: #0c1433cc; }
+#help span:first-child { font: 17px var(--pixel); color: var(--gold); }
+.casino-workspace, .casino-hud {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(274px, 21vw, 350px);
+  gap: var(--gap);
+}
+.casino-board, .casino-console, .casino-progress, .casino-roster-heading {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.casino-board {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+}
+.casino-board-bar, .casino-camera, .casino-camera-rooms, .casino-camera-navigation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.casino-board-bar { padding: 10px 12px; justify-content: space-between; }
+.casino-board-bar h2 { font: 16px var(--pixel); color: var(--gold); }
+.casino-timeline-title h2 { font-size: 16px; }
+.casino-camera { gap: 12px; }
+.show-labels {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.show-labels input { margin: 0; width: 15px; height: 15px; accent-color: var(--mint); }
+.casino-camera button { min-height: 32px; padding: 5px 9px; font-size: 13px; }
+.casino-camera-rooms button { background: transparent; border-color: transparent; color: var(--soft); }
+.casino-camera-rooms button:hover {
+  background: #243359;
+  color: var(--mint);
+}
+.casino-camera .casino-zoom { font-size: 20px; padding: 0; width: 32px; }
+.casino-camera [data-casino-icon=pantalla] { font-size: 0; gap: 0; }
+.casino-stage {
+  min-height: 300px;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(#172144 1px, transparent 1px) 0 0 / 14px 14px, #080d21;
+  border-block: 1px solid var(--line);
+}
+#miniverse-container { position: absolute; inset: 0; }
+canvas { display: block; cursor: grab; touch-action: none; outline-offset: -4px; }
+canvas:active { cursor: grabbing; }
+.casino-legend {
+  display: flex;
+  justify-content: center;
+  gap: 8px clamp(12px, 2vw, 40px);
+  padding: 12px;
+  flex-wrap: wrap;
+  list-style: none;
+  font-size: 12px;
+  color: var(--soft);
+}
+.casino-legend li { display: flex; align-items: center; gap: 7px; }
+.casino-legend li::before, #casino-play-state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--state, currentColor);
+}
+.casino-key-table { --state: #ffc972; }
+.casino-key-machine { --state: #66efcf; }
+.casino-key-staff { --state: #caacff; }
+.casino-key-open { --state: #a7e499; }
+.casino-key-closed { --state: #aaa3b6; }
+.casino-legend li:nth-last-child(-n+2)::before, #casino-play-state::before { border-radius: 50%; }
+
+[data-casino-icon=plano] { --icon: 0% 0%; }
+[data-casino-icon=pantalla] { --icon: 33.333% 0%; }
+[data-casino-icon=descanso] { --icon: 66.667% 0%; }
+[data-casino-icon=camaras] { --icon: 100% 0%; }
+[data-casino-icon=control_personal] { --icon: 0% 50%; }
+[data-casino-icon=mesas] { --icon: 33.333% 50%; --accent: var(--gold); }
+[data-casino-icon=maquinas] { --icon: 66.667% 50%; --accent: var(--mint); }
+[data-casino-icon=pasos] { --icon: 100% 50%; --accent: #c3a9ff; }
+[data-casino-icon=clientes] { --icon: 0% 100%; --accent: #ff91c4; }
+.casino-note-icon, .casino-roster-heading::before { --icon: 33.333% 100%; }
+.casino-reset-icon { --icon: 66.667% 100%; }
+.casino-roster-heading::after { --icon: 100% 100%; }
+.casino-camera [data-casino-icon]::before, .casino-metrics > div::before,
+.casino-note-icon, .casino-reset-icon, .casino-roster-heading::before, .casino-roster-heading::after {
+  content: '';
+  width: var(--size, 17px);
+  height: var(--size, 17px);
+  flex: none;
+  background: url('/casino/icons.svg') var(--icon) / 400% 300% no-repeat;
+}
