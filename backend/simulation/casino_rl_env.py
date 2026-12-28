@@ -1,21 +1,5 @@
-"""Embolcall del simulador per a l'agent de Q-Learning.
-
-El simulador (CasinoEnvironment) treballa hora a hora i amb números exactes
-(clients, persones, taules). L'agent de Q-Learning necessita una altra cosa:
-
-- decidir una vegada per torn (5 torns de 4 hores al dia);
-- veure un estat petit i discret (pocs nivells);
-- triar entre poques accions.
-
-Aquest fitxer fa la traducció entre els dos mons:
-
-    agent  --acció (0..24)-->  embolcall  --4 crides a step()-->  simulador
-    agent  <--estat (nivells)--  embolcall  <--resultats per hora--  simulador
-
-L'embolcall NO calcula la recompensa. Només mesura què ha passat al torn
-(benefici, espera, clients perduts...). La recompensa és a rewards.py, perquè
-defineix l'objectiu i ha de ser la mateixa per a l'agent i per a les polítiques
-de referència.
+"""
+Adapta el simulador a l'agent: estats, accions i torns.
 """
 
 from backend.simulation.environment import CasinoEnvironment, CasinoParameters

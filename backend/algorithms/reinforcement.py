@@ -1,31 +1,5 @@
-"""Agent de Q-Learning tabular.
-
-L'agent guarda una taula Q: per a cada parella (estat, acció), quant val fer
-aquella acció en aquell estat, és a dir, la recompensa que espera obtenir des
-d'ara fins al final del dia si després continua actuant bé.
-
-Després de cada pas (un torn) actualitza la taula amb la fórmula del Q-Learning:
-
-    Q[s, a] <- Q[s, a] + alfa * (objectiu - Q[s, a])
-    objectiu = r                                   si el dia s'ha acabat
-    objectiu = r + gamma * max_a' Q[s', a']        si no
-
-- r: recompensa del torn (rewards.py).
-- max_a' Q[s', a']: el millor que l'agent creu que pot fer a partir del torn
-  següent. El màxim es busca NOMÉS entre les accions permeses a s'.
-- Fer servir el màxim (i no l'acció que farà de veritat) és el que fa que el
-  Q-Learning sigui "off-policy": aprèn la política bona mentre explora.
-
-Decisions de disseny:
-- Alfa = max(1 / N(s, a), 0,02), on N(s, a) és el nombre de vegades que
-  s'ha actualitzat aquella parella. Al principi aprèn ràpid (fa la mitjana de
-  les primeres mostres); després no baixa de 0,02 perquè l'objectiu canvia
-  mentre les altres Q milloren.
-- Gamma = 1. El dia té només 5 torns i acaba sempre, així que no cal
-  descomptar el futur. Ho volem així perquè gastar hores al matí deixa menys
-  personal per a la tarda: l'agent ha de valorar el futur tant com el present.
-- Exploració epsilon-greedy: amb probabilitat epsilon tria una acció permesa
-  a l'atzar; si no, la millor segons Q. Epsilon baixa de 1,0 a 0,05.
+"""
+Agent de Q-Learning amb taula Q.
 """
 
 import json

@@ -1,13 +1,5 @@
-"""Entrenament de l'agent.
-
-Cada crida a train_one():
-1. construeix l'entorn d'un escenari i una partició (només dies d'entrenament);
-2. entrena l'agent de Q-Learning;
-3. el compara ràpidament amb les referències congelades als dies
-   d'entrenament (amb seeds de verificació, no les d'avaluació final);
-4. desa l'agent (taula Q) i la corba d'aprenentatge, i retorna un resum.
-
-Ús:  python -m backend.evaluation.train low 0 30000
+"""
+Entrenament de l'agent per a un escenari i una partició.
 """
 
 import json

@@ -1,36 +1,5 @@
-"""Polítiques de referència (sense aprenentatge) per comparar-les amb l'agent.
-
-En aquest fitxer hi ha tres referències, de menys a més exigent (la quarta, la
-regla de gerent, és a manager_rule.py):
-
-1. Aleatòria: a cada torn tria una acció permesa a l'atzar. És el control
-   mínim: si l'agent no la supera, hi ha un error.
-2. Fixa constant: la mateixa acció a tots els torns de tots els dies. Es tria
-   la millor de les accions que es poden mantenir els 5 torns sense passar-se
-   del pressupost d'hores.
-3. Fixa per torn: cada torn té la seva acció, la mateixa tots els dies (com
-   un quadrant de torns fet per un gerent). Es tria així:
-     a) Taula (torn, acció): recompensa mitjana de cada acció a cada torn,
-        simulant els dies d'entrenament SENSE pressupost d'hores (si no, les
-        accions grans es retallarien als últims torns i la taula mentiria).
-     b) Enumeració: es proven totes les combinacions de 5 accions (25^5) que
-        caben al pressupost d'hores i es queden les millors segons la taula.
-     c) Validació: les millors combinacions es simulen senceres, AMB
-        pressupost, i es tria la que dona més recompensa de veritat.
-
-Regles perquè la comparació sigui justa:
-- Les referències es calibren només amb els dies d'entrenament de cada
-  partició i per a cada escenari, igual que l'agent.
-- Fan servir la mateixa recompensa que l'agent (rewards.py).
-- Les seeds de calibratge són diferents de les d'avaluació.
-
-El resultat es guarda a baselines_frozen.json i es va fixar abans d'entrenar
-l'agent. Nota: el quadrant de low, partició 3, es va substituir pel millor de la
-verificació (n'era un 0,55 % per sota), i per tant no és el que surt de calibrar.
-
-Ús:
-    python -m backend.evaluation.baselines verify 10     (comprova; no escriu res)
-    python -m backend.evaluation.baselines calibrate 10  (SOBREESCRIU el fitxer)
+"""
+Polítiques de comparació: aleatòria, constant i quadrant fix.
 """
 
 import json

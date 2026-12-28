@@ -1,17 +1,5 @@
-"""Recompensa de l'agent de Q-Learning (i de les polítiques de referència).
-
-La recompensa defineix l'OBJECTIU: què vol dir "gestionar bé el casino".
-Per això no és un hiperparàmetre que s'ajusti per obtenir més benefici, sinó
-un supòsit que es fixa abans d'entrenar i s'aplica igual a totes les polítiques.
-
-    recompensa del torn = benefici del torn - WAIT_PENALTY x minuts-client d'espera
-
-- El benefici ja ve del simulador: ingressos dels clients atesos menys tots els
-  costos (sous, cost de cada unitat oberta, guàrdia). Com que inclou el cost
-  per unitat oberta, l'agent no aprèn a obrir-ho tot.
-- La penalització d'espera evita l'altre extrem: tancar unitats per estalviar
-  i deixar gent a la cua. Els clients que acaben jugant després d'esperar no
-  resten benefici, però sí que tenen un cost d'imatge per al casino.
+"""
+Recompensa: benefici menys penalització per espera.
 """
 
 # 1 minut d'espera d'un client val 0,42 $.

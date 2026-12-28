@@ -1,14 +1,5 @@
-"""Dades de previsió d'afluència per a l'agent de Q-Learning.
-
-Aquest mòdul llegeix el CSV horari de Kangwon Land (agost de 2026) i el
-converteix en el format que farà servir l'agent:
-
-1. Dies operatius de 20 hores (de 06:00 a 02:00 del dia següent).
-2. Totals de previsió per torn (5 torns de 4 hores).
-3. Particions per a la validació creuada (3 blocs de 10 dies seguits).
-4. Llindars per passar el total d'un torn a un nivell (0, 1 o 2).
-
-Tot és determinista: no hi ha cap atzar en aquest fitxer.
+"""
+Previsió d'afluència: dies, torns, particions i nivells.
 """
 
 import csv

@@ -1,4 +1,4 @@
-﻿"""Genera una jornada de Miniverse con una polÃ­tica Q-Learning entrenada."""
+"""Genera una jornada de Miniverse con una política Q-Learning entrenada."""
 
 import argparse
 import json
@@ -20,7 +20,7 @@ from backend.miniverse_routes import MAP_FILE, export_routes, read_json
 ROLE_NAMES = {
     "dealer": "Crupier",
     "supervisor": "Supervisor",
-    "slot_attendant": "AtenciÃ³n de mÃ¡quinas",
+    "slot_attendant": "Atención de máquinas",
     "security": "Seguridad",
 }
 DAY_END_MINUTE = 20 * 60
@@ -100,23 +100,23 @@ def destinations_for_role(role, count, tables, groups, parameters):
 
 
 def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
-    """Crea un plan Miniverse de cinco franjas usando una polÃ­tica greedy Q."""
+    """Crea un plan Miniverse de cinco franjas usando una política greedy Q."""
     if scenario not in ("low", "normal", "high"):
         raise ValueError("El escenario debe ser low, normal o high.")
     if partition not in (1, 2, 3):
-        raise ValueError("La particiÃ³n debe ser 1, 2 o 3.")
+        raise ValueError("La partición debe ser 1, 2 o 3.")
     fold = partition - 1
     env, _, evaluation_days = build_evaluation_env(scenario, fold, incidents=True)
     if day_number < 1 or day_number > len(evaluation_days):
         raise ValueError(
-            f"El dÃ­a debe estar entre 1 y {len(evaluation_days)} para la particiÃ³n {partition}."
+            f"El día debe estar entre 1 y {len(evaluation_days)} para la partición {partition}."
         )
 
     day = evaluation_days[day_number - 1]
     agent = load_agent(scenario, fold)
     _, infos = run_episode(env, day, seed, GreedyPolicy(agent))
     if len(infos) != len(SHIFT_BLOCKS):
-        raise ValueError(f"El agente devolviÃ³ {len(infos)} franjas; se esperaban {len(SHIFT_BLOCKS)}.")
+        raise ValueError(f"El agente devolvió {len(infos)} franjas; se esperaban {len(SHIFT_BLOCKS)}.")
 
     roster = staff_workers(env.parameters)
     blocks = []
@@ -189,12 +189,12 @@ def main():
     parser.add_argument("--scenario", choices=("low", "normal", "high"), default="normal")
     parser.add_argument("--partition", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--day", type=int, default=1,
-                        help="dÃ­a de evaluaciÃ³n de la particiÃ³n, empezando en 1 (por defecto: 1)")
+                        help="día de evaluación de la partición, empezando en 1 (por defecto: 1)")
     parser.add_argument("--seed", type=int, default=300000,
-                        help="semilla de la simulaciÃ³n (por defecto: 300000)")
+                        help="semilla de la simulación (por defecto: 300000)")
     parser.add_argument("--output", type=Path,
                         default=MAP_FILE.with_name("rutas-equipo.json"),
-                        help="archivo de reproducciÃ³n para Miniverse")
+                        help="archivo de reproducción para Miniverse")
     args = parser.parse_args()
 
     try:
@@ -206,7 +206,7 @@ def main():
     except (OSError, ValueError) as exc:
         parser.exit(2, f"Error: {exc}\n")
 
-    print(f"ReproducciÃ³n Q-Learning guardada en {args.output}")
+    print(f"Reproducción Q-Learning guardada en {args.output}")
     print(f"  {len(plan['clientes'])} visitantes con ruta de entrada, estancia y salida")
     for frame in plan["franjas"]:
         print(f"  {frame['id']}: {frame['taules']} mesas, {frame['grups']} grupos")

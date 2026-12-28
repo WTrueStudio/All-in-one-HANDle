@@ -1,32 +1,5 @@
-"""Quarta referència: la "regla de gerent".
-
-Representa un horari realista, no optimitzat: obrir taules i grups de
-màquines en proporció a la gent que preveu el torn, amb una ràtio fixa.
-El quadrant òptim continua sent la referència principal (el criteri d'èxit es mesura contra ell).
-
-Regla:
-
-1. F = previsió del torn (suma de les 4 hores) x factor de demanda de l'escenari.
-2. Unitats demanades, amb una ocupació objectiu u (0 < u <= 1):
-     taules = F x 0,25 / (32 x u)   una taula: 6 seients x 240/45 min = 32 clients per torn
-     grups  = F x 0,75 / (80 x u)   un grup: 10 màquines x 240/30 min = 80 clients per torn
-   (0,25 és la part de clients que va a taules; 0,75 la que va a màquines.)
-3. Arrodoniment al nivell permès més proper: taules {5, 10, 15, 20} i grups
-   {6, 13, 19, 25}; els empats cap amunt. Així, amb el casino obert, mínim
-   5 taules i 6 grups.
-4. Pressupost: si l'acció demanada no és permesa, es tria l'acció permesa més
-   propera a la demanada: la de menor |diferència de taules| + |diferència de grups|;
-   en cas d'empat, la que té més taules. Aquí el mínim de 5 i 6 només s'aplica si
-   és permès: si el pressupost no hi arriba, pot quedar per sota (fins i tot tancar).
-   Es compta quantes vegades passa.
-5. Calibratge: un u per escenari i partició, provant u = 0,30, 0,35, ..., 1,00
-   només amb els dies d'entrenament, seeds de calibratge (100.000+) i 10
-   repeticions. Es queda la u amb més recompensa mitjana.
-
-La política fa servir env.forecast i env.shift: veu la previsió EXACTA del torn,
-mentre que l'agent només en veu el nivell.
-
-Ús:  python -m backend.evaluation.manager_rule calibrate
+"""
+Regla de gerent: obre taules i màquines segons els clients previstos.
 """
 
 import json
