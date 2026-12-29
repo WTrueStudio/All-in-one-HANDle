@@ -1,0 +1,55 @@
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam roundCorner 10
+skinparam ArrowColor #444444
+
+rectangle "Input" as IN #line:transparent {
+  rectangle "**Previsió**\nArribades mitjanes\nper franja" as PREV #EDEDED
+  rectangle "**Recursos**\nPersonal per rol, taules,\nmàquines i reserva" as REC #EDEDED
+  rectangle "**Paràmetres**\nDurades, costos,\nlímits i incidències" as PAR #EDEDED
+  PREV -[hidden]right- REC
+  REC -[hidden]right- PAR
+}
+
+rectangle "**Simulador de clients (CasinoEnvironment)**" as SIM #F5F8FD;line:3B5998 {
+  rectangle "Arribades (procés de Poisson)" as ARR #D9E4F5;line:3B5998
+  rectangle "**Taules (25 %)**\nCua FIFO · sessió 45 min" as TAU #D8F0E3;line:3A7D55
+  rectangle "**Màquines (75 %)**\nCua FIFO · sessió 30 min" as MAQ #D8F0E3;line:3A7D55
+  label "Capacitat segons el personal present\nMés de 30 min d’espera: el client abandona" as NOTA
+
+  ARR -down-> TAU
+  ARR -down-> MAQ
+  TAU -[hidden]down- NOTA
+  MAQ -[hidden]down- NOTA
+}
+
+rectangle "Output de step()" as OUT #line:transparent {
+  rectangle "Arribades" as O1 #FBE3DA;line:B5472B
+  rectangle "Clients atesos" as O2 #FBE3DA;line:B5472B
+  rectangle "Abandonaments" as O3 #FBE3DA;line:B5472B
+  rectangle "Cua final" as O4 #FBE3DA;line:B5472B
+  rectangle "Minuts d’espera" as O5 #FBE3DA;line:B5472B
+  rectangle "Espera mitjana" as O6 #FBE3DA;line:B5472B
+  rectangle "Ingressos estimats" as O7 #FBE3DA;line:B5472B
+  rectangle "Costos" as O8 #FBE3DA;line:B5472B
+  rectangle "Benefici" as O9 #FBE3DA;line:B5472B
+
+  O1 -[hidden]right- O2
+  O2 -[hidden]right- O3
+  O4 -[hidden]right- O5
+  O5 -[hidden]right- O6
+  O7 -[hidden]right- O8
+  O8 -[hidden]right- O9
+  O1 -[hidden]down- O4
+  O2 -[hidden]down- O5
+  O3 -[hidden]down- O6
+  O4 -[hidden]down- O7
+  O5 -[hidden]down- O8
+  O6 -[hidden]down- O9
+}
+
+REC -down-> ARR
+NOTA -down-> O2
+@enduml

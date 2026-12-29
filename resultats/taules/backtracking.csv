@@ -1,4 +1,4 @@
 ﻿case,workers,service_posts,reserve_posts,solution,median_ms,min_ms,max_ms,reason
-plantilla_completa,58,60,4,True,1.1296001030132174,1.0435000294819474,1.9366999622434378,
-un_crupier_no_disponible,57,60,4,False,1.0111998999491334,0.7515000179409981,1.1730999685823917,El rol 'dealer' necesita 240 h de servicio y sus candidatos disponen de 232 h.
-conflicte_de_solapament,2,3,0,False,0.1799999736249447,0.170299899764359,0.38309989031404257,No se encontró un horario completo. Una de las ramas que más avanzaron se bloqueó aquí. El bloque 12:00–16:00 queda con 1 de 1 puestos de servicio sin cubrir para el rol 'supervisor'. Candidatos descartados en esa rama (1 por solapamiento).
+plantilla_completa,58,60,4,True,1.178000122308731,1.0136000346392393,1.761100022122264,
+un_crupier_no_disponible,57,60,4,False,0.6502000615000725,0.6021999288350344,0.9186000097543001,El rol 'dealer' necesita 240 h de servicio y sus candidatos disponen de 232 h.
+conflicte_de_solapament,2,3,0,False,0.10620011016726494,0.1026000827550888,0.2229998353868723,No se encontrÃ³ un horario completo. Una de las ramas que mÃ¡s avanzaron se bloqueÃ³ aquÃ­. El bloque 12:00â€“16:00 queda con 1 de 1 puestos de servicio sin cubrir para el rol 'supervisor'. Candidatos descartados en esa rama (1 por solapamiento).
