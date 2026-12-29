@@ -1,4 +1,4 @@
-﻿"""Experiments del planificador de torns; aquest mÃ²dul no importa el simulador."""
+"""Experiments del planificador de torns; aquest mòdul no importa el simulador."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _worker(worker_id: str, roles: list[str], start: str, end: str) -> dict:
 
 
 def make_roster() -> list[dict]:
-    """Plantilla sintÃ¨tica de 58 persones basada en els mÃ xims per rol."""
+    """Plantilla sintètica de 58 persones basada en els màxims per rol."""
     roster = []
     for role, count in (
         ("dealer", 30),
@@ -77,12 +77,12 @@ def audit_schedule(workers: list[dict], blocks: list[dict], plan: dict) -> dict:
                 for worker_id in ids:
                     worker = worker_by_id[worker_id]
                     if role not in worker["roles"]:
-                        raise AssertionError(f"{worker_id} no tÃ© el rol {role}.")
+                        raise AssertionError(f"{worker_id} no té el rol {role}.")
                     if not (
                         _minute(worker["available"][0]) <= start
                         and end <= _minute(worker["available"][1])
                     ):
-                        raise AssertionError(f"{worker_id} no estÃ  disponible.")
+                        raise AssertionError(f"{worker_id} no està disponible.")
                     intervals[worker_id].append((start, end, duty))
                     if duty == "staff_by_role":
                         service_posts += 1
@@ -95,7 +95,7 @@ def audit_schedule(workers: list[dict], blocks: list[dict], plan: dict) -> dict:
         if any(earlier[1] > later[0] for earlier, later in zip(assigned, assigned[1:])):
             raise AssertionError(f"Hi ha solapament en els torns de {worker_id}.")
         if service_hours[worker_id] > worker_by_id[worker_id]["max_hours"]:
-            raise AssertionError(f"{worker_id} supera el mÃ xim d'hores.")
+            raise AssertionError(f"{worker_id} supera el màxim d'hores.")
 
     dealer_hours = [
         service_hours[worker["id"]]
@@ -103,7 +103,7 @@ def audit_schedule(workers: list[dict], blocks: list[dict], plan: dict) -> dict:
         if "dealer" in worker["roles"]
     ]
     if service_posts != 60 or reserve_posts != 4:
-        raise AssertionError("El recompte de llocs coberts no Ã©s l'esperat.")
+        raise AssertionError("El recompte de llocs coberts no és l'esperat.")
     return {
         "valid": True,
         "workers_total": len(workers),
@@ -132,7 +132,7 @@ def _benchmark(callable_, repeats: int = 9) -> tuple[tuple, float, float, float]
 
 
 def run_cases() -> tuple[list[dict], dict]:
-    """Executa els casos deterministes de soluciÃ³, baixa i solapament."""
+    """Executa els casos deterministes de solució, baixa i solapament."""
     roster = make_roster()
     blocks = make_blocks()
     (success_plan, success_reason), success_ms, success_min, success_max = _benchmark(
@@ -151,7 +151,7 @@ def run_cases() -> tuple[list[dict], dict]:
         )
     )
     if absent_plan is not None or not absent_reason:
-        raise AssertionError("La baixa d'un crupier hauria de deixar dÃ¨ficit.")
+        raise AssertionError("La baixa d'un crupier hauria de deixar dèficit.")
 
     constrained_workers = [
         _worker("ana", ["dealer", "security"], "10:00", "16:00"),
@@ -218,7 +218,7 @@ def run_cases() -> tuple[list[dict], dict]:
         cross_day_worker, [night, too_early], return_reason=True
     )
     if exact_plan is None or exact_reason is not None:
-        raise AssertionError("El descans exacte d'11 hores hauria de ser vÃ lid.")
+        raise AssertionError("El descans exacte d'11 hores hauria de ser vàlid.")
     if early_plan is not None or "descanso m\u00ednimo" not in early_reason:
         raise AssertionError("El descans de 10 h 59 min hauria de fallar.")
 

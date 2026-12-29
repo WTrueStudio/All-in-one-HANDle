@@ -1,4 +1,4 @@
-﻿"""Preparaci?n, validaci?n y diagn?stico de horarios de personal."""
+"""Preparaci?n, validaci?n y diagn?stico de horarios de personal."""
 
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -13,19 +13,19 @@ def assign_shifts(workers, shifts, *, return_reason=False):
     """Devuelve los trabajadores asignados por ID de turno o None.
 
     Usa HH:MM o YYYY-MM-DDTHH:MM en los turnos y en la disponibilidad.
-    Con HH:MM, si el final es anterior al inicio, acaba al dÃ­a siguiente.
+    Con HH:MM, si el final es anterior al inicio, acaba al día siguiente.
     Usa fechas para situar varios bloques a ambos lados de medianoche.
     La jornada operativa empieza a las 06:00 y dura hasta las 06:00 del
-    dÃ­a siguiente. El casino cierra de 02:00 a 06:00 y un bloque de 22:00
+    día siguiente. El casino cierra de 02:00 a 06:00 y un bloque de 22:00
     a 02:00 pertenece a la jornada en la que empieza.
 
     Dentro de una jornada se permiten bloques seguidos o partidos sin
-    solaparse. min_rest_hours se exige entre el Ãºltimo bloque de una
+    solaparse. min_rest_hours se exige entre el último bloque de una
     jornada y el primero de la siguiente. max_hours limita las horas del
-    horario completo. Por defecto, no hay lÃ­mite y el descanso mÃ­nimo es
-    cero. Un turno con worker_id conserva esa asignaciÃ³n.
+    horario completo. Por defecto, no hay límite y el descanso mínimo es
+    cero. Un turno con worker_id conserva esa asignación.
 
-    Con return_reason=True devuelve (asignaciÃ³n, None) o (None, motivo).
+    Con return_reason=True devuelve (asignación, None) o (None, motivo).
     """
     assigned, reason = _assign_shifts(workers, shifts, reserve_ids=(), return_reason=return_reason)
     return (assigned, reason) if return_reason else assigned
@@ -38,7 +38,7 @@ def _assign_shifts(workers, shifts, reserve_ids, *, return_reason):
 
     workers = [_parse_worker(worker) for worker in workers]
     if len({worker.id for worker in workers}) != len(workers):
-        raise ValueError("Los ID de trabajador deben ser Ãºnicos.")
+        raise ValueError("Los ID de trabajador deben ser únicos.")
     groups = _group_shifts(shifts, workers, reserve_ids)
     show_dates = any(len(shift["start"]) != 5 or len(shift["end"]) != 5 for shift in shifts)
     covered, reason = _has_initial_coverage(groups, workers, show_dates)
@@ -56,22 +56,22 @@ def _assign_shifts(workers, shifts, reserve_ids, *, return_reason):
     shortage = _describe_block_shortage(groups[index], available, show_dates)
     details = ", ".join(f"{count} por {cause}" for cause, count in blockers.items())
     return None, (
-        "No se encontrÃ³ un horario completo. Una de las ramas que mÃ¡s avanzaron se bloqueÃ³ aquÃ­. "
+        "No se encontró un horario completo. Una de las ramas que más avanzaron se bloqueó aquí. "
         f"{shortage} Candidatos descartados en esa rama ({details})."
     )
 
 
 def assign_staff_blocks(workers, blocks, *, committed=None, return_reason=False):
-    """Convierte una peticiÃ³n del agente en asignaciones por bloque y rol.
+    """Convierte una petición del agente en asignaciones por bloque y rol.
 
     Cada bloque tiene id, start, end, staff_by_role y reserve_by_role.
     Las dos plantillas reciben cantidades y devuelven listas de ID de
-    trabajador. Si algÃºn bloque no se puede cubrir, devuelve None.
+    trabajador. Si algún bloque no se puede cubrir, devuelve None.
     La guardia ocupa a la persona durante el bloque, pero no cuenta para
-    max_hours ni para el descanso mÃ­nimo entre jornadas de servicio.
+    max_hours ni para el descanso mínimo entre jornadas de servicio.
 
-    Para aÃ±adir bloques a un horario en marcha, incluye tambiÃ©n los
-    bloques anteriores y pasa su plan en committed. AsÃ­ se conservan
+    Para añadir bloques a un horario en marcha, incluye también los
+    bloques anteriores y pasa su plan en committed. Así se conservan
     sus asignaciones y se tienen en cuenta sus horas y descansos.
 
     Con return_reason=True devuelve (plan, None) o (None, motivo).
@@ -83,10 +83,10 @@ def assign_staff_blocks(workers, blocks, *, committed=None, return_reason=False)
     for block in blocks:
         block_id = block["id"]
         if block_id in plan:
-            raise ValueError(f"El ID de bloque {block_id!r} estÃ¡ repetido.")
+            raise ValueError(f"El ID de bloque {block_id!r} está repetido.")
         start, end = _parse_interval(block["start"], block["end"])
         if start >= end:
-            raise ValueError(f"El bloque {block_id!r} debe acabar despuÃ©s de su inicio.")
+            raise ValueError(f"El bloque {block_id!r} debe acabar después de su inicio.")
 
         block_plan = {"staff_by_role": {}, "reserve_by_role": {}}
         plan[block_id] = block_plan
@@ -148,7 +148,7 @@ def _group_shifts(shifts, workers, reserve_ids):
     for shift in shifts:
         shift_id = shift["id"]
         if shift_id in seen:
-            raise ValueError(f"El ID de turno {shift_id!r} estÃ¡ repetido.")
+            raise ValueError(f"El ID de turno {shift_id!r} está repetido.")
         seen.add(shift_id)
         start, end = _parse_interval(shift["start"], shift["end"])
         is_reserve = shift_id in reserve_ids
@@ -168,10 +168,10 @@ def _group_shifts(shifts, workers, reserve_ids):
 
 
 def _has_initial_coverage(groups, workers, show_dates):
-    """Comprueba condiciones necesarias antes de buscar una asignaciÃ³n.
+    """Comprueba condiciones necesarias antes de buscar una asignación.
 
-    Devuelve un motivo si falla alguna comprobaciÃ³n. Si todas se cumplen,
-    el DFS todavÃ­a tiene que comprobar que los puestos se pueden cubrir juntos.
+    Devuelve un motivo si falla alguna comprobación. Si todas se cumplen,
+    el DFS todavía tiene que comprobar que los puestos se pueden cubrir juntos.
     """
     demand = defaultdict(int)
     candidates = defaultdict(set)
@@ -183,7 +183,7 @@ def _has_initial_coverage(groups, workers, show_dates):
         if len(group.candidates) < len(group.ids):
             return False, _describe_block_shortage(group, len(group.candidates), show_dates)
         # Los grupos que empiezan a la vez compiten por las mismas personas.
-        # La uniÃ³n de candidatos cuenta a cada una una sola vez.
+        # La unión de candidatos cuenta a cada una una sola vez.
         demand[group.start] += len(group.ids)
         candidates[group.start].update(group.candidates)
         if group.is_reserve:
@@ -197,8 +197,8 @@ def _has_initial_coverage(groups, workers, show_dates):
         if count > available:
             time = _format_time(start, show_dates)
             return False, (
-                f"A las {time} hay {count} puestos simultÃ¡neos. "
-                f"Con los candidatos disponibles se pueden cubrir como mÃ¡ximo {available}."
+                f"A las {time} hay {count} puestos simultáneos. "
+                f"Con los candidatos disponibles se pueden cubrir como máximo {available}."
             )
 
     # La ventana de disponibilidad y max_hours limitan las horas de servicio.
@@ -251,7 +251,7 @@ def _parse_interval(start, end):
 
 
 def _parse_time(value):
-    """Convierte una hora de un solo dÃ­a o una fecha y hora ISO."""
+    """Convierte una hora de un solo día o una fecha y hora ISO."""
     if len(value) == 5:
         value = f"2000-01-01T{value}"
     return datetime.fromisoformat(value)
@@ -259,5 +259,5 @@ def _parse_time(value):
 
 def _hours(value, field):
     if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value) or value < 0:
-        raise ValueError(f"{field} debe ser un nÃºmero de horas no negativo.")
+        raise ValueError(f"{field} debe ser un número de horas no negativo.")
     return timedelta(hours=float(value))
