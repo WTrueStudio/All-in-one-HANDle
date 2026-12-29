@@ -1,0 +1,32 @@
+@startuml
+skinparam dpi 220
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam defaultTextAlignment center
+skinparam roundCorner 10
+skinparam ArrowColor #444444
+skinparam ArrowThickness 1.2
+skinparam rectangle {
+  BorderColor #777777
+}
+skinparam nodesep 70
+skinparam ranksep 55
+
+title **Decisió de l'agent a cada torn**
+
+rectangle "**Estat**\nTorn (1 de 5)\nPrevisió (3 nivells)\nHores que queden (3 nivells)" as S #ECECEC
+rectangle "**Estat nou**\nQueden menys hores" as N #ECECEC
+rectangle "**Agent (taula Q)**\nDescarta el que no es pot cobrir\ni tria el valor més alt" as A #DCE6F5
+rectangle "**Acció**\nTaules: 0, 5, 10, 15 o 20\nGrups: 0, 6, 13, 19 o 25" as C #D5EBDD
+rectangle "**Simulador**\nQuatre hores de clients,\ncues, ingressos i costos" as M #FFF4E3
+rectangle "**Recompensa**\nBenefici - 0,42 $\nper minut d'espera" as R #FBE0D6
+
+S -right-> A
+A -right-> C
+C -down-> M
+M -left-> R
+R -up-> A : actualitza Q
+R -left-> N
+N -up-> S : torn següent
+@enduml

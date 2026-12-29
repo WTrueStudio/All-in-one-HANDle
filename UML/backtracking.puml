@@ -1,0 +1,18 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+
+rectangle "**Treballadors**\n\n|= Nom |= Rol |= Horari |= Màx. |\n| Anna | Crupier, seguretat | 18–02 h | 8 h |\n| Marc | Crupier | 18–22 h | 4 h |\n| Laia | Crupier | 22–02 h | 4 h |" as T
+
+rectangle "**Personal demanat**\n\nA cada franja:\n1 crupier i 1 seguretat" as P
+
+rectangle "Backtracking" as B
+
+rectangle "**Horari**\n\n|= Rol |= 18–22 h |= 22–02 h |\n| Crupier | Marc | Laia |\n| Seguretat | Anna | Anna |" as H
+
+T -down-> B
+P -down-> B
+B -down-> H
+@enduml

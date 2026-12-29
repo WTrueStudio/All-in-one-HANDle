@@ -39,9 +39,9 @@ Plantilla sintètica: 30 crupiers, 12 empleats de màquines, 8 vigilants i 8 sup
 
 | Cas | Treballadors | Llocs de servei | Reserves | Solució | Mediana (ms) | Rang (ms) | Motiu si falla |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| Plantilla completa | 58 | 60 | 4 | Sí | 1,130 | 1,044 a 1,937 |  |
-| Baixa d'un crupier | 57 | 60 | 4 | No | 1,011 | 0,752 a 1,173 | El rol 'dealer' necesita 240 h de servicio y sus candidatos disponen de 232 h. |
-| Conflicte de solapament | 2 | 3 | 0 | No | 0,180 | 0,170 a 0,383 | No se encontró un horario completo. Una de las ramas que más avanzaron se bloqueó aquí. El bloque 12:00–16:00 queda con 1 de 1 puestos de servicio sin cubrir para el rol 'supervisor'. Candidatos descartados en esa rama (1 por solapamiento). |
+| Plantilla completa | 58 | 60 | 4 | Sí | 1,178 | 1,014 a 1,761 |  |
+| Baixa d'un crupier | 57 | 60 | 4 | No | 0,650 | 0,602 a 0,919 | El rol 'dealer' necesita 240 h de servicio y sus candidatos disponen de 232 h. |
+| Conflicte de solapament | 2 | 3 | 0 | No | 0,106 | 0,103 a 0,223 | No se encontrÃ³ un horario completo. Una de las ramas que mÃ¡s avanzaron se bloqueÃ³ aquÃ­. El bloque 12:00â€“16:00 queda con 1 de 1 puestos de servicio sin cubrir para el rol 'supervisor'. Candidatos descartados en esa rama (1 por solapamiento). |
 
 ### Auditoria del pla vàlid
 
