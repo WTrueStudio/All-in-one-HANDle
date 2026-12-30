@@ -6,6 +6,10 @@ Proyecto final de Inteligencia Artificial de la **Universitat de Barcelona**, po
 
 ![Plano del casino en hora punta en el visor de Miniverse](miniverse/docs/casino-visor.webp)
 
+## Vídeo de la demo
+
+[▶ Ver el vídeo de la demostración](docs/Resultat_IA_proj_All_in_One_Handle_demo.mp4)
+
 ## Cómo funciona
 
 | Parte | Qué hace | Código |
