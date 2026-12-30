@@ -1,4 +1,4 @@
-"""Preparaci?n, validaci?n y diagn?stico de horarios de personal."""
+"""Preparación, validación y diagnóstico de horarios de personal."""
 
 from collections import defaultdict
 from datetime import datetime, timedelta

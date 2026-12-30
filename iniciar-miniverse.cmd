@@ -3,6 +3,7 @@ setlocal DisableDelayedExpansion
 set "CASINO_PLAN_PATH="
 set "CASINO_QLEARNING="
 if /I "%~1"=="--qlearning" set "CASINO_QLEARNING=1"
+if "%~1"=="" set "CASINO_QLEARNING=1"
 if not "%~1"=="" if not defined CASINO_QLEARNING set "CASINO_PLAN_PATH=%~f1"
 set "CASINO_START_URL=/"
 pushd "%~dp0" || exit /b 1
@@ -28,8 +29,14 @@ echo Preparando las rutas de las pruebas del casino...
 call :generar-ruta casino-plan.ejemplo.json rutas.json || goto :error
 call :generar-ruta casino-plan.turno-corto.json rutas-turno-corto.json || goto :error
 
+set "CASINO_DAY=1"
 if defined CASINO_QLEARNING (
-    %PYTHON_CMD% -B -m backend.miniverse_qlearning || goto :error
+    echo Dias de testeo: 1 = 21 de agosto ... 10 = 30 de agosto
+    set /p "CASINO_DAY=Elige dia (Enter = 1): "
+)
+
+if defined CASINO_QLEARNING (
+    %PYTHON_CMD% -B -m backend.miniverse_qlearning --partition 3 --day "%CASINO_DAY%" --scenario normal || goto :error
     set "CASINO_START_URL=/?prueba=plan-equipo"
 ) else if defined CASINO_PLAN_PATH (
     %PYTHON_CMD% -B -m backend.miniverse_routes "%CASINO_PLAN_PATH%" --equipo || goto :error
