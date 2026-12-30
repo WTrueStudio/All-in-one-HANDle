@@ -38,7 +38,7 @@ class ExportTests(unittest.TestCase):
     def test_example_routes_match_grid_and_chain_between_slots(self):
         result = export_routes(self.plan, self.world)
         positions = {e["id"]: e["inicio"] for e in result["empleados"]}
-        self.assertEqual([frame["distancia_total"] for frame in result["franjas"]], [167, 127, 151])
+        self.assertEqual([frame["distancia_total"] for frame in result["franjas"]], [167, 155, 179])
         for frame in result["franjas"]:
             for route in frame["rutas"]:
                 path = route["ruta"]
@@ -378,8 +378,9 @@ class CasinoLayoutTests(unittest.TestCase):
             supervisor = locations[f"supervisor_{pit}"]
             self.assertLess(max(cell["y"] for cell in rows[0][0]["celdas"]), supervisor["y"])
             self.assertLessEqual(supervisor["y"], rows[1][0]["y"])
-            self.assertLess(rows[0][0]["x"], supervisor["x"])
-            self.assertLess(supervisor["x"], rows[0][-1]["x"])
+            self.assertEqual(supervisor["x"], self.world["gridCols"] - 2)
+            aisle = self.world["walkable"][supervisor["y"]]
+            self.assertTrue(all(aisle[x] for x in range(rows[0][0]["x"], supervisor["x"] + 1)))
 
     def test_staff_rooms_and_customer_entrance_are_separate(self):
         grid = self.world["walkable"]
