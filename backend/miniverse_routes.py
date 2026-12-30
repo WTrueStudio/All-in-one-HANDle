@@ -33,6 +33,8 @@ def unique_ids(items: list, field: str) -> set[str]:
 
 
 def visitor_seats(world: dict) -> dict[str, list[int]]:
+    # Agrupamos los taburetes por mesa o grupo de máquinas. El índice de cada
+    # taburete en la lista de objetos del mapa sirve para identificar el asiento.
     seats = {}
     for index, prop in enumerate(world["props"]):
         if prop.get("instalacion") and prop["imagen"].startswith("taburete-"):
@@ -44,11 +46,15 @@ def visitor_seat_path(world: dict, index: int) -> list[Point] | None:
     stool = world["props"][index]
     grid = world["walkable"]
     entrance = world["destinos"]["entrada"]
+    # Los clientes de las mesas entran una casilla a la derecha de los de las máquinas.
+    # Ambos recorridos pasan por el vestíbulo antes de dirigirse al asiento.
     lane = entrance["x"] + int(stool["instalacion"].startswith("taula_"))
     hall = lane, entrance["y"] + 3
     door = AStarSearch(grid, (lane, 0), hall)
     require(door, "La entrada del casino no comunica con el vestíbulo.")
 
+    # El taburete puede estar en una casilla bloqueada. Probamos los accesos
+    # de más cerca a más lejos hasta que A* encuentra un camino.
     sx, sy = stool["x"], stool["y"]
     nearby = [(x, y) for y in range(sy - 3, sy + 4) for x in range(sx - 3, sx + 4)
               if is_walkable(grid, (x, y))]
@@ -57,6 +63,7 @@ def visitor_seat_path(world: dict, index: int) -> list[Point] | None:
     for access in nearby:
         path = AStarSearch(grid, hall, access)
         if path:
+            # Los dos tramos comparten la casilla del vestíbulo. La añadimos una sola vez.
             return door + path[1:]
     return None
 
@@ -84,6 +91,8 @@ def export_visitors(visits: list, world: dict) -> dict:
     seats = {}
     occupied_until = {}
     clients = []
+    # Un cliente puede entrar antes que otro y sentarse después. Por eso asignamos
+    # los asientos según la hora de sentarse y los liberamos al levantarse.
     for visit in sorted(visits, key=lambda visit: visit["sentado"]):
         name = visit["id"]
         installation = visit["instalacion"]
@@ -95,7 +104,8 @@ def export_visitors(visits: list, world: dict) -> dict:
                     f"{name}: el asiento no pertenece a {installation}.")
             available = [index for index in available if index == requested_seat]
         require(available, f"{name}: no quedan asientos libres en {installation}.")
-        # Prefer reusing a vacant stool with a route already calculated.
+        # Damos prioridad a los asientos libres cuya ruta ya conocemos.
+        # Así, varias visitas pueden compartir un único camino en el JSON.
         index = min(available, key=lambda index: (index not in seats, index))
         if index not in seats:
             path = visitor_seat_path(world, index)
@@ -124,6 +134,8 @@ def export_routes(plan: dict, world: dict) -> dict:
 
     def point(destination: str) -> Point:
         loc = locations[destination]
+        # En las mesas buscamos la casilla donde se coloca el crupier.
+        # Para los demás puestos usamos las coordenadas del propio destino.
         post = loc.get("llocCrupier", loc)
         position = (post["x"], post["y"])
         require(is_walkable(grid, position), f"Destino bloqueado en el mapa: {destination}.")
@@ -143,12 +155,16 @@ def export_routes(plan: dict, world: dict) -> dict:
         starts[worker_id] = point(start)
         employees.append({"id": worker_id, "nombre": name})
 
+    # Conservamos el punto de inicio de cada empleado en starts. En positions
+    # guardamos dónde acabó su último recorrido para enlazar los turnos.
     positions = starts.copy()
     frames = []
     for slot in slots:
         slot_id = slot["id"]
         opened = slot.get("abiertas")
         assignments = slot.get("asignaciones")
+        # El plan puede listar las instalaciones abiertas o indicar solo cantidades.
+        # Por ejemplo, si pide dos mesas, abrimos taula_1 y taula_2.
         if "taules" in slot or "grups" in slot:
             require("abiertas" not in slot, f"{slot_id}: indica las cantidades de mesas y grupos.")
             opened = []
@@ -173,6 +189,7 @@ def export_routes(plan: dict, world: dict) -> dict:
             worker_id = worker["id"]
             destination = assignments[worker_id]
             if destination is None:
+                # Si descansa, no dibujamos el regreso. Su próxima ruta saldrá del inicio.
                 positions[worker_id] = starts[worker_id]
                 path = []
             else:
@@ -188,6 +205,8 @@ def export_routes(plan: dict, world: dict) -> dict:
                 path = AStarSearch(grid, positions[worker_id], target)
                 if path is not None:
                     positions[worker_id] = target
+            # Una ruta de tres casillas tiene dos pasos. Una distancia de cero indica
+            # que no hay desplazamiento y None indica que A* no encontró camino.
             routes.append({
                 "empleado": worker_id,
                 "destino": destination,
@@ -217,6 +236,8 @@ def export_routes(plan: dict, world: dict) -> dict:
 
 
 def playback_assignments(playback: dict):
+    # Comparamos los turnos y los puestos sin incluir las rutas. Si movemos
+    # una mesa, el crupier puede seguir asignado a ella y llegar por otro camino.
     return (
         playback["version"], playback["mapa"], playback["empleados"],
         [
@@ -249,10 +270,14 @@ def main():
                 cached = read_json(output)
                 same_map = cached["revisionMapa"] == world["revision"]
                 adds_visitors = "clientes" in result and "clientes" not in cached
+                # Solo renovamos el ejemplo si cambió el mapa o faltaban los clientes.
+                # Si las asignaciones son distintas, respetamos el plan guardado.
                 if (same_map and not adds_visitors) or playback_assignments(cached) != playback_assignments(result):
                     return
             except (ValueError, KeyError, TypeError):
                 return
+        # Escribimos primero en un archivo temporal para que el visor nunca lea
+        # un JSON a medio guardar.
         target = output.resolve()
         with NamedTemporaryFile(dir=target.parent, delete=False) as temp:
             temp_path = Path(temp.name)

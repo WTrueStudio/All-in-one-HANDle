@@ -30,6 +30,8 @@ ROLE_NAMES = {
 SHIFT_MINUTES = HOURS_PER_SHIFT * 60
 DAY_END_MINUTE = len(SHIFT_BLOCKS) * SHIFT_MINUTES
 MAX_VISITOR_WAIT_MINUTES = 30
+# La visita incluye la ida al asiento y la vuelta a la salida.
+# Los tres valores son la duración mínima, la máxima y la más probable, en minutos.
 VISIT_MINUTES = (120, 240, 165)
 TIMING_FILE = MAP_FILE.parents[3] / "src/casinoTiming.json"
 
@@ -39,6 +41,8 @@ def visitors_from_arrivals(infos, world, seed):
     seats_by_installation = visitor_seats(world)
     timing = read_json(TIMING_FILE)
     tile_size = timing["tileSize"]
+    # Usamos la velocidad del visor para saber cuántos minutos del casino dura cada paso.
+    # Calculamos el tiempo una vez por asiento y lo reutilizamos para todos sus clientes.
     minutes_per_tile = timing["minutesPerSecond"] / timing["stepsPerSecond"]
     walk_minutes_by_seat = {}
     for index in (index for seats in seats_by_installation.values() for index in seats):
@@ -49,10 +53,13 @@ def visitors_from_arrivals(infos, world, seed):
         x, y = path[-1]
         seat_x = stool["x"] + stool["ancho"] / 2 + stool.get("offsetX", 0) / tile_size
         seat_y = stool["y"] + stool["fondo"] + stool.get("offsetY", 0) / tile_size
-        # One tile from offscreen to the first path point, then the final step to the stool.
+        # Contamos también el paso desde fuera del mapa hasta la primera casilla.
+        # hypot mide el tramo desde el centro de la última casilla hasta el taburete.
         distance = len(path) + hypot(seat_x - x - 0.5, seat_y - y - 0.5)
         walk_minutes_by_seat[index] = distance * minutes_per_tile
 
+    # Recorremos los turnos desde el último para saber cuándo cierra cada instalación.
+    # Si una mesa sigue abierta en el siguiente turno, ya sabemos a qué hora cerrará.
     opening_deadlines = [{} for _ in infos]
     for shift in range(len(infos) - 1, -1, -1):
         info = infos[shift]
@@ -81,15 +88,21 @@ def visitors_from_arrivals(infos, world, seed):
                     walk = walk_minutes_by_seat.get(index)
                     if walk is None:
                         continue
+                    # El cliente se sienta cuando llega al taburete y este queda libre.
+                    # Debe levantarse con tiempo suficiente para volver a la salida.
                     walk_end = arrival + walk
                     seated = max(walk_end, occupied_until.get(index, 0))
                     stands = leaves - walk
+                    # La espera empieza al llegar al asiento. El trayecto no cuenta como cola.
                     if (seated < stands <= deadlines.get(installation, 0)
                             and seated - walk_end <= MAX_VISITOR_WAIT_MINUTES):
                         choices.append((seated, index, installation, stands))
             if not choices:
+                # Sin un asiento que cumpla los horarios, la visita se omite en el visor.
                 continue
 
+            # Elegimos el asiento que permita sentarse antes. Si hay empate,
+            # gana el de menor índice porque es el segundo dato de cada opción.
             seated, seat_index, installation, stands = min(choices)
             occupied_until[seat_index] = stands
             visitors.append({
@@ -111,6 +124,7 @@ def destinations_for_role(role, count, tables, groups, parameters):
     if role == "supervisor":
         return [f"supervisor_{number % 2 + 1}" for number in range(count)]
     if role == "slot_attendant":
+        # Con cinco grupos por empleado, el primero va al grupo 1, el segundo al 6, etc.
         return [
             f"grup_{min(number * parameters.groups_per_attendant + 1, groups)}"
             for number in range(count)
@@ -133,12 +147,16 @@ def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
             f"El día debe estar entre 1 y {len(evaluation_days)} para la partición {partition}."
         )
 
+    # El agente ya está entrenado. En cada turno elige la apertura que mejor valora
+    # entre las disponibles. En infos queda el resultado de cada turno simulado.
     day = evaluation_days[day_number - 1]
     agent = load_agent(scenario, fold)
     _, infos = run_episode(env, day, seed, GreedyPolicy(agent))
     if len(infos) != len(SHIFT_BLOCKS):
         raise ValueError(f"El agente devolvió {len(infos)} franjas; se esperaban {len(SHIFT_BLOCKS)}.")
 
+    # El simulador indica cuántas personas hacen falta por rol y turno.
+    # El backtracking elige quién cubre cada puesto respetando los horarios.
     roster = staff_workers(env.parameters)
     blocks = []
     for shift, (start, end) in enumerate(SHIFT_BLOCKS):
@@ -162,7 +180,7 @@ def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
         for worker_id in role_ids
     }
     if not used_ids and roster:
-        # Miniverse requiere una lista de empleados; deja una persona visible en descanso.
+        # Miniverse necesita al menos un empleado, aunque esté en descanso todo el día.
         used_ids.add(roster[0]["id"])
 
     employees = []
@@ -180,6 +198,8 @@ def generate_plan(scenario="normal", partition=3, day_number=1, seed=300000):
     frames = []
     for shift, ((start, end), info) in enumerate(zip(SHIFT_BLOCKS, infos)):
         tables, groups = info["tables"], info["groups"]
+        # Cada empleado aparece en todos los turnos. Si conserva el valor None,
+        # el visor sabe que en ese turno no tiene un puesto asignado.
         assignments = {worker_id: None for worker_id in used_ids}
         for role, worker_ids in staffing[shift]["staff_by_role"].items():
             destinations = destinations_for_role(
@@ -219,6 +239,8 @@ def main():
     args = parser.parse_args()
 
     try:
+        # El plan indica quién va a cada puesto. export_routes añade el camino
+        # por las casillas del mapa para que Miniverse pueda reproducir la jornada.
         plan = generate_plan(args.scenario, args.partition, args.day, args.seed)
         playback = export_routes(plan, read_json(MAP_FILE))
         args.output.parent.mkdir(parents=True, exist_ok=True)
